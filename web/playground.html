@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground · localhack-kit</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .wrap.wide { max-width: 1240px; }
+    .ab { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+    .side h2 { display: flex; align-items: center; gap: .5rem; }
+    .side h2 .tag { background: var(--accent); color: var(--accent-text); border-radius: 6px; padding: 0 .45rem; font-size: .95rem; }
+    .side .controls { display: grid; gap: .5rem; margin-bottom: .8rem; }
+    .side .controls label { display: grid; gap: .2rem; font-size: .8rem; color: var(--muted); }
+    .side .controls select { max-width: 100%; width: 100%; }
+    .side .out { min-height: 6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .side .out.error { color: var(--danger); font-weight: 600; }
+    .side .out.pending { color: var(--muted); }
+    .side .meta { font: .75rem var(--mono); margin-top: .6rem; }
+    .shared { display: grid; gap: .7rem; margin: 1rem 0; }
+    .shared .row { flex-wrap: wrap; }
+    .log { margin-top: 2rem; }
+    .log ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    .log li button {
+      width: 100%; text-align: left; font-weight: 400; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: .55rem .8rem; display: grid; gap: .15rem;
+    }
+    .log li button:hover { border-color: var(--accent); }
+    .log .when { font: .72rem var(--mono); color: var(--muted); }
+    .log .vs { font-size: .8rem; color: var(--muted); }
+    @media (max-width: 800px) { .ab { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">localhack<span>kit</span></div>
+    <strong>Playground</strong>
+    <label class="pick">App
+      <select id="app-select" aria-label="App"></select>
+    </label>
+    <nav class="links">
+      <span id="profile-badge" class="badge"></span>
+      <a href="index.html">← App page</a>
+      <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
+    </nav>
+  </header>
+
+  <div id="health-banner" class="banner" role="alert" hidden></div>
+
+  <main class="wrap wide">
+    <p class="muted">Same input, two variants. Pick a prompt file and/or a model for A and B, then run both. Every run is saved to <code>runs/log.jsonl</code>.</p>
+
+    <form id="pg-form" class="card shared">
+      <textarea id="input" rows="3" placeholder="Shared input…" aria-label="Shared input"></textarea>
+      <div class="row">
+        <label class="pick">Image (optional)
+          <input id="image" type="file" accept="image/*">
+        </label>
+        <button id="run" type="submit">Run both</button>
+      </div>
+      <img id="image-preview" class="preview" alt="" hidden>
+    </form>
+
+    <div class="ab">
+      <section class="card side" data-side="a">
+        <h2><span class="tag">A</span></h2>
+        <div class="controls">
+          <label>Prompt file <select class="prompt"></select></label>
+          <label>Model <select class="model"></select></label>
+        </div>
+        <div class="out muted">—</div>
+        <div class="data"></div>
+        <div class="meta muted"></div>
+      </section>
+      <section class="card side" data-side="b">
+        <h2><span class="tag">B</span></h2>
+        <div class="controls">
+          <label>Prompt file <select class="prompt"></select></label>
+          <label>Model <select class="model"></select></label>
+        </div>
+        <div class="out muted">—</div>
+        <div class="data"></div>
+        <div class="meta muted"></div>
+      </section>
+    </div>
+
+    <section class="log">
+      <h2>Run log <span class="muted hint">(newest first, click to refill the form)</span></h2>
+      <ul id="log-list"></ul>
+    </section>
+  </main>
+
+  <script src="playground.js"></script>
+</body>
+</html>
