@@ -1,0 +1,11 @@
+# AMD Ryzen AI laptop (Windows) for the demo. LLMs run on the NPU via Lemonade's ryzenai-llm recipe;
+# the rest use llama.cpp / whisper.cpp / sd-cpp on the iGPU or CPU (Whisper uses its NPU cache on Ryzen AI).
+# Same model families as profiles/mac.yaml, so prompts behave alike.
+lemonade_url: http://localhost:13305/api/v1
+models:
+  chat: Qwen3-4B-Instruct-2507-NPU     # verify on the Ryzen laptop
+  vision: Qwen3-VL-4B-Instruct-NPU     # verify on the Ryzen laptop
+  embed: Qwen3-Embedding-0.6B-GGUF     # verify on the Ryzen laptop (no NPU embedding model listed)
+  stt: Whisper-Small                   # verify on the Ryzen laptop
+  tts: kokoro-v1                       # verify on the Ryzen laptop
+  image: SD-Turbo-GGUF                 # verify on the Ryzen laptop

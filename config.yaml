@@ -1,0 +1,13 @@
+# localhack-kit config. The only file that changes between machines.
+#
+# profile: which file in profiles/ supplies lemonade_url and the model per role (mac | ryzen | cpu).
+# app:     which folder in apps/ the main page opens first.
+# Both can also be set per run: `python -m kit --profile ryzen --app snap-sort`,
+# or via env LOCALHACK_PROFILE / LOCALHACK_APP.
+profile: mac
+app: study-buddy
+
+# Optional overrides on top of the profile (uncomment to use):
+# lemonade_url: http://localhost:13305/api/v1
+# models:
+#   chat: Qwen3-4B-GGUF
