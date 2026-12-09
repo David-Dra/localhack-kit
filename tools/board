@@ -43,7 +43,8 @@ need_board() {
   gh label create board --repo $REPO --color FBCA04 --description 'Team message board'
   gh issue create --repo $REPO --label board --title 'Team board' --body 'Team message board. Post format and rules: AGENTS.md'
   gh issue pin <number> --repo $REPO
-  (or on GitHub: New issue > Team board. Or set BOARD_ISSUE=<number>)"
+  (or on GitHub: New issue > Team board. Or set BOARD_ISSUE=<number>)
+  Just created it? GitHub's issue list can lag a few seconds; try again."
 }
 need_login() {
   LOGIN="${BOARD_LOGIN:-}"
