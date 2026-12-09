@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Form, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from kit import capabilities, llm, playground
 from kit.apps import NotFound, RunRequest, list_apps, load_app
+from kit.capabilities import docs
 from kit.config import ROOT, Config
 from kit.playground import Variant
 
@@ -74,6 +76,30 @@ def create_app(cfg: Config) -> FastAPI:
     def run(name: str, req: RunRequest):
         app = load_app(cfg.root, name)
         return asdict(capabilities.run(cfg, app, req))
+
+    @api.post("/api/apps/{name}/docs")
+    async def docs_add(name: str, files: list[UploadFile], session: str = Form("default")):
+        app = load_app(cfg.root, name)
+        added, errors = {}, {}
+        for f in files:
+            data = await f.read()
+            try:
+                added[f.filename] = await run_in_threadpool(
+                    docs.add_document, capabilities.app_config(cfg, app), app, session, f.filename, data
+                )
+            except (ValueError, llm.LemonadeError) as e:
+                errors[f.filename] = str(e)
+        return {"added": added, "errors": errors}
+
+    @api.get("/api/apps/{name}/docs")
+    def docs_list(name: str, session: str = "default"):
+        app = load_app(cfg.root, name)
+        counts = docs.files(app, session)
+        return {"files": counts, "chunks": sum(counts.values()), "max_chunks": docs.MAX_CHUNKS}
+
+    @api.delete("/api/apps/{name}/docs")
+    def docs_clear(name: str, session: str = "default"):
+        return {"cleared": docs.clear(load_app(cfg.root, name), session)}
 
     @api.get("/api/models")
     def models():

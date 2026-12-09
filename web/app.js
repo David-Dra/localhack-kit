@@ -72,12 +72,72 @@ async function checkHealth() {
 // Each returns extra fields for the request (or throws a readable Error). Later tasks add image/audio/docs widgets.
 const UI = {
   text: { mount() {}, collect: () => ({}) },
+  docs: {
+    // Drop zone: files upload right away to /api/apps/<app>/docs; questions then run against them.
+    mount(root, app) {
+      const input = el("input", { type: "file", multiple: "", accept: ".pdf,.md,.txt", hidden: "" });
+      const chips = el("div", { class: "chips" });
+      const clearBtn = el("button", { type: "button", class: "secondary", hidden: "" }, "Clear documents");
+      const zone = el("div", { class: "drop", tabindex: "0", role: "button" },
+        el("strong", {}, "Drop PDFs, .md or .txt here"), " or click to choose files", input);
+
+      const docsUrl = `/api/apps/${encodeURIComponent(app.name)}/docs`;
+      const show = (files, errors = {}) => {
+        chips.replaceChildren(
+          ...Object.entries(files).map(([f, n]) => el("span", { class: "chip" }, `📄 ${f} · ${n} chunks`)),
+          ...Object.entries(errors).map(([f, msg]) => el("span", { class: "chip bad", title: msg }, `⚠ ${msg}`)),
+        );
+        clearBtn.hidden = !Object.keys(files).length;
+      };
+      const refresh = async (errors) => show((await api(`${docsUrl}?session=default`)).files, errors);
+      const upload = async (fileList) => {
+        if (!fileList.length) return;
+        const form = new FormData();
+        for (const f of fileList) form.append("files", f);
+        form.append("session", "default");
+        zone.classList.add("over");
+        zone.firstChild.textContent = `Reading ${fileList.length} file(s)…`;
+        try {
+          const r = await api(docsUrl, { method: "POST", body: form });
+          await refresh(r.errors);
+        } catch (e) {
+          show({}, { upload: e.message });
+        } finally {
+          zone.classList.remove("over");
+          zone.firstChild.textContent = "Drop PDFs, .md or .txt here";
+        }
+      };
+
+      zone.addEventListener("click", () => input.click());
+      zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") input.click(); });
+      input.addEventListener("change", () => upload([...input.files]));
+      zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+      zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+      zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); upload([...e.dataTransfer.files]); });
+      clearBtn.addEventListener("click", async () => { await api(`${docsUrl}?session=default`, { method: "DELETE" }); show({}); });
+
+      root.append(zone, el("div", { class: "row" }, chips, clearBtn));
+      $("#input").placeholder = "Ask about your documents… (leave empty with the quiz prompt for a general quiz)";
+      refresh().catch(() => {});
+    },
+    // Empty input is fine for prompts like quiz; the label is shown as the card title.
+    collect: () => ($("#input").value.trim() ? {} : { label: `(${$("#prompt-select").value})` }),
+  },
 };
 function widget() { return UI[state.app.ui] || UI.text; }
 
 // ---------- result rendering ----------
 // Renders `data` from the capability. Later tasks register renderers (tables, steps, images).
-const DATA_RENDERERS = [];
+const DATA_RENDERERS = [
+  // docs: list the excerpts the answer was built from.
+  (root, data) => {
+    if (!Array.isArray(data.sources)) return false;
+    root.append(el("div", { class: "chips" },
+      el("span", { class: "muted hint" }, "Sources:"),
+      ...data.sources.map((s) => el("span", { class: "chip", title: `similarity ${s.score}` }, s.page ? `${s.file} p.${s.page}` : s.file))));
+    return true;
+  },
+];
 function renderData(container, data) {
   container.replaceChildren();
   if (!data || !Object.keys(data).length) return;
@@ -123,6 +183,7 @@ function selectApp(name) {
   ps.value = state.app.prompts.includes("system") ? "system" : state.app.prompts[0];
 
   $("#extra-inputs").replaceChildren();
+  $("#input").placeholder = "Type your question…";
   widget().mount($("#extra-inputs"), state.app);
   $("#results").replaceChildren();
 
