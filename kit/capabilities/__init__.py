@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from kit.apps import AppSpec, NotFound, RunRequest
-from kit.capabilities import chat, docs
+from kit.capabilities import chat, docs, vision
 from kit.config import Config
 from kit.llm import Result
 
@@ -15,6 +15,7 @@ Capability = Callable[[Config, AppSpec, RunRequest], Result]
 CAPABILITIES: dict[str, Capability] = {
     "chat": chat.run,
     "docs": docs.run,
+    "vision": vision.run,
 }
 
 
