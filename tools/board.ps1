@@ -52,7 +52,8 @@ function Resolve-Board {
       "  gh label create board --repo $r --color FBCA04 --description 'Team message board'`n" +
       "  gh issue create --repo $r --label board --title 'Team board' --body 'Team message board. Post format and rules: AGENTS.md'`n" +
       "  gh issue pin <number> --repo $r`n" +
-      "  (or on GitHub: New issue > Team board. Or set BOARD_ISSUE=<number>)")
+      "  (or on GitHub: New issue > Team board. Or set BOARD_ISSUE=<number>)`n" +
+      "  Just created it? GitHub's issue list can lag a few seconds; try again.")
   }
 }
 

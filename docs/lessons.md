@@ -19,3 +19,4 @@ promote it into code: the guard hook (`.claude/hooks/guard.py`), a git hook (`.g
 2026-12-10 | Lemonade's Whisper returned HTTP 500 for webm/m4a | Convert audio to 16 kHz mono WAV in the browser before upload.
 2026-12-10 | bash 3.2 (macOS): `set -e` doesn't reach into `$(...)`, and `f \|\| echo` disables it inside `f` | Resolve config in the main shell; never call a function that must fail fast as `f \|\| ...`. Test with `/bin/bash`.
 2026-12-10 | A CSS rule `.data .x img` silently beat a new `.gen-image` class (specificity) | Check the result in the browser at real size, not just that it renders.
+2026-12-10 | `tools/board` right after `gh issue create` said "no board issue": GitHub's issue list lags a few seconds | Error messages for just-created GitHub objects say "wait a few seconds and retry".
