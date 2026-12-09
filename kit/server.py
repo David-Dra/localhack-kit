@@ -1,0 +1,69 @@
+"""FastAPI app: JSON API under /api, the static page from web/ at /."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from kit import capabilities, llm
+from kit.apps import NotFound, RunRequest, list_apps, load_app
+from kit.config import ROOT, Config
+
+WEB_DIR = ROOT / "web"
+
+
+def create_app(cfg: Config) -> FastAPI:
+    api = FastAPI(title="localhack-kit", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    api.state.cfg = cfg
+
+    @api.exception_handler(llm.LemonadeError)
+    async def _lemonade(_: Request, e: llm.LemonadeError):
+        return JSONResponse({"error": str(e)}, status_code=e.status)
+
+    @api.exception_handler(NotFound)
+    async def _not_found(_: Request, e: NotFound):
+        return JSONResponse({"error": str(e)}, status_code=404)
+
+    @api.exception_handler(FileNotFoundError)
+    async def _no_file(_: Request, e: FileNotFoundError):
+        return JSONResponse({"error": str(e)}, status_code=404)
+
+    @api.exception_handler(ValueError)
+    async def _bad_value(_: Request, e: ValueError):
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+    @api.exception_handler(KeyError)
+    async def _bad_prompt(_: Request, e: KeyError):  # a prompt placeholder with no value
+        return JSONResponse({"error": str(e.args[0]) if e.args else str(e)}, status_code=400)
+
+    @api.get("/api/health")
+    def health():
+        out = {"lemonade": False, "url": cfg.lemonade_url, "profile": cfg.profile, "models": cfg.models, "models_missing": []}
+        try:
+            have = set(llm.downloaded_models(cfg))
+        except llm.LemonadeError as e:
+            out["error"] = str(e)
+            return out
+        out["lemonade"] = True
+        out["models_missing"] = sorted({m for m in cfg.models.values() if m and m not in have})
+        return out
+
+    @api.get("/api/apps")
+    def apps():
+        return {"default": cfg.app, "profile": cfg.profile, "apps": [a.public() for a in list_apps(cfg.root)]}
+
+    @api.get("/api/apps/{name}")
+    def app_info(name: str):
+        return load_app(cfg.root, name).public()
+
+    @api.post("/api/apps/{name}/run")
+    def run(name: str, req: RunRequest):
+        app = load_app(cfg.root, name)
+        return asdict(capabilities.run(cfg, app, req))
+
+    if WEB_DIR.is_dir():
+        api.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+    return api

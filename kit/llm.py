@@ -78,6 +78,19 @@ def calling(cfg: Config, model: str) -> Iterator[None]:
         raise LemonadeError(f"Lemonade returned HTTP {e.status_code} for model '{model}': {detail or e.message}") from e
 
 
+def downloaded_models(cfg: Config) -> list[str]:
+    """IDs Lemonade has on disk (GET /models without show_all)."""
+    with calling(cfg, "(model list)"):
+        return [m.id for m in client(cfg).models.list().data]
+
+
+def embed(cfg: Config, texts: list[str], role: str = "embed", model: str | None = None) -> list[list[float]]:
+    name = model_for(cfg, role, model)
+    with calling(cfg, name):
+        resp = client(cfg).embeddings.create(model=name, input=texts)
+    return [d.embedding for d in sorted(resp.data, key=lambda d: d.index)]
+
+
 def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | None = None, **kw) -> Result:
     name = model_for(cfg, role, model)
     t0 = time.perf_counter()

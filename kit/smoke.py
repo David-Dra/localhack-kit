@@ -1,0 +1,74 @@
+"""python -m kit.smoke [--profile P]: prove this machine can run the kit. Exits 1 on any FAIL.
+
+Lemonade downloads a missing model on first use, which would need internet at the venue, so calls are only made
+for models that are already on disk; a missing model is a FAIL with the `lemonade pull` fix.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from kit import llm
+from kit.config import ROLES, load_config
+
+
+class Smoke:
+    def __init__(self) -> None:
+        self.failed = 0
+
+    def check(self, name: str, ok: bool, detail: str = "") -> bool:
+        if not ok:
+            self.failed += 1
+        print(f"{'PASS' if ok else 'FAIL'} {name}{f'  ({detail})' if detail else ''}", flush=True)
+        return ok
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m kit.smoke")
+    p.add_argument("--profile")
+    args = p.parse_args(argv)
+    cfg = load_config(profile=args.profile)
+    s = Smoke()
+    print(f"profile={cfg.profile} lemonade={cfg.lemonade_url}")
+
+    try:
+        have = set(llm.downloaded_models(cfg))
+        s.check("lemonade reachable", True, cfg.lemonade_url)
+    except llm.LemonadeError as e:
+        s.check("lemonade reachable", False, str(e))
+        print("FAIL: 1+ checks failed")
+        return 1
+
+    present = {}
+    for role in ROLES:
+        model = cfg.models.get(role, "")
+        if not model:
+            present[role] = s.check(f"model {role}", False, f"no model set in profiles/{cfg.profile}.yaml")
+        else:
+            present[role] = s.check(f"model {role}", model in have, model if model in have else f"{model} not downloaded. Run: lemonade pull {model}")
+
+    if present["chat"]:
+        try:
+            r = llm.chat(cfg, [{"role": "user", "content": "Reply with the single word: ok"}], max_tokens=10)
+            s.check("chat call", bool(r.text.strip()), f"{r.model} {r.ms} ms: {r.text.strip()[:40]!r}")
+        except llm.LemonadeError as e:
+            s.check("chat call", False, str(e))
+    else:
+        s.check("chat call", False, "skipped: chat model not downloaded")
+
+    if present["embed"]:
+        try:
+            vecs = llm.embed(cfg, ["hello", "world"])
+            s.check("embedding call", len(vecs) == 2 and len(vecs[0]) > 0, f"{cfg.models['embed']} dim={len(vecs[0])}")
+        except llm.LemonadeError as e:
+            s.check("embedding call", False, str(e))
+    else:
+        s.check("embedding call", False, "skipped: embed model not downloaded")
+
+    print("all PASS" if not s.failed else f"FAIL: {s.failed} check(s) failed")
+    return 1 if s.failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
