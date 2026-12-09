@@ -28,6 +28,8 @@ is installed there in Task 1, so live checks run against the real server.
 - Mac profile default models must fit a 16 GB machine running a browser and an editor (about 4B-class LLM).
 - `.gitattributes`: `* text=auto eol=lf`, `*.ps1 text eol=crlf`. Bash scripts must stay LF.
 - Tests never reach the network. Lemonade is faked with `httpx.MockTransport`.
+- Guardrails (guard hook, git hooks, ruff, repo-rule tests) come in Task 12. Until then, follow them by hand: run tests as
+  their own command before committing, stage files by name, edit code with the Edit tool, never `sed -i`.
 - `runs/`, `.board/`, `.venv/`, `apps/*/sandbox/` contents and uploaded docs are git-ignored.
 
 ## Review Focus
@@ -358,9 +360,46 @@ tests/{conftest.py,test_config.py,test_llm.py,test_prompts.py,test_server.py,tes
 - [ ] **Step 7:** Check: a fresh clone into `/tmp/lk`, following only the README, gives `python -m kit.smoke` all PASS. Write down any step that needed knowledge the README doesn't give, then fix the README.
 - [ ] **Step 8:** Commit `docs: README, agent rules, routing, hackathon day guide`.
 
-### Task 12: Publish and final check
+### Task 12: Guardrails, lint and lessons
 
-- [ ] **Step 1:** Run `pytest -q` and `bash tests/test_board.sh`. Expected: all pass with 0 failed. Read the output before going on.
+Spec: design.md "Guardrails and lessons". Port the ideas, not Nexus-specific rules (no CT104, Pegasus or Downloads rules).
+
+**Files:**
+- Create: `.claude/hooks/{guard.py,py.sh}`, `.githooks/{pre-commit,commit-msg}`, `pyproject.toml`, `requirements-dev.txt` (pytest, pytest-xdist, ruff), `.env.example`, `docs/lessons.md`, `tests/test_guard_hook.py`, `tests/test_repo_rules.py`, `tests/test_githooks.sh`.
+- Modify: `.claude/settings.json` (add PreToolUse on `Bash|PowerShell|Grep|Read|Write|Edit` → `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/py.sh" "$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py"`), `tests/conftest.py` (socket guard), `scripts/setup-*.{sh,ps1}` (`git config core.hooksPath .githooks`, install dev requirements), `AGENTS.md` (working agreement and lessons loop).
+
+**Interfaces:**
+- `guard.check(event: dict) -> str | None` returns the block reason. `main()` reads the hook JSON on stdin, and on a block prints the reason to stderr and exits 2. Anything it can't parse passes.
+- `py.sh`: `if command -v py >/dev/null 2>&1; then exec py -3 "$@"; else exec python3 "$@"; fi`.
+
+- [ ] **Step 1: tests** `tests/test_guard_hook.py`, one per rule, each with a blocked case and a safe case:
+  - `pytest -q | tail -1 && git commit -m x` is blocked; `pytest -q` alone passes;
+  - `git add -A` is blocked; `git add kit/llm.py` passes;
+  - `sed -i 's/a/b/' kit/x.py` is blocked;
+  - `python -c "...replace(...)...write_text..." kit/x.py` is blocked;
+  - `cat >> kit/x.py <<EOF` is blocked;
+  - `cat .env` is blocked, and a Read of `.env` is blocked;
+  - a Grep over the repo root without `!**/*.env` is blocked, and with it passes;
+  - a Write of LF content over a CRLF file is blocked;
+  - an unparseable event passes.
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement `guard.py` and `py.sh`.
+- [ ] **Step 4:** Run them. Expected: pass. Then pipe a real `git add -A` event JSON into the hook and confirm it exits 2.
+- [ ] **Step 5: tests** `tests/test_repo_rules.py`, covering the 5 conventions listed in the design. Run it on the current repo and fix what it finds.
+- [ ] **Step 6:** Add the conftest socket guard: monkeypatch `socket.socket.connect` to allow only `127.0.0.1`, `::1` and `localhost`, and raise otherwise. Run the full `pytest -q`. Expected: all pass.
+- [ ] **Step 7:** Write the git hooks, then `tests/test_githooks.sh`:
+  - in a temp repo with `core.hooksPath`, a commit message with `Co-Authored-By: X` is rejected;
+  - a plain commit message passes;
+  - an unformatted `.py` is rejected by pre-commit.
+
+  Run `bash tests/test_githooks.sh`. Expected: `ok`.
+- [ ] **Step 8:** Run `ruff check . && ruff format --check .` and fix everything, so the whole repo is clean.
+- [ ] **Step 9:** Write `docs/lessons.md` with the format line `YYYY-MM-DD | mistake | rule` and the Nexus lessons that apply, each one line: commit-on-red pipe, `sed -i` swaps, heredoc backslashes, CRLF rewrites, env files printed, `git add -A` sweeping others' work. Add the working agreement to `AGENTS.md`.
+- [ ] **Step 10:** Commit `chore: guard hook, git hooks, ruff, repo-rule tests, lessons`.
+
+### Task 13: Publish and final check
+
+- [ ] **Step 1:** Run `pytest -q`, `bash tests/test_board.sh`, `bash tests/test_githooks.sh` and `ruff check .`, each as its own command. Expected: all pass with 0 failed. Read the output before going on.
 - [ ] **Step 2:** Run `git log --format='%an %ae%n%b' | grep -i co-authored` and expect no output. Then `git log --format=%an | sort -u` should show David only.
 - [ ] **Step 3:** Run `git push origin main` (the private repo was created with the docs).
 - [ ] **Step 4:** Do the board live check from Task 10 Step 5.

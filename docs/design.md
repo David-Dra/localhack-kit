@@ -146,6 +146,40 @@ it passes.
 **Lemonade** (same script): install the `.pkg`, pull the Mac profile models before the event, check
 `GET /api/v1/models`.
 
+## Guardrails and lessons (carried over from David's Nexus repo)
+Rules that bit before, enforced by code rather than memory, because 4 people and their agents are working fast:
+- **Agent guard hook** (`.claude/hooks/guard.py`, stdlib only, run via `.claude/hooks/py.sh` so it works on Mac and
+  Windows). It blocks tool calls that caused real damage and tells the agent the safe way:
+  - `pytest … | tail` or `;` before `git commit`: the pipe hides the exit code, so this commits on red;
+  - `git add -A` / `.` / `commit -a`: teammates' uncommitted work gets swept in, so stage by name;
+  - `sed -i` on code, and Python string-replace or `cat >>` heredoc edits of code: they mangled `\n` and backslashes, so use the Edit tool;
+  - printing or grepping `.env` files: tokens leaked into chats;
+  - a Write that turns a CRLF file into LF: a whole-file diff.
+
+  The hook comes with its own tests.
+- **Git hooks** (`.githooks/`, enabled by the setup scripts via `core.hooksPath`), for humans and every agent:
+  - `pre-commit`: `ruff check` + `ruff format --check` on staged Python.
+  - `commit-msg`: rejects `Co-Authored-By` and "Generated with" lines, which enforces the authorship rule.
+- **Lint**: ruff (config in `pyproject.toml`, line length 120, rules E,F,I,B,UP). `bash -n` / `shellcheck` if
+  installed for scripts.
+- **Repo-rule tests** (`tests/test_repo_rules.py`): conventions as tests, so drift fails CI-free right in pytest:
+  - every `apps/*/app.yaml` loads, has a known `entry`/`ui`, and its prompt files exist;
+  - no prompt text inside `kit/` (no `system` strings longer than 200 chars in Python);
+  - no cloud API hosts in code (`api.openai.com`, `anthropic.com`, `googleapis.com`);
+  - every capability in the registry has a test file;
+  - no file with CRLF except `*.ps1`.
+- **Tests**: parallel (`pytest -n auto`, pytest-xdist), and a `conftest.py` that blocks non-localhost sockets, so no test
+  can quietly call the internet.
+- **Secrets**: `.env` is git-ignored with a committed `.env.example`. Agents never print env files.
+- **Working agreement in `AGENTS.md`**:
+  - plan first for anything over ~3 steps;
+  - "if it isn't proven, it isn't done": report the command and its output;
+  - find the root cause, not the symptom;
+  - check `git diff --stat` before committing (a whole-file diff means broken line endings);
+  - user/teammate steps go last in a reply.
+- **Lessons loop**: `docs/lessons.md` holds dated entries (mistake → rule). Agents add one after any correction. When a lesson repeats, it gets
+  promoted into the guard hook or a repo-rule test.
+
 ## Verification
 - `python -m kit.smoke`: hits Lemonade, runs each enabled capability once with a tiny input, prints pass/fail.
 - pytest for config loading, prompt templating and the playground log (mock Lemonade).
