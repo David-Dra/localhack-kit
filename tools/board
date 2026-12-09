@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Team message board: one pinned GitHub issue labelled "board" that every teammate's agent posts to.
+#
+#   tools/board post "[Lena's Claude] claimed #12 (apps/snap-sort)"   post (text must start with [<human>'s <agent>])
+#   tools/board post -                                                post the text on stdin
+#   tools/board unread                 new posts since you last looked (moves your read cursor)
+#   tools/board read [--all]           the last 10 posts, or every post
+#   tools/board wait [--interval 30] [--timeout 1800]
+#                                      poll until a new post mentions @<you> or @all; print new posts, exit 0
+#                                      (exit 2 on timeout)
+#   tools/board whoami                 your login, the board issue and your cursor
+#
+# Env: BOARD_ISSUE (default: the open issue labelled "board"), BOARD_REPO (default: this repo, via gh),
+#      BOARD_LOGIN (default: your gh login), BOARD_DIR (default: <repo>/.board, git-ignored; holds the cursor).
+# Needs only `gh` (logged in with `gh auth login`). Works with macOS's bash 3.2 and Git Bash.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BOARD_DIR="${BOARD_DIR:-$ROOT/.board}"
+CURSOR="$BOARD_DIR/cursor"
+FORMAT="[<human>'s <agent>]"
+
+die() { echo "board: $*" >&2; exit 1; }
+
+gh_or_die() { # run gh; on failure keep gh's own error and add what to check
+  local out
+  command -v gh >/dev/null || die "gh not found. Install the GitHub CLI and run: gh auth login"
+  if ! out="$(gh "$@")"; then
+    die "gh $1 failed (check: gh auth status, access to ${REPO:-the repo}, BOARD_REPO / BOARD_ISSUE)"
+  fi
+  [[ -z "$out" ]] || printf '%s\n' "$out"
+}
+
+# Resolved once, in the main shell, before a command runs. (bash 3.2 doesn't carry `set -e` into $(...), so a lookup
+# done lazily inside a command substitution could fail and keep going.)
+REPO="" ISSUE="" LOGIN=""
+need_board() {
+  REPO="${BOARD_REPO:-}"
+  [[ -n "$REPO" ]] || REPO="$(cd "$ROOT" && gh_or_die repo view --json nameWithOwner --jq .nameWithOwner)"
+  ISSUE="${BOARD_ISSUE:-}"
+  [[ -n "$ISSUE" ]] || ISSUE="$(gh_or_die issue list --repo "$REPO" --label board --state open --json number --jq '.[0].number // empty')"
+  [[ -n "$ISSUE" ]] || die "no open issue labelled 'board' in $REPO. The lead creates and pins one:
+  gh label create board --repo $REPO --color FBCA04 --description 'Team message board'
+  gh issue create --repo $REPO --label board --title 'Team board' --body 'Team message board. Post format and rules: AGENTS.md'
+  gh issue pin <number> --repo $REPO
+  (or on GitHub: New issue > Team board. Or set BOARD_ISSUE=<number>)"
+}
+need_login() {
+  LOGIN="${BOARD_LOGIN:-}"
+  [[ -n "$LOGIN" ]] || LOGIN="$(gh_or_die api user --jq .login)"
+}
+
+cursor() { if [[ -s "$CURSOR" ]]; then tr -dc 0-9 <"$CURSOR"; else echo 0; fi; }
+set_cursor() { mkdir -p "$BOARD_DIR" && echo "$1" >"$CURSOR"; }
+
+# All comments as TSV rows: id, login, created_at, base64(body). Base64 keeps multi-line bodies on one row.
+fetch() {
+  gh_or_die api --paginate "repos/$REPO/issues/$ISSUE/comments?per_page=100" \
+    --jq '.[] | [.id, .user.login, .created_at, (.body | @base64)] | @tsv'
+}
+
+show() { # id login created_at b64
+  local when="${3/T/ }"
+  printf '[%s] %s:\n' "${when%:*Z}Z" "$2"
+  printf '%s' "$4" | base64 --decode | sed 's/^/  /'
+  printf '\n\n'
+}
+
+mentions_me() { # body -> 0 if it tags @<login> or @all (case-insensitive, whole login only)
+  grep -qiE "(^|[^[:alnum:]_-])@($LOGIN|all)([^[:alnum:]_-]|\$)" <<<"$1"
+}
+
+lower() { tr '[:upper:]' '[:lower:]' <<<"$1"; }
+
+cmd_post() {
+  local text
+  if [[ "${1:-}" == "-" ]]; then text="$(cat)"; else text="$*"; fi
+  [[ -n "${text//[[:space:]]/}" ]] || die "nothing to post. Usage: tools/board post \"$FORMAT <message>\""
+  if ! [[ "$text" =~ ^\[[^]]+\][[:space:]]+[^[:space:]] ]]; then
+    die "posts start with $FORMAT, e.g.: tools/board post \"[Lena's Claude] claimed #12 (apps/snap-sort)\""
+  fi
+  need_board
+  printf '%s' "$text" | gh_or_die issue comment "$ISSUE" --repo "$REPO" --body-file -
+}
+
+cmd_read() {
+  local all=0
+  case "${1:-}" in --all) all=1 ;; "") ;; *) die "usage: tools/board read [--all]" ;; esac
+  local rows; rows="$(fetch)"
+  [[ -n "$rows" ]] || { echo "The board $REPO#$ISSUE has no posts yet."; return; }
+  ((all)) || rows="$(tail -n 10 <<<"$rows")"
+  local id login at b64 last=0
+  while IFS=$'\t' read -r id login at b64; do
+    [[ -n "$id" ]] || continue
+    show "$id" "$login" "$at" "$b64"; last="$id"
+  done <<<"$rows"
+  ((last <= $(cursor))) || set_cursor "$last"
+}
+
+# Print posts newer than the cursor and move it; sets UNREAD to how many there were.
+# (Never call it as `print_unread || ...`: bash turns off `set -e` inside it then, and a gh failure would be ignored.)
+UNREAD=0
+print_unread() {
+  local rows c id login at b64 last
+  rows="$(fetch)"; c="$(cursor)"; last="$c"; UNREAD=0
+  while IFS=$'\t' read -r id login at b64; do
+    [[ -n "$id" ]] && ((id > c)) || continue
+    show "$id" "$login" "$at" "$b64"; last="$id"; UNREAD=$((UNREAD + 1))
+  done <<<"$rows"
+  ((UNREAD == 0)) || set_cursor "$last"
+}
+
+cmd_unread() {
+  print_unread
+  ((UNREAD)) || echo "No unread posts on $REPO#$ISSUE."
+}
+
+cmd_wait() {
+  local interval=30 timeout=1800
+  while (($#)); do
+    case "$1" in
+      --interval) interval="${2:?}"; shift 2 ;;
+      --timeout) timeout="${2:?}"; shift 2 ;;
+      *) die "usage: tools/board wait [--interval 30] [--timeout 1800]" ;;
+    esac
+  done
+  local me deadline rows c id login at b64 body hit
+  me="$(lower "$LOGIN")"; deadline=$((SECONDS + timeout))
+  while :; do
+    rows="$(fetch)"; c="$(cursor)"; hit=0
+    while IFS=$'\t' read -r id login at b64; do
+      [[ -n "$id" ]] && ((id > c)) || continue
+      [[ "$(lower "$login")" == "$me" ]] && continue  # my own @all doesn't wake me
+      body="$(printf '%s' "$b64" | base64 --decode)"
+      if mentions_me "$body"; then hit=1; break; fi
+    done <<<"$rows"
+    if ((hit)); then
+      print_unread  # every new post, so nothing between the cursor and the mention is skipped
+      return 0
+    fi
+    ((SECONDS >= deadline)) && { echo "board: no new post mentions @$LOGIN or @all after ${timeout}s" >&2; exit 2; }
+    sleep "$interval"
+  done
+}
+
+cmd_whoami() {
+  echo "$LOGIN on $REPO#$ISSUE (read up to comment $(cursor))"
+}
+
+sub="${1:-help}"; (($#)) && shift
+case "$sub" in
+  post) cmd_post "$@" ;;  # checks the text before it looks up the board
+  read) need_board; cmd_read "$@" ;;
+  unread) need_board; cmd_unread ;;
+  wait) need_board; need_login; cmd_wait "$@" ;;
+  whoami) need_board; need_login; cmd_whoami ;;
+  help | -h | --help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command '$sub'. Try: tools/board help" ;;
+esac
