@@ -1,4 +1,4 @@
 title: Study Buddy
-description: Ask questions about your study material and get clear, short explanations.
-entry: chat
-ui: text
+description: Drop in your PDFs or notes, ask questions and get answers with sources, or generate a quiz.
+entry: docs
+ui: docs
