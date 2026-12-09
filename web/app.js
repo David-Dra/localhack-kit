@@ -3,7 +3,7 @@
 "use strict";
 
 const $ = (sel) => document.querySelector(sel);
-const state = { apps: [], app: null };
+const state = { apps: [], app: null, image: null };
 
 // ---------- helpers ----------
 function el(tag, attrs = {}, ...children) {
@@ -123,7 +123,54 @@ const UI = {
     // Empty input is fine for prompts like quiz; the label is shown as the card title.
     collect: () => ($("#input").value.trim() ? {} : { label: `(${$("#prompt-select").value})` }),
   },
+  image: {
+    // Photo from file or camera (capture opens the camera on phones). Sent as a downscaled data URL.
+    mount(root) {
+      const input = el("input", { type: "file", accept: "image/*", capture: "environment", hidden: "" });
+      const preview = el("img", { class: "preview", alt: "", hidden: "" });
+      const zone = el("div", { class: "drop", tabindex: "0", role: "button" },
+        el("strong", {}, "Drop a photo here"), " or click to choose / take one", input);
+      const take = async (file) => {
+        if (!file || !file.type.startsWith("image/")) return;
+        state.image = await downscale(file);
+        preview.src = state.image;
+        preview.hidden = false;
+        zone.firstChild.textContent = `📷 ${file.name}`;
+      };
+      state.image = null;
+      zone.addEventListener("click", () => input.click());
+      zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") input.click(); });
+      input.addEventListener("change", () => take(input.files[0]));
+      zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+      zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+      zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); take(e.dataTransfer.files[0]); });
+      root.append(zone, preview);
+      $("#input").placeholder = "Optional note, e.g. \"only the drinks\"";
+    },
+    collect() {
+      if (!state.image) throw new Error("Add a photo first.");
+      return { image: state.image, label: $("#input").value.trim() || `📷 photo (${$("#prompt-select").value})` };
+    },
+  },
 };
+
+// Resize big photos before upload: a 12 MP phone photo is slow for a 4B vision model and adds nothing.
+function downscale(file, maxSide = 1280) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.88));
+    };
+    img.onerror = () => reject(new Error(`Could not read ${file.name} as an image.`));
+    img.src = URL.createObjectURL(file);
+  });
+}
 function widget() { return UI[state.app.ui] || UI.text; }
 
 // ---------- result rendering ----------
@@ -137,7 +184,44 @@ const DATA_RENDERERS = [
       ...data.sources.map((s) => el("span", { class: "chip", title: `similarity ${s.score}` }, s.page ? `${s.file} p.${s.page}` : s.file))));
     return true;
   },
+  // Model reply that wasn't valid JSON: say so and show it raw.
+  (root, data) => {
+    if (!data.parse_error) return false;
+    root.append(el("p", { class: "muted" }, "⚠ The model's reply was not valid JSON. Raw reply:"), el("pre", {}, data.raw));
+    return true;
+  },
+  // Any other JSON object: scalars as key/value rows, lists of objects as tables, lists of strings as bullets.
+  (root, data) => {
+    root.append(jsonView(data));
+    return true;
+  },
 ];
+
+function cell(v) {
+  if (v == null) return "—";
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+
+function jsonView(data) {
+  const wrap = el("div");
+  const rows = [];
+  for (const [k, v] of Object.entries(data)) {
+    if (k === "summary") continue; // already shown as the answer text
+    if (Array.isArray(v) && v.length && v.every((x) => x && typeof x === "object" && !Array.isArray(x))) {
+      const cols = [...new Set(v.flatMap(Object.keys))];
+      wrap.append(el("h2", {}, k.replace(/_/g, " ")),
+        el("table", {}, el("thead", {}, el("tr", {}, cols.map((c) => el("th", {}, c)))),
+          el("tbody", {}, v.map((row) => el("tr", {}, cols.map((c) => el("td", {}, cell(row[c]))))))));
+    } else if (Array.isArray(v)) {
+      wrap.append(el("h2", {}, k.replace(/_/g, " ")), v.length ? el("ol", {}, v.map((x) => el("li", {}, cell(x)))) : el("p", { class: "muted" }, "none"));
+    } else {
+      rows.push(el("tr", {}, el("th", {}, k.replace(/_/g, " ")), el("td", {}, cell(v))));
+    }
+  }
+  if (rows.length) wrap.prepend(el("table", {}, el("tbody", {}, rows)));
+  return wrap;
+}
 function renderData(container, data) {
   container.replaceChildren();
   if (!data || !Object.keys(data).length) return;
