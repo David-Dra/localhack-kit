@@ -1,0 +1,119 @@
+# localhack-kit
+
+A starter kit for building **AI apps that run entirely on your own laptop**. A small Python server (FastAPI) and a
+plain web page, with every model call going to [Lemonade](https://lemonade-server.ai), AMD's local model server.
+No cloud APIs, no accounts, no build step.
+
+Clone it, run one setup script, and you have four working example apps, a prompt playground, and building
+blocks (chat, documents, vision, voice, agents with tools, image generation) to make your own app by copying a
+folder and editing a prompt.
+
+> Agents and teammates: the rules are in [AGENTS.md](AGENTS.md). Who does what: [docs/routing.md](docs/routing.md).
+> On the day: [docs/hackathon-day.md](docs/hackathon-day.md).
+
+## Setup (about 15 minutes plus model downloads; do it before the event)
+
+You need: [`gh`](https://cli.github.com) logged in (`gh auth login`) with access to this repo, about 10 GB free
+disk for models, and your git identity set (commits must carry your own name):
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"     # the email on your GitHub account
+```
+
+### macOS (Apple Silicon)
+```bash
+gh repo clone David-Dra/localhack-kit ~/dev/localhack-kit && cd ~/dev/localhack-kit
+bash scripts/setup-mac.sh             # asks before installing anything (Python via Homebrew, Lemonade .pkg)
+.venv/bin/python -m kit.smoke         # every line must say PASS
+.venv/bin/python -m kit               # open http://127.0.0.1:8000
+```
+The script needs [Homebrew](https://brew.sh). It installs Lemonade from its notarized `.pkg`, which needs an
+**admin password**. On a non-admin account, ask an admin to run that one step, then re-run the script as yourself.
+Details: [docs/mac-setup.md](docs/mac-setup.md).
+
+### Windows (Ryzen AI laptop or any PC)
+```powershell
+gh repo clone David-Dra/localhack-kit; cd localhack-kit
+powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1 -Profile ryzen   # or -Profile cpu
+.venv\Scripts\python -m kit.smoke --profile ryzen
+.venv\Scripts\python -m kit --profile ryzen
+```
+The script uses `winget` and asks before installing git, Python 3.12, gh or Lemonade (`AMD.LemonadeServer`,
+installed per user, no admin needed). If the server isn't running, start **Lemonade Server** from the Start menu
+and re-run. To make a profile your default instead of passing `--profile` each time, set `profile:` in `config.yaml`.
+
+Both scripts are safe to run again. They **pull every model the profile needs**, so nothing downloads during the
+event (the venue Wi-Fi may be bad).
+
+## Profiles: one file per kind of machine
+`config.yaml` picks the profile and the app the page opens first. A profile names one model per role.
+
+| Profile | Machine | chat / vision | embed | speech in / out | images |
+|---------|---------|---------------|-------|-----------------|--------|
+| `mac` | Apple Silicon, 16 GB | Qwen3-4B-Instruct-2507 / Qwen3-VL-4B (GGUF, Metal) | Qwen3-Embedding-0.6B | Whisper-Small / kokoro | SD-Turbo |
+| `ryzen` | AMD Ryzen AI laptop | the same Qwen3 models on the **NPU** | Qwen3-Embedding-0.6B | Whisper-Small / kokoro | SD-Turbo |
+| `cpu` | anything else | Qwen3.5-2B (one model for both) | nomic-embed-text-v1 | Whisper-Base / kokoro | SD-Turbo (slow) |
+
+Per run: `python -m kit --profile cpu`. Per app: a `models:` block in `apps/<name>/app.yaml` overrides single roles.
+
+## Capabilities
+An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`.
+
+| `entry` | In → out | Typical `ui` |
+|---------|----------|--------------|
+| `chat` | text → text | `text` |
+| `docs` | your PDFs/notes + a question → answer citing the excerpts it used | `docs` |
+| `vision` | photo + prompt → JSON (its `summary` is shown as the answer) | `image` |
+| `voice` | speech → transcript → answer → spoken answer | `audio` |
+| `agent` | request → the model calls your Python functions (`tools.py`) until done; every step is shown | `text` |
+| `imagegen` | description → generated image | `text` |
+
+## Example apps
+| App | What it does |
+|-----|--------------|
+| **study-buddy** (`docs`) | Drop in PDFs or notes, ask questions with cited answers, or pick the `quiz` prompt for a quiz. |
+| **snap-sort** (`vision`) | Photo of a receipt, whiteboard or fridge → structured JSON and a short summary. |
+| **voice-notes** (`voice`) | Record a thought → transcript, summary and action items, read back to you. |
+| **desk-agent** (`agent`) | Sorts, reads and writes files, but only inside `apps/desk-agent/sandbox/`. Uses AMD GAIA when installed (`pip install amd-gaia`), else a built-in tool-calling loop. |
+
+Switch apps with the picker at the top of the page, or start with `python -m kit --app snap-sort`.
+
+## Prompt playground
+`http://127.0.0.1:8000/playground.html`: pick an app, then two prompt files **or** two models, give one input,
+and run both side by side with time and token counts. Every run is appended to `runs/log.jsonl`.
+Prompts are re-read on every request, so edit `apps/<name>/prompts/*.md` and just press Run again.
+
+## Make your own app
+```bash
+cp -r apps/_template apps/my-app       # the folder name is the app name
+```
+1. `apps/my-app/app.yaml`: set `title`, `description`, `entry`, `ui` (every key is explained in the template).
+2. `apps/my-app/prompts/system.md`: write the prompt. `{{input}}` is what the user typed. Add more `*.md` files
+   for more prompts; they appear in the page's Prompt picker.
+3. `python -m kit --app my-app`.
+
+**Add a tool to an agent app**: put a typed, documented function in `apps/<name>/tools.py` and list it in
+`TOOLS = [...]`. The type hints and docstring (with an `Args:` section) become the tool's schema. Keep tools
+inside a sandbox folder like `desk-agent` does (see its `safe_path`).
+
+**Add a capability**: a module in `kit/capabilities/` with `run(cfg, app, req) -> Result`, registered in
+`kit/capabilities/__init__.py`, plus a test in `tests/`.
+
+## Tests
+```bash
+.venv/bin/python -m pytest -q     # Lemonade is faked; no network needed
+bash tests/test_board.sh          # the team board tool
+.venv/bin/python -m kit.smoke     # the real thing: talks to Lemonade and runs every capability once
+```
+
+## Troubleshooting
+| You see | Fix |
+|---------|-----|
+| Red banner / HTTP 503 "Lemonade is not reachable" | Start Lemonade (Mac: it runs as a service, check `lemonade status`; Windows: Start menu → Lemonade Server). |
+| 503 "Model 'X' is not available. Run: lemonade pull X" | Run exactly that, or re-run the setup script. The banner lists every model the profile is missing. |
+| A model downloads when you first use it | Lemonade fetches unknown-but-listed models on first request. That's why setup pulls them all; after editing a profile, run `lemonade pull <model>` before the event. |
+| Voice: "Lemonade's Whisper could not read … Send WAV audio" | Lemonade's Whisper accepts only WAV (webm/m4a give an error). The page converts recordings and uploads to 16 kHz WAV in the browser, so this only happens when calling `/api/apps/<name>/audio` directly or with a file the browser can't decode. Convert with `ffmpeg -i in.m4a -ar 16000 -ac 1 out.wav`. |
+| Mic button does nothing | The page must be opened as `http://127.0.0.1:8000` or `localhost` (browsers only allow the mic there or on https), and the browser needs mic permission. |
+| First answer takes 10–30 s | The model is loading. Later calls are fast. Warm up before a demo. |
+| desk-agent claims it did something it didn't | Small models sometimes do. Its steps list shows the real tool calls; tighten `prompts/system.md` or raise `max_steps`. |
+| `smoke` FAIL on one role | The line names the model and the fix. Other roles still work. |

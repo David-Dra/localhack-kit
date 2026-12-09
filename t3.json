@@ -1,0 +1,37 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "worktree",
+  "scripts": [
+    {
+      "name": "setup",
+      "command": "PY=\"$(command -v python3.13 || command -v python3.12 || command -v python3.11 || command -v python3)\" && \"$PY\" -m venv .venv && .venv/bin/python -m pip install -q --upgrade pip && .venv/bin/python -m pip install -q -r requirements.txt && echo 'venv ready'",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "run",
+      "command": ".venv/bin/python -m kit",
+      "icon": "play",
+      "previewUrl": "http://127.0.0.1:8000",
+      "autoOpenPreview": true
+    },
+    {
+      "name": "smoke",
+      "command": ".venv/bin/python -m kit.smoke",
+      "icon": "test"
+    },
+    {
+      "name": "test",
+      "command": ".venv/bin/python -m pytest -q && bash tests/test_board.sh",
+      "icon": "test"
+    },
+    {
+      "name": "playground",
+      "command": ".venv/bin/python -m kit",
+      "icon": "debug",
+      "previewUrl": "http://127.0.0.1:8000/playground.html",
+      "autoOpenPreview": true
+    }
+  ]
+}

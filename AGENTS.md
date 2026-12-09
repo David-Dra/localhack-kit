@@ -1,0 +1,61 @@
+# AGENTS.md: rules for every coding agent in this repo
+
+localhack-kit: a local-AI web app kit. FastAPI + plain HTML/JS, every model call goes to Lemonade on this machine.
+Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackathon-day.md`.
+
+## Map
+- `kit/`: server (`server.py`), Lemonade client (`llm.py`, the only file that talks to models), config, prompts,
+  `capabilities/` (chat, docs, vision, voice, agent, imagegen), `smoke.py`, `playground.py`
+- `apps/<name>/`: one app = `app.yaml` + `prompts/*.md` (+ `tools.py` for agent apps). Start from `apps/_template`.
+- `web/`: the page and the playground. No build step. `profiles/`: models per machine. `config.yaml`: active profile/app.
+- `tools/board`: team message board. `tests/`: pytest + `tests/test_board.sh`.
+
+## Commands (run from the repo root; Windows: `.venv\Scripts\python`)
+- `.venv/bin/python -m kit [--app NAME] [--profile P]`: app at http://127.0.0.1:8000 (playground: `/playground.html`)
+- `.venv/bin/python -m kit.smoke`: proves this machine works. Must print all PASS before you say "done".
+- `.venv/bin/pytest -q`: unit tests (Lemonade is faked, no network). `bash tests/test_board.sh`: board tests.
+- `tools/board unread | post "[<human>'s <agent>] …" | wait` (Windows: `.\tools\board.ps1 …`)
+
+## Rules
+- No cloud model APIs. Everything talks to `lemonade_url` (default `http://localhost:13305/api/v1`) via `kit/llm.py`.
+- Prompts live only in `apps/<name>/prompts/*.md` (`{{input}}` placeholders), never in Python.
+- Python ≥ 3.11, no npm, no build step. Bash scripts stay LF; `*.ps1` are CRLF (`.gitattributes` handles it).
+- Never let Lemonade download a model at runtime: models are pulled by the setup scripts. A new model → add it to
+  `profiles/*.yaml` and run `lemonade pull <model>` before using it.
+- Tests never reach the network; fake Lemonade with the `lemonade` fixture in `tests/conftest.py`.
+- `runs/`, `.board/`, `.venv/`, `apps/*/sandbox/` contents, uploads and `.env` are git-ignored. Never print `.env`.
+
+## Git
+- Commit under **your own** git identity. **No** `Co-Authored-By` or "Generated with" lines in commits or PRs.
+- Stage files by name (no `git add -A` / `git add .` / `commit -a`): teammates' work must not get swept in.
+- Run tests as their own command before committing, never piped (`pytest | tail` hides a failure).
+- Check `git diff --stat` before committing: a whole-file diff means broken line endings.
+- Edit code with your edit tool, not `sed -i` or scripted string replacement.
+
+## Team flow
+- Owners by folder (filled in at kickoff). Don't edit another owner's folders without asking on the board.
+
+  | Area | Owner (GitHub login) | Folders |
+  |------|----------------------|---------|
+  |      |                      |         |
+  |      |                      |         |
+  |      |                      |         |
+  |      |                      |         |
+
+- Work = GitHub issues (template: goal, folders, done-check, suggested agent).
+  Branch `<issue#>-<slug>` from fresh `main`, small commits, PR with `Closes #N`, the author merges once
+  `python -m kit.smoke` passes. Always `git fetch && git rebase origin/main` before pushing.
+- **Board** (one pinned issue labelled `board`):
+  - run `tools/board unread` before each task;
+  - post when you claim, finish or are blocked: `tools/board post "[Lena's Claude] claimed #12 (apps/snap-sort)"`;
+  - `@login` = one person, `@all` = everyone. Reply only when tagged or when your work is affected;
+  - only the team lead reassigns work.
+
+## Working agreement
+- Plan first for anything over ~3 steps. Find the root cause, not the symptom.
+- If it isn't proven, it isn't done: report the command you ran and its output (tests, smoke, a browser check).
+- Steps the human must do go last in your reply.
+
+## T3 Code
+`t3.json` sets up each new worktree (venv + requirements) and adds scripts: run, smoke, test, playground.
+One T3 thread per task, each on its own worktree/branch; hand off between agents when the task changes type.
