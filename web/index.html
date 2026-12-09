@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>localhack-kit</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">localhack<span>kit</span></div>
+    <label class="pick">App
+      <select id="app-select" aria-label="App"></select>
+    </label>
+    <label class="pick">Prompt
+      <select id="prompt-select" aria-label="Prompt file"></select>
+    </label>
+    <nav class="links">
+      <span id="profile-badge" class="badge" title="Machine profile"></span>
+      <a href="playground.html">Playground</a>
+      <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
+    </nav>
+  </header>
+
+  <div id="health-banner" class="banner" role="alert" hidden></div>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1 id="app-title">…</h1>
+      <p id="app-desc" class="muted"></p>
+    </section>
+
+    <form id="run-form" class="card input-card">
+      <div id="extra-inputs"></div>
+      <textarea id="input" rows="3" placeholder="Type your question…" aria-label="Input"></textarea>
+      <div class="row">
+        <span class="muted hint">⌘/Ctrl + Enter to send</span>
+        <button id="send" type="submit">Send</button>
+      </div>
+    </form>
+
+    <section id="results" aria-live="polite"></section>
+  </main>
+
+  <template id="result-tpl">
+    <article class="card result">
+      <div class="question"></div>
+      <div class="answer"></div>
+      <div class="data"></div>
+      <div class="meta muted"></div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -37,6 +37,19 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def make_app(root: Path, name: str, entry: str = "chat", ui: str = "text", prompts: dict | None = None, **extra) -> Path:
+    """Create apps/<name>/ with app.yaml and prompt files under a test root."""
+    import yaml
+
+    app_dir = root / "apps" / name
+    (app_dir / "prompts").mkdir(parents=True)
+    spec = {"title": name.title(), "description": f"{name} test app", "entry": entry, "ui": ui, **extra}
+    (app_dir / "app.yaml").write_text(yaml.safe_dump(spec))
+    for pname, text in (prompts or {"system": "You help. Question: {{input}}"}).items():
+        (app_dir / "prompts" / f"{pname}.md").write_text(text)
+    return app_dir
+
+
 @pytest.fixture
 def cfg(root):
     from kit.config import load_config
