@@ -154,6 +154,107 @@ const UI = {
   },
 };
 
+UI.audio = {
+  // Record with the microphone (or pick an audio file); converted to 16 kHz mono WAV in the browser, because
+  // Lemonade's Whisper only reads WAV. Sent to POST /api/apps/<app>/audio (transcribe -> prompt -> speak).
+  mount(root) {
+    state.audio = null;
+    const btn = el("button", { type: "button", class: "record" }, "● Record");
+    const status = el("span", { class: "muted" }, "Press record and speak, then press stop.");
+    const player = el("audio", { controls: "", hidden: "" });
+    const file = el("input", { type: "file", accept: "audio/*", hidden: "" });
+    const pick = el("button", { type: "button", class: "secondary" }, "Upload audio");
+    let recorder = null;
+    let timer = null;
+
+    const ready = async (blob, label) => {
+      if (blob.size < 1000) { state.audio = null; status.textContent = "The recording is empty. Check the microphone and record again."; return; }
+      status.textContent = "Converting to WAV…";
+      try {
+        state.audio = await toWav(blob);
+        player.src = URL.createObjectURL(state.audio);
+        player.hidden = false;
+        status.textContent = `${label} · ${(state.audio.size / 1024).toFixed(0)} kB WAV ready. Press Send.`;
+      } catch (e) {
+        state.audio = null;
+        status.textContent = `Could not read that audio: ${e.message}`;
+      }
+    };
+
+    btn.addEventListener("click", async () => {
+      if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { status.textContent = "This browser can't record. Use Upload audio."; return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { status.textContent = `Microphone blocked (${e.name}). Allow it in the browser, or use Upload audio.`; return; }
+      const chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        clearInterval(timer);
+        stream.getTracks().forEach((t) => t.stop());
+        btn.textContent = "● Record";
+        btn.classList.remove("on");
+        ready(new Blob(chunks, { type: recorder.mimeType }), "Recording");
+      };
+      recorder.start();
+      const t0 = Date.now();
+      btn.textContent = "■ Stop";
+      btn.classList.add("on");
+      timer = setInterval(() => { status.textContent = `Recording… ${((Date.now() - t0) / 1000).toFixed(0)} s`; }, 250);
+    });
+    pick.addEventListener("click", () => file.click());
+    file.addEventListener("change", () => file.files[0] && ready(file.files[0], file.files[0].name));
+
+    root.append(el("div", { class: "row recorder" }, el("div", { class: "row" }, btn, status), pick, file), player);
+    $("#input").placeholder = "(Optional) or type a note instead of recording";
+  },
+  collect() {
+    if (state.audio) return { label: "🎙 voice note" };
+    if ($("#input").value.trim()) return {};
+    throw new Error("Record or upload a voice note first (or type one).");
+  },
+  // Audio goes to its own endpoint; typed text falls back to the normal /run.
+  async submit({ input, prompt }) {
+    if (!state.audio) return null;
+    const form = new FormData();
+    form.append("file", state.audio, "note.wav");
+    form.append("prompt", prompt);
+    return api(`/api/apps/${encodeURIComponent(state.app.name)}/audio`, { method: "POST", body: form });
+  },
+};
+
+async function toWav(blob) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+  ctx.close();
+  const rate = 16000;
+  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.connect(off.destination);
+  src.start();
+  const mono = (await off.startRendering()).getChannelData(0);
+  return encodeWav(mono, rate);
+}
+
+// 16-bit PCM WAV from float samples in [-1, 1].
+function encodeWav(samples, rate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); str(8, "WAVE");
+  str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
 // Resize big photos before upload: a 12 MP phone photo is slow for a 4B vision model and adds nothing.
 function downscale(file, maxSide = 1280) {
   return new Promise((resolve, reject) => {
@@ -240,8 +341,15 @@ function addResultCard(question) {
 
 function fillResult(card, r) {
   card.classList.remove("pending");
+  if (r.transcript) card.querySelector(".question").textContent = `🎙 “${r.transcript}”`;
   card.querySelector(".answer").textContent = r.text;
   renderData(card.querySelector(".data"), r.data);
+  if (r.audio_b64) {
+    const player = el("audio", { controls: "", autoplay: "", src: `data:audio/wav;base64,${r.audio_b64}` });
+    card.querySelector(".data").prepend(player);
+  } else if (r.tts_error) {
+    card.querySelector(".data").prepend(el("p", { class: "muted" }, `🔇 No spoken reply: ${r.tts_error}`));
+  }
   const bits = [r.model, `${(r.ms / 1000).toFixed(1)} s`];
   if (r.tokens != null) bits.push(`${r.tokens} tokens`);
   card.querySelector(".meta").textContent = bits.join(" · ");
@@ -298,11 +406,14 @@ async function send(ev) {
   const btn = $("#send");
   btn.disabled = true;
   try {
-    const r = await api(`/api/apps/${encodeURIComponent(state.app.name)}/run`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ input, prompt: $("#prompt-select").value, ...extra }),
-    });
+    const prompt = $("#prompt-select").value;
+    const w = widget();
+    const r = (w.submit && (await w.submit({ input, prompt }))) ||
+      (await api(`/api/apps/${encodeURIComponent(state.app.name)}/run`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ input, prompt, ...extra }),
+      }));
     fillResult(card, r);
     $("#input").value = "";
   } catch (e) {
