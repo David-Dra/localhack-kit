@@ -1,0 +1,8 @@
+title: Desk Agent
+description: An assistant that works on the files in its sandbox folder. Sort them, search them, draft a to-do list.
+entry: agent
+ui: text
+# auto: GAIA if installed and working, else a plain tool-calling loop | gaia | openai
+# Measured on the Mac (Qwen3-4B, 9 files): gaia 9/9 in 3 of 3 runs (~18 s), openai 9/9 in 2 of 3 (~12 s).
+agent_backend: auto
+max_steps: 20         # model turns; sorting a folder needs one move per file

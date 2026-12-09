@@ -1,0 +1,243 @@
+"""agent: an LLM that calls the app's Python tools (apps/<name>/tools.py, a TOOLS list of typed functions).
+
+Two backends run the same tools:
+- gaia:   AMD GAIA's Agent class (pip install amd-gaia), pointed at Lemonade.
+- openai: a plain OpenAI-style tool-calling loop against Lemonade, no extra dependency.
+app.yaml `agent_backend: auto` (default) tries GAIA and falls back to the plain loop if GAIA is missing or its run
+fails, so the app code never changes. Tool errors go back to the model as "error: ..." and never crash the loop.
+"""
+
+from __future__ import annotations
+
+import functools
+import importlib.util
+import inspect
+import json
+import re
+import sys
+import time
+import typing
+from collections.abc import Callable
+from pathlib import Path
+
+from kit import llm
+from kit.apps import AppSpec, RunRequest
+from kit.config import ROOT, Config
+from kit.prompts import render
+
+__all__ = ["ROOT", "load_tools", "run", "run_agent", "run_gaia", "run_openai", "tool_schema"]
+
+DEFAULT_MAX_STEPS = 8
+_JSON_TYPES = {str: "string", int: "integer", float: "number", bool: "boolean"}
+_ARG_LINE = re.compile(r"^\s+(\w+)\s*(?:\([^)]*\))?:\s*(.+)$")
+
+
+# ---------- tools ----------
+def load_tools(app_dir: Path) -> list[Callable]:
+    """Import apps/<name>/tools.py fresh (edits apply on the next request) and return its TOOLS."""
+    path = Path(app_dir) / "tools.py"
+    if not path.is_file():
+        raise ValueError(f"{Path(app_dir).name} has no tools.py (an agent app needs one with a TOOLS list)")
+    mod_name = f"kit_app_tools_{Path(app_dir).name.replace('-', '_')}"
+    spec = importlib.util.spec_from_file_location(mod_name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = module
+    spec.loader.exec_module(module)
+    tools = list(getattr(module, "TOOLS", []))
+    if not tools:
+        raise ValueError(f"{path} defines no TOOLS list")
+    return tools
+
+
+def _doc_parts(fn: Callable) -> tuple[str, dict[str, str]]:
+    doc = inspect.getdoc(fn) or ""
+    summary = doc.split("\n\n", 1)[0].replace("\n", " ").strip()
+    params, in_args = {}, False
+    for line in doc.splitlines():
+        if line.strip() in ("Args:", "Arguments:", "Parameters:"):
+            in_args = True
+            continue
+        if in_args:
+            m = _ARG_LINE.match(line)
+            if m:
+                params[m.group(1)] = m.group(2).strip()
+            elif line.strip() and not line.startswith(" "):
+                in_args = False
+    return summary, params
+
+
+def tool_schema(fn: Callable) -> dict:
+    """OpenAI tool schema from the function's signature, type hints and docstring (str, int, float, bool)."""
+    hints = typing.get_type_hints(fn)
+    summary, arg_docs = _doc_parts(fn)
+    props, required = {}, []
+    for name, p in inspect.signature(fn).parameters.items():
+        prop = {"type": _JSON_TYPES.get(hints.get(name, str), "string")}
+        if name in arg_docs:
+            prop["description"] = arg_docs[name]
+        props[name] = prop
+        if p.default is inspect.Parameter.empty:
+            required.append(name)
+    return {
+        "type": "function",
+        "function": {
+            "name": fn.__name__,
+            "description": summary,
+            "parameters": {"type": "object", "properties": props, "required": required},
+        },
+    }
+
+
+def _as_text(value) -> str:
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+
+
+def _call(by_name: dict[str, Callable], name: str, arguments: str | None) -> tuple[dict, str]:
+    """Run one tool call. Returns (parsed args, result text); every failure becomes 'error: ...'."""
+    fn = by_name.get(name)
+    if fn is None:
+        return {}, f"error: unknown tool '{name}' (tools: {', '.join(by_name)})"
+    try:
+        args = json.loads(arguments or "{}") or {}
+        if not isinstance(args, dict):
+            raise ValueError("arguments must be a JSON object")
+    except (json.JSONDecodeError, ValueError) as e:
+        return {}, f"error: could not parse arguments for {name}: {e}"
+    try:
+        return args, _as_text(fn(**args))
+    except Exception as e:  # noqa: BLE001 - the model gets every tool failure as text and can retry
+        return args, f"error: {e}"
+
+
+# ---------- backend: plain OpenAI-style loop ----------
+def run_openai(cfg: Config, system: str, tools: list[Callable], query: str, max_steps: int = DEFAULT_MAX_STEPS, model: str | None = None) -> llm.Result:
+    name = llm.model_for(cfg, "chat", model)
+    by_name = {fn.__name__: fn for fn in tools}
+    schemas = [tool_schema(fn) for fn in tools]
+    messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": query}]
+    steps: list[dict] = []
+    tokens = 0
+    t0 = time.perf_counter()
+
+    def result(text: str, **extra) -> llm.Result:
+        ms = int((time.perf_counter() - t0) * 1000)
+        return llm.Result(text=text, ms=ms, model=name, tokens=tokens or None, data={"steps": steps, "backend": "openai", **extra})
+
+    for _ in range(max_steps):
+        with llm.calling(cfg, name):
+            resp = llm.client(cfg).chat.completions.create(model=name, messages=messages, tools=schemas, tool_choice="auto")
+        tokens += resp.usage.total_tokens if resp.usage else 0
+        msg = resp.choices[0].message
+        if not msg.tool_calls:
+            return result(msg.content or "", max_steps_reached=False)
+        messages.append(
+            {
+                "role": "assistant",
+                "content": msg.content or "",
+                "tool_calls": [
+                    {"id": tc.id, "type": "function", "function": {"name": tc.function.name, "arguments": tc.function.arguments}}
+                    for tc in msg.tool_calls
+                ],
+            }
+        )
+        for tc in msg.tool_calls:
+            args, out = _call(by_name, tc.function.name, tc.function.arguments)
+            steps.append({"tool": tc.function.name, "args": args, "result": out})
+            messages.append({"role": "tool", "tool_call_id": tc.id, "content": out})
+    return result(f"Stopped after {max_steps} steps without a final answer. The steps so far are listed below.", max_steps_reached=True)
+
+
+# ---------- backend: AMD GAIA ----------
+def _never_raises(fn: Callable) -> Callable:
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except Exception as e:  # noqa: BLE001 - same contract as the plain loop
+            return f"error: {e}"
+
+    return wrapper
+
+
+def run_gaia(cfg: Config, system: str, tools: list[Callable], query: str, max_steps: int = DEFAULT_MAX_STEPS, model: str | None = None) -> llm.Result:
+    """Run the tools through GAIA's Agent (API read from amd-gaia 0.27: subclass Agent, register @tool functions
+    in _register_tools, process_query returns a dict with result/status/tool_calls/total_tokens)."""
+    try:
+        from gaia.agents.base import Agent
+        from gaia.agents.base import tool as gaia_tool
+    except ImportError as e:
+        raise ValueError(f"GAIA is not installed (pip install amd-gaia): {e}") from e
+
+    name = llm.model_for(cfg, "chat", model)
+    wrapped = [_never_raises(fn) for fn in tools]
+
+    class KitAgent(Agent):
+        def _get_system_prompt(self) -> str:
+            return system
+
+        def _register_tools(self) -> None:
+            for fn in wrapped:
+                gaia_tool(fn)
+
+    t0 = time.perf_counter()
+    agent = KitAgent(
+        base_url=cfg.lemonade_url,
+        model_id=name,
+        max_steps=max_steps,
+        silent_mode=True,
+        skip_lemonade=True,  # Lemonade is already running; don't let GAIA manage or reload models
+        host="conversation",  # return the model's answer as written
+    )
+    res = agent.process_query(query, max_steps=max_steps)
+    if res.get("model_server_down") or res.get("model_unreachable"):
+        raise llm.LemonadeError(f"Lemonade is not reachable at {cfg.lemonade_url}. Start the Lemonade app, then retry.")
+    if res.get("status") != "success" or res.get("model_failed"):
+        raise RuntimeError(f"GAIA run did not finish (status={res.get('status')}, stop_reason={res.get('stop_reason')})")
+    steps = [{"tool": c.get("name"), "args": c.get("args") or {}, "result": _as_text(c.get("result"))} for c in res.get("tool_calls") or []]
+    return llm.Result(
+        text=str(res.get("result") or ""),
+        ms=int((time.perf_counter() - t0) * 1000),
+        model=name,
+        tokens=res.get("total_tokens"),
+        data={"steps": steps, "backend": "gaia", "max_steps_reached": bool(res.get("max_steps_reached"))},
+    )
+
+
+# ---------- dispatch ----------
+def run_agent(
+    cfg: Config,
+    system: str,
+    tools: list[Callable],
+    query: str,
+    max_steps: int = DEFAULT_MAX_STEPS,
+    backend: str = "auto",
+    model: str | None = None,
+) -> llm.Result:
+    if backend == "openai":
+        return run_openai(cfg, system, tools, query, max_steps, model)
+    if backend == "gaia":
+        return run_gaia(cfg, system, tools, query, max_steps, model)
+    if backend != "auto":
+        raise ValueError(f"agent_backend must be auto, gaia or openai, not '{backend}'")
+    try:
+        return run_gaia(cfg, system, tools, query, max_steps, model)
+    except llm.LemonadeError:
+        raise  # Lemonade down: the fallback would fail the same way
+    except Exception as e:  # noqa: BLE001 - any GAIA problem means: use the plain loop
+        reason = f"GAIA unavailable or failed: {e}"
+    r = run_openai(cfg, system, tools, query, max_steps, model)
+    r.data["fallback_reason"] = reason
+    return r
+
+
+def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
+    system = render(app.dir, req.prompt, input=req.input)
+    return run_agent(
+        cfg,
+        system,
+        load_tools(app.dir),
+        req.input,
+        max_steps=int(app.options.get("max_steps", DEFAULT_MAX_STEPS)),
+        backend=str(app.options.get("agent_backend", "auto")),
+        model=req.model,
+    )

@@ -285,6 +285,25 @@ const DATA_RENDERERS = [
       ...data.sources.map((s) => el("span", { class: "chip", title: `similarity ${s.score}` }, s.page ? `${s.file} p.${s.page}` : s.file))));
     return true;
   },
+  // agent: the tool calls it made, in order, and which backend ran them.
+  (root, data) => {
+    if (!Array.isArray(data.steps)) return false;
+    const fmtArgs = (args) => Object.entries(args || {}).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ");
+    const short = (s) => (s.length > 160 ? `${s.slice(0, 160)}…` : s);
+    root.append(...[
+      el("div", { class: "chips" },
+        el("span", { class: "chip" }, `backend: ${data.backend}`),
+        el("span", { class: "chip" }, `${data.steps.length} tool call${data.steps.length === 1 ? "" : "s"}`),
+        data.max_steps_reached ? el("span", { class: "chip bad" }, "step limit reached") : null),
+      data.fallback_reason ? el("p", { class: "muted hint" }, `GAIA fallback: ${data.fallback_reason}`) : null,
+      data.steps.length
+        ? el("ol", { class: "steps" }, data.steps.map((s) =>
+            el("li", { class: String(s.result).startsWith("error:") ? "bad" : "" },
+              el("code", {}, `${s.tool}(${fmtArgs(s.args)})`), " → ", short(String(s.result)))))
+        : null,
+    ].filter(Boolean)); // DOM append() would print a null as the text "null"
+    return true;
+  },
   // Model reply that wasn't valid JSON: say so and show it raw.
   (root, data) => {
     if (!data.parse_error) return false;
