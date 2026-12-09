@@ -53,7 +53,9 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     return with_summary(llm.chat(cfg, messages, role="chat", model=req.model))
 
 
-def pipeline(cfg: Config, app: AppSpec, audio: bytes, filename: str, prompt: str = "system", model: str | None = None) -> dict:
+def pipeline(
+    cfg: Config, app: AppSpec, audio: bytes, filename: str, prompt: str = "system", model: str | None = None
+) -> dict:
     """transcribe -> run -> speak. A TTS failure keeps the text (audio_b64=None, tts_error=message)."""
     if prompt not in app.prompts:
         raise NotFound(f"prompt '{prompt}' not found in app '{app.name}' (prompts: {', '.join(app.prompts)})")

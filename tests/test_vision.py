@@ -2,14 +2,17 @@ import json
 
 import httpx
 import pytest
-from conftest import chat_completion, make_app
 from fastapi.testclient import TestClient
 
+from conftest import chat_completion, make_app
 from kit.apps import RunRequest, load_app
 from kit.capabilities import run as run_capability
 from kit.server import create_app
 
-PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+PNG = (  # a 1x1 PNG
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 @pytest.fixture
@@ -35,7 +38,8 @@ def test_image_sent_as_data_url(cfg, app, lemonade):
 
 
 def test_fenced_json_parsed(cfg, app, lemonade):
-    reply = 'Here you go:\n```json\n{"merchant": "Rewe", "items": [{"name": "Milk", "price": 1.19}], "total": 1.19, "summary": "Milk at Rewe"}\n```'
+    receipt = {"merchant": "Rewe", "items": [{"name": "Milk", "price": 1.19}], "total": 1.19, "summary": "Milk at Rewe"}
+    reply = f"Here you go:\n```json\n{json.dumps(receipt)}\n```"
     lemonade(lambda req: httpx.Response(200, json=chat_completion(reply)))
     r = run_capability(cfg, app, RunRequest(image=PNG, prompt="receipt"))
     assert r.data["merchant"] == "Rewe"

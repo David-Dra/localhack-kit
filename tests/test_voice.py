@@ -3,9 +3,9 @@ import json
 
 import httpx
 import pytest
-from conftest import chat_completion, make_app
 from fastapi.testclient import TestClient
 
+from conftest import chat_completion, make_app
 from kit import llm
 from kit.server import create_app
 
@@ -15,7 +15,9 @@ SPOKEN = b"RIFF\x24\x00\x00\x00WAVEspoken-reply"
 
 @pytest.fixture
 def client(cfg):
-    make_app(cfg.root, "voice-notes", entry="voice", ui="audio", prompts={"system": 'Summarise as {"summary", "actions"}.'})
+    make_app(
+        cfg.root, "voice-notes", entry="voice", ui="audio", prompts={"system": 'Summarise as {"summary", "actions"}.'}
+    )
     return TestClient(create_app(cfg))
 
 
@@ -24,7 +26,12 @@ def fake_voice(tts_status: int = 200, stt_status: int = 200):
         path = req.url.path
         if path.endswith("/audio/transcriptions"):
             if stt_status != 200:
-                return httpx.Response(stt_status, json={"error": {"message": "Transcription failed: Invalid request", "type": "audio_processing_error"}})
+                return httpx.Response(
+                    stt_status,
+                    json={
+                        "error": {"message": "Transcription failed: Invalid request", "type": "audio_processing_error"}
+                    },
+                )
             return httpx.Response(200, json={"text": " Buy milk and call Anna on Friday.\n"})
         if path.endswith("/chat/completions"):
             reply = '```json\n{"summary": "Groceries and a call.", "actions": ["Buy milk", "Call Anna on Friday"]}\n```'
@@ -40,7 +47,9 @@ def fake_voice(tts_status: int = 200, stt_status: int = 200):
 
 def test_audio_pipeline_returns_all_parts(client, lemonade):
     seen = lemonade(fake_voice())
-    r = client.post("/api/apps/voice-notes/audio", files={"file": ("note.wav", WAV, "audio/wav")}, data={"prompt": "system"})
+    r = client.post(
+        "/api/apps/voice-notes/audio", files={"file": ("note.wav", WAV, "audio/wav")}, data={"prompt": "system"}
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["transcript"] == "Buy milk and call Anna on Friday."

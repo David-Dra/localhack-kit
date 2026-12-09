@@ -1,0 +1,21 @@
+# Lessons
+
+One line per lesson: `YYYY-MM-DD | mistake | rule`. Agents add one after any correction. When a lesson repeats,
+promote it into code: the guard hook (`.claude/hooks/guard.py`), a git hook (`.githooks/`) or a repo-rule test
+(`tests/test_repo_rules.py`), and note that here.
+
+## Carried over from the Nexus repo
+2026-12-10 | `pytest -q \| tail -1 && git commit` committed on red: the pipe returned tail's exit code | Run tests as their own command, read the result, commit separately. → guard hook
+2026-12-10 | `sed -i` swaps mangled `\n` and backslashes in code | Edit code with the Edit tool only. → guard hook
+2026-12-10 | Heredoc (`cat >> file <<EOF`) and Python replace-and-write edits mangled backslashes | Edit tool only; heredocs only for new non-code files. → guard hook
+2026-12-10 | A Write turned a CRLF file into LF: whole-file diff, review impossible | Keep the file's line endings; check `git diff --stat` before committing. → guard hook, repo-rule test
+2026-12-10 | An agent printed `.env` into the chat and leaked tokens | Never print or grep env files; names live in `.env.example`. → guard hook
+2026-12-10 | `git add -A` swept a teammate's uncommitted work into a commit | Stage files by name. → guard hook
+
+## From building this kit
+2026-12-10 | `sed -i` used on `web/style.css` despite the rule (no guard yet) | Rules not enforced by code get broken under time pressure. → guard hook
+2026-12-10 | desk-agent with a loose prompt: GAIA and the small model claimed "sorted all files" after 0 moves | Agent prompts say: act with tools, handle every item, verify with a final listing, report only what tools did. Show the steps in the UI.
+2026-12-10 | Calling a model Lemonade lists but hasn't downloaded starts a multi-GB download mid-request | Pull every profile model in setup; smoke never calls a missing model.
+2026-12-10 | Lemonade's Whisper returned HTTP 500 for webm/m4a | Convert audio to 16 kHz mono WAV in the browser before upload.
+2026-12-10 | bash 3.2 (macOS): `set -e` doesn't reach into `$(...)`, and `f \|\| echo` disables it inside `f` | Resolve config in the main shell; never call a function that must fail fast as `f \|\| ...`. Test with `/bin/bash`.
+2026-12-10 | A CSS rule `.data .x img` silently beat a new `.gen-image` class (specificity) | Check the result in the browser at real size, not just that it renders.

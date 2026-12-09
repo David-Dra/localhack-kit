@@ -38,7 +38,11 @@ def list_files(path: str = ".") -> str:
     if not folder.is_dir():
         raise ValueError(f"'{path}' is not a folder")
     entries = sorted(folder.iterdir(), key=lambda e: (not e.is_dir(), e.name.lower()))
-    lines = [f"{_rel(e)}/" if e.is_dir() else f"{_rel(e)} ({e.stat().st_size} bytes)" for e in entries if not e.name.startswith(".")]
+    lines = [
+        f"{_rel(e)}/" if e.is_dir() else f"{_rel(e)} ({e.stat().st_size} bytes)"
+        for e in entries
+        if not e.name.startswith(".")
+    ]
     return "\n".join(lines) or "(empty folder)"
 
 
@@ -53,7 +57,10 @@ def read_file(path: str) -> str:
         raise ValueError(f"'{path}' is not a file")
     text = file.read_text(encoding="utf-8", errors="replace")
     if len(text) > MAX_READ_CHARS:
-        return text[:MAX_READ_CHARS] + f"\n[truncated: file has {len(text)} characters, showing the first {MAX_READ_CHARS}]"
+        return (
+            text[:MAX_READ_CHARS]
+            + f"\n[truncated: file has {len(text)} characters, showing the first {MAX_READ_CHARS}]"
+        )
     return text
 
 

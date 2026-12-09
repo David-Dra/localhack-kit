@@ -29,7 +29,9 @@ def app_config(cfg: Config, app: AppSpec) -> Config:
 
 def run(cfg: Config, app: AppSpec, req: RunRequest) -> Result:
     if req.prompt not in app.prompts:
-        raise NotFound(f"prompt '{req.prompt}' not found in app '{app.name}' (prompts: {', '.join(app.prompts) or 'none'})")
+        raise NotFound(
+            f"prompt '{req.prompt}' not found in app '{app.name}' (prompts: {', '.join(app.prompts) or 'none'})"
+        )
     fn = CAPABILITIES.get(app.entry)
     if fn is None:
         raise ValueError(f"capability '{app.entry}' is not available")

@@ -21,7 +21,9 @@ def render(app_dir: Path, name: str, /, **vars) -> str:
     path = prompt_path(app_dir, name)
     if not path.is_file():
         available = sorted(p.stem for p in path.parent.glob("*.md"))
-        raise FileNotFoundError(f"prompt '{name}' not found in {path.parent} (available: {', '.join(available) or 'none'})")
+        raise FileNotFoundError(
+            f"prompt '{name}' not found in {path.parent} (available: {', '.join(available) or 'none'})"
+        )
     text = path.read_text(encoding="utf-8")
 
     def sub(m: re.Match) -> str:

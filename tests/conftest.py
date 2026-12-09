@@ -8,6 +8,33 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+@pytest.fixture(autouse=True)
+def _no_network(monkeypatch):
+    """Tests never reach the network: a socket may only connect to this machine (Lemonade is faked anyway)."""
+    import socket
+
+    real_connect, real_connect_ex = socket.socket.connect, socket.socket.connect_ex
+
+    def allowed(address) -> bool:
+        return not isinstance(address, tuple) or str(address[0]) in LOCAL_HOSTS  # non-tuple = unix socket path
+
+    def connect(self, address):
+        if not allowed(address):
+            raise OSError(f"tests must not use the network (tried {address!r})")
+        return real_connect(self, address)
+
+    def connect_ex(self, address):
+        if not allowed(address):
+            raise OSError(f"tests must not use the network (tried {address!r})")
+        return real_connect_ex(self, address)
+
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
+
+
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
     """Tests must not depend on the developer's shell."""
@@ -37,7 +64,9 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def make_app(root: Path, name: str, entry: str = "chat", ui: str = "text", prompts: dict | None = None, **extra) -> Path:
+def make_app(
+    root: Path, name: str, entry: str = "chat", ui: str = "text", prompts: dict | None = None, **extra
+) -> Path:
     """Create apps/<name>/ with app.yaml and prompt files under a test root."""
     import yaml
 

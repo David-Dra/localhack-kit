@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# commit-msg: commits carry only the committer's own name. Rejects Co-Authored-By trailers and "Generated with" lines.
+# Enabled by the setup scripts: git config core.hooksPath .githooks
+set -euo pipefail
+
+# The message without comment lines, stopping at the scissors line `git commit -v` puts before the diff.
+message="$(awk '/^# -+ >8 -+$/ { exit } !/^#/' "$1")"
+
+bad="$(printf '%s\n' "$message" | grep -niE '^[[:space:]]*co-authored-by:|^[^[:alnum:]]*generated with' || true)"
+if [[ -n "$bad" ]]; then
+  echo "commit-msg: commits carry only your own name (AGENTS.md). Remove these lines:" >&2
+  printf '  %s\n' "$bad" >&2
+  exit 1
+fi

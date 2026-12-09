@@ -2,8 +2,8 @@ import json
 
 import httpx
 import pytest
-from conftest import make_app
 
+from conftest import make_app
 from kit import llm
 from kit.apps import RunRequest, load_app
 from kit.capabilities import run as run_capability

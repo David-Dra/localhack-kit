@@ -1,0 +1,91 @@
+"""Repo conventions as tests, so drift fails right in pytest (no CI needed)."""
+
+import ast
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from kit.apps import ENTRIES, UIS, _load
+from kit.capabilities import CAPABILITIES
+
+ROOT = Path(__file__).resolve().parents[1]
+CLOUD_HOSTS = ("api.openai.com", "anthropic.com", "googleapis.com")
+MAX_PY_STRING = 200
+
+
+def tracked_files() -> list[Path]:
+    if not shutil.which("git") or not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout")
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+    return [ROOT / p for p in out.decode().split("\0") if p and (ROOT / p).is_file()]
+
+
+APP_DIRS = sorted(p.parent for p in (ROOT / "apps").glob("*/app.yaml"))
+
+
+@pytest.mark.parametrize("app_dir", APP_DIRS, ids=lambda p: p.name)
+def test_every_app_loads_with_known_entry_ui_and_prompts(app_dir):
+    app = _load(app_dir)
+    assert app.entry in ENTRIES and app.ui in UIS
+    assert app.prompts, f"{app_dir.name} has no prompts/*.md"
+    assert "system" in app.prompts, f"{app_dir.name} needs prompts/system.md (the default prompt)"
+    if app.entry == "agent":
+        assert (app_dir / "tools.py").is_file(), f"{app_dir.name} is an agent app without tools.py"
+
+
+def _docstrings(tree: ast.AST) -> set[int]:
+    ids = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = getattr(node, "body", [])
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+                ids.add(id(body[0].value))
+    return ids
+
+
+def test_no_prompt_text_in_python():
+    """Prompts live in apps/<name>/prompts/*.md. A long string literal in kit/ is probably a prompt."""
+    offenders = []
+    for py in sorted((ROOT / "kit").rglob("*.py")):
+        tree = ast.parse(py.read_text(encoding="utf-8"))
+        docs = _docstrings(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
+                if len(node.value) > MAX_PY_STRING:
+                    offenders.append(f"{py.relative_to(ROOT)}:{node.lineno} ({len(node.value)} chars)")
+    assert not offenders, "move these strings into a prompts/*.md file: " + ", ".join(offenders)
+
+
+def test_no_cloud_api_hosts_in_code():
+    code_dirs = ("kit", "apps", "web", "tools", "scripts")
+    hits = []
+    for f in tracked_files():
+        rel = f.relative_to(ROOT)
+        if rel.parts[0] not in code_dirs:
+            continue
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        hits += [f"{rel}: {h}" for h in CLOUD_HOSTS if h in text]
+    assert not hits, "everything runs against Lemonade on this machine: " + ", ".join(hits)
+
+
+@pytest.mark.parametrize("name", sorted(CAPABILITIES))
+def test_every_capability_has_a_test_file(name):
+    assert (ROOT / "tests" / f"test_{name}.py").is_file(), f"add tests/test_{name}.py for capability '{name}'"
+
+
+def test_no_crlf_except_ps1():
+    bad = [
+        str(f.relative_to(ROOT))
+        for f in tracked_files()
+        if f.suffix.lower() != ".ps1" and b"\r\n" in f.read_bytes()[:1_000_000]
+    ]
+    assert not bad, "CRLF line endings (only *.ps1 may have them): " + ", ".join(bad)
+
+
+def test_no_network_in_tests():
+    import socket
+
+    with pytest.raises(OSError, match="tests must not use the network"):
+        socket.create_connection(("192.0.2.1", 80), timeout=1)  # TEST-NET-1: never routed
