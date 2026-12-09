@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from kit.apps import AppSpec, NotFound, RunRequest
-from kit.capabilities import chat, docs, vision, voice
+from kit.capabilities import agent, chat, docs, vision, voice
 from kit.config import Config
 from kit.llm import Result
 
@@ -17,6 +17,7 @@ CAPABILITIES: dict[str, Capability] = {
     "docs": docs.run,
     "vision": vision.run,
     "voice": voice.run,  # typed text; audio goes through POST /api/apps/<name>/audio
+    "agent": agent.run,
 }
 
 
