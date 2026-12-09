@@ -32,6 +32,15 @@ def test_apps_endpoint(api):
     assert one["entry"] == "chat"
 
 
+def test_hidden_app_listed_when_it_is_the_default(cfg):
+    make_app(cfg.root, "alpha")
+    make_app(cfg.root, "_template")
+    names = lambda c: [a["name"] for a in TestClient(create_app(c)).get("/api/apps").json()["apps"]]  # noqa: E731
+    assert names(cfg) == ["alpha"]
+    cfg.app = "_template"  # python -m kit --app _template
+    assert names(cfg) == ["alpha", "_template"]
+
+
 def test_run_chat_returns_text(api, lemonade):
     seen = lemonade(lambda req: httpx.Response(200, json=chat_completion("Photosynthesis makes sugar.", tokens=12)))
     r = api.post("/api/apps/study-buddy/run", json={"input": "what is photosynthesis?"})

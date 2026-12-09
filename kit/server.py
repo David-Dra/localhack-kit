@@ -66,7 +66,13 @@ def create_app(cfg: Config) -> FastAPI:
 
     @api.get("/api/apps")
     def apps():
-        return {"default": cfg.app, "profile": cfg.profile, "apps": [a.public() for a in list_apps(cfg.root)]}
+        found = list_apps(cfg.root)
+        if cfg.app.startswith("_") and cfg.app not in {a.name for a in found}:
+            try:  # `--app _template` shows a hidden app so it can be tried before it is copied
+                found.append(load_app(cfg.root, cfg.app))
+            except NotFound:
+                pass
+        return {"default": cfg.app, "profile": cfg.profile, "apps": [a.public() for a in found]}
 
     @api.get("/api/apps/{name}")
     def app_info(name: str):
