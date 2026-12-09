@@ -2,17 +2,28 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm
+from kit import capabilities, llm, playground
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.config import ROOT, Config
+from kit.playground import Variant
 
 WEB_DIR = ROOT / "web"
+
+
+@dataclass
+class PlaygroundRequest:
+    app: str
+    input: str = ""
+    image: str | None = None
+    session: str = "default"
+    a: Variant = field(default_factory=Variant)
+    b: Variant = field(default_factory=Variant)
 
 
 def create_app(cfg: Config) -> FastAPI:
@@ -63,6 +74,25 @@ def create_app(cfg: Config) -> FastAPI:
     def run(name: str, req: RunRequest):
         app = load_app(cfg.root, name)
         return asdict(capabilities.run(cfg, app, req))
+
+    @api.get("/api/models")
+    def models():
+        out = {"profile": cfg.models, "available": []}
+        try:
+            out["available"] = sorted(llm.downloaded_models(cfg))
+        except llm.LemonadeError as e:
+            out["error"] = str(e)
+        return out
+
+    @api.post("/api/playground")
+    def playground_run(req: PlaygroundRequest):
+        app = load_app(cfg.root, req.app)
+        run_req = RunRequest(input=req.input, image=req.image, session=req.session)
+        return playground.run_pair(cfg, app, run_req, req.a, req.b, playground.log_path(cfg))
+
+    @api.get("/api/playground/log")
+    def playground_log(limit: int = 50):
+        return {"entries": playground.read_log(playground.log_path(cfg), limit=max(1, min(limit, 500)))}
 
     if WEB_DIR.is_dir():
         api.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
