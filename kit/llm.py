@@ -1,0 +1,89 @@
+"""The one place that talks to Lemonade (OpenAI-compatible API).
+
+Every model call goes through here so errors come out the same way: a `LemonadeError` with HTTP status 503 and a
+message a teammate can act on (start Lemonade, or `lemonade pull <model>`), never a stack trace.
+"""
+
+from __future__ import annotations
+
+import os
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+
+import httpx
+import openai
+
+from kit.config import Config
+
+# Tests swap this for an httpx.Client with a MockTransport. None means a normal network client.
+http_client: httpx.Client | None = None
+
+# First request to a model loads it into memory, which can take a while on a laptop.
+TIMEOUT_S = 600.0
+
+
+@dataclass
+class Result:
+    text: str
+    ms: int
+    model: str
+    tokens: int | None = None
+    data: dict = field(default_factory=dict)
+
+
+class LemonadeError(Exception):
+    def __init__(self, message: str, status: int = 503):
+        super().__init__(message)
+        self.status = status
+
+
+def client(cfg: Config) -> openai.OpenAI:
+    return openai.OpenAI(
+        base_url=cfg.lemonade_url,
+        api_key=os.environ.get("LEMONADE_API_KEY") or "lemonade",  # Lemonade ignores it unless configured
+        http_client=http_client,
+        max_retries=0,
+        timeout=TIMEOUT_S,
+    )
+
+
+def model_for(cfg: Config, role: str, model: str | None = None) -> str:
+    name = model or cfg.models.get(role, "")
+    if not name:
+        raise LemonadeError(f"No model set for role '{role}'. Add `{role}: <model>` under models in profiles/{cfg.profile}.yaml.")
+    return name
+
+
+@contextmanager
+def calling(cfg: Config, model: str) -> Iterator[None]:
+    """Turn openai exceptions into a readable LemonadeError."""
+    try:
+        yield
+    except openai.APIConnectionError as e:
+        raise LemonadeError(
+            f"Lemonade is not reachable at {cfg.lemonade_url}. Start the Lemonade app "
+            f"(check with `lemonade status`), then retry."
+        ) from e
+    except openai.APIStatusError as e:
+        body = e.body if isinstance(e.body, dict) else {}
+        err = body.get("error", body) if isinstance(body, dict) else {}
+        code = err.get("code") if isinstance(err, dict) else None
+        detail = err.get("message") if isinstance(err, dict) else None
+        if e.status_code == 404 or code == "model_not_found":
+            raise LemonadeError(
+                f"Model '{model}' is not available in Lemonade. Run: lemonade pull {model}"
+            ) from e
+        raise LemonadeError(f"Lemonade returned HTTP {e.status_code} for model '{model}': {detail or e.message}") from e
+
+
+def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | None = None, **kw) -> Result:
+    name = model_for(cfg, role, model)
+    t0 = time.perf_counter()
+    with calling(cfg, name):
+        resp = client(cfg).chat.completions.create(model=name, messages=messages, **kw)
+    ms = int((time.perf_counter() - t0) * 1000)
+    msg = resp.choices[0].message if resp.choices else None
+    tokens = resp.usage.total_tokens if resp.usage else None
+    return Result(text=(msg.content or "") if msg else "", ms=ms, model=name, tokens=tokens)
