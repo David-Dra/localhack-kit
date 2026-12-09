@@ -54,7 +54,9 @@ def client(cfg: Config) -> openai.OpenAI:
 def model_for(cfg: Config, role: str, model: str | None = None) -> str:
     name = model or cfg.models.get(role, "")
     if not name:
-        raise LemonadeError(f"No model set for role '{role}'. Add `{role}: <model>` under models in profiles/{cfg.profile}.yaml.")
+        raise LemonadeError(
+            f"No model set for role '{role}'. Add `{role}: <model>` under models in profiles/{cfg.profile}.yaml."
+        )
     return name
 
 
@@ -74,9 +76,7 @@ def calling(cfg: Config, model: str) -> Iterator[None]:
         code = err.get("code") if isinstance(err, dict) else None
         detail = err.get("message") if isinstance(err, dict) else None
         if e.status_code == 404 or code == "model_not_found":
-            raise LemonadeError(
-                f"Model '{model}' is not available in Lemonade. Run: lemonade pull {model}"
-            ) from e
+            raise LemonadeError(f"Model '{model}' is not available in Lemonade. Run: lemonade pull {model}") from e
         raise LemonadeError(f"Lemonade returned HTTP {e.status_code} for model '{model}': {detail or e.message}") from e
 
 

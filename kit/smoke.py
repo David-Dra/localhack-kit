@@ -46,7 +46,11 @@ def main(argv: list[str] | None = None) -> int:
         if not model:
             present[role] = s.check(f"model {role}", False, f"no model set in profiles/{cfg.profile}.yaml")
         else:
-            present[role] = s.check(f"model {role}", model in have, model if model in have else f"{model} not downloaded. Run: lemonade pull {model}")
+            present[role] = s.check(
+                f"model {role}",
+                model in have,
+                model if model in have else f"{model} not downloaded. Run: lemonade pull {model}",
+            )
 
     if present["chat"]:
         try:

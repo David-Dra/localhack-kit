@@ -82,8 +82,11 @@ if [[ ! -x .venv/bin/python ]]; then
   info "created .venv"
 fi
 .venv/bin/python -m pip install -q --upgrade pip
-.venv/bin/python -m pip install -q -r requirements.txt
-ok "requirements installed in .venv"
+.venv/bin/python -m pip install -q -r requirements-dev.txt
+ok "requirements (+ dev: pytest, ruff) installed in .venv"
+
+git config core.hooksPath .githooks
+ok "git hooks on (.githooks: ruff on commit, no co-author lines)"
 
 # Read the profile with the venv's PyYAML so bash never parses YAML.
 PROFILE_FILE="profiles/$PROFILE.yaml"

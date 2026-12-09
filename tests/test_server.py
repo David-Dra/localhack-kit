@@ -2,9 +2,9 @@ import json
 
 import httpx
 import pytest
-from conftest import chat_completion, make_app
 from fastapi.testclient import TestClient
 
+from conftest import chat_completion, make_app
 from kit.apps import list_apps
 from kit.server import create_app
 

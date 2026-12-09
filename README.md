@@ -101,8 +101,10 @@ inside a sandbox folder like `desk-agent` does (see its `safe_path`).
 
 ## Tests
 ```bash
-.venv/bin/python -m pytest -q     # Lemonade is faked; no network needed
+.venv/bin/python -m pytest        # parallel; Lemonade is faked and the network is blocked
 bash tests/test_board.sh          # the team board tool
+bash tests/test_githooks.sh       # the commit hooks (ruff, no co-author lines)
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/python -m kit.smoke     # the real thing: talks to Lemonade and runs every capability once
 ```
 

@@ -4,8 +4,8 @@ import sys
 
 import httpx
 import pytest
-from conftest import chat_completion
 
+from conftest import chat_completion
 from kit.capabilities import agent
 
 
@@ -60,11 +60,15 @@ def test_tool_schema_from_signature():
 
 
 def test_openai_loop_calls_tool_then_answers(cfg, lemonade):
-    seen = lemonade(scripted(tool_call_reply("sample_tool", {"path": "docs", "limit": 3}), chat_completion("Found it.")))
+    seen = lemonade(
+        scripted(tool_call_reply("sample_tool", {"path": "docs", "limit": 3}), chat_completion("Found it."))
+    )
     r = agent.run_openai(cfg, "be helpful", [sample_tool], "what is in docs?")
     assert r.text == "Found it."
     assert r.data["backend"] == "openai"
-    assert r.data["steps"] == [{"tool": "sample_tool", "args": {"path": "docs", "limit": 3}, "result": "docs:3:False:0.5"}]
+    assert r.data["steps"] == [
+        {"tool": "sample_tool", "args": {"path": "docs", "limit": 3}, "result": "docs:3:False:0.5"}
+    ]
     second = json.loads(seen[1].content)
     assert second["messages"][-1] == {"role": "tool", "tool_call_id": "call_1", "content": "docs:3:False:0.5"}
     assert json.loads(seen[0].content)["tools"][0]["function"]["name"] == "sample_tool"
@@ -88,7 +92,9 @@ def test_tool_error_returned_to_model(cfg, lemonade):
 
 
 def test_unknown_tool_and_bad_args_go_back_as_errors(cfg, lemonade):
-    lemonade(scripted(tool_call_reply("nope", {}), tool_call_reply("sample_tool", {"wrong": 1}, "c2"), chat_completion("ok")))
+    lemonade(
+        scripted(tool_call_reply("nope", {}), tool_call_reply("sample_tool", {"wrong": 1}, "c2"), chat_completion("ok"))
+    )
     r = agent.run_openai(cfg, "sys", [sample_tool], "x")
     assert r.data["steps"][0]["result"].startswith("error: unknown tool 'nope'")
     assert r.data["steps"][1]["result"].startswith("error:")

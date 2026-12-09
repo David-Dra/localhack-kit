@@ -4,7 +4,7 @@
   "scripts": [
     {
       "name": "setup",
-      "command": "PY=\"$(command -v python3.13 || command -v python3.12 || command -v python3.11 || command -v python3)\" && \"$PY\" -m venv .venv && .venv/bin/python -m pip install -q --upgrade pip && .venv/bin/python -m pip install -q -r requirements.txt && echo 'venv ready'",
+      "command": "PY=\"$(command -v python3.13 || command -v python3.12 || command -v python3.11 || command -v python3)\" && \"$PY\" -m venv .venv && .venv/bin/python -m pip install -q --upgrade pip && .venv/bin/python -m pip install -q -r requirements-dev.txt && echo 'venv ready'",
       "icon": "configure",
       "runOnWorktreeCreate": true,
       "async": false

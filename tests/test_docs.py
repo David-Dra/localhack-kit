@@ -2,9 +2,9 @@ import json
 
 import httpx
 import pytest
-from conftest import chat_completion, make_app
 from fastapi.testclient import TestClient
 
+from conftest import chat_completion, make_app
 from kit.apps import RunRequest, load_app
 from kit.capabilities import docs
 from kit.capabilities import run as run_capability
@@ -53,7 +53,13 @@ def fake_lemonade(chat_text: str = "answer"):
                 for i, t in enumerate(inputs)
             ]
             return httpx.Response(
-                200, json={"object": "list", "data": data, "model": body["model"], "usage": {"prompt_tokens": 1, "total_tokens": 1}}
+                200,
+                json={
+                    "object": "list",
+                    "data": data,
+                    "model": body["model"],
+                    "usage": {"prompt_tokens": 1, "total_tokens": 1},
+                },
             )
         return httpx.Response(200, json=chat_completion(chat_text))
 
@@ -152,7 +158,10 @@ def test_docs_endpoints(cfg, app, lemonade):
     r = client.post(
         "/api/apps/study-buddy/docs",
         data={"session": "s9"},
-        files=[("files", ("good.txt", b"Apples are tasty.", "text/plain")), ("files", ("scan.pdf", make_pdf([""]), "application/pdf"))],
+        files=[
+            ("files", ("good.txt", b"Apples are tasty.", "text/plain")),
+            ("files", ("scan.pdf", make_pdf([""]), "application/pdf")),
+        ],
     )
     assert r.status_code == 200, r.text
     body = r.json()

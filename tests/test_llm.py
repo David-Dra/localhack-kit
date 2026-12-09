@@ -2,8 +2,8 @@ import json
 
 import httpx
 import pytest
-from conftest import chat_completion
 
+from conftest import chat_completion
 from kit import llm
 
 

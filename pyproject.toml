@@ -1,0 +1,20 @@
+# Tool config only: localhack-kit is run from the repo (python -m kit), not installed as a package.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["apps/*/sandbox", "runs", "uploads"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# The guard hook runs under the system python3 (3.9 on macOS), so it keeps 3.9-compatible syntax.
+".claude/hooks/guard.py" = ["UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kit", "conftest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-n auto -q"

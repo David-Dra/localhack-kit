@@ -107,9 +107,12 @@ if (-not (Test-Path $VenvPy)) {
   Info 'created .venv'
 }
 & $VenvPy -m pip install -q --upgrade pip
-& $VenvPy -m pip install -q -r requirements.txt
-if ($LASTEXITCODE -ne 0) { Fail 'pip install -r requirements.txt failed' }
-Ok 'requirements installed in .venv'
+& $VenvPy -m pip install -q -r requirements-dev.txt
+if ($LASTEXITCODE -ne 0) { Fail 'pip install -r requirements-dev.txt failed' }
+Ok 'requirements (+ dev: pytest, ruff) installed in .venv'
+
+& git config core.hooksPath .githooks
+Ok 'git hooks on (.githooks: ruff on commit, no co-author lines)'
 
 # Read the profile with the venv's PyYAML so PowerShell never parses YAML.
 $ProfileFile = "profiles\$MachineProfile.yaml"

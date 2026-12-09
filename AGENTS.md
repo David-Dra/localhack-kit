@@ -13,7 +13,8 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
 ## Commands (run from the repo root; Windows: `.venv\Scripts\python`)
 - `.venv/bin/python -m kit [--app NAME] [--profile P]`: app at http://127.0.0.1:8000 (playground: `/playground.html`)
 - `.venv/bin/python -m kit.smoke`: proves this machine works. Must print all PASS before you say "done".
-- `.venv/bin/pytest -q`: unit tests (Lemonade is faked, no network). `bash tests/test_board.sh`: board tests.
+- `.venv/bin/python -m pytest`: unit tests, parallel (Lemonade is faked; sockets to anything but localhost fail).
+- `bash tests/test_board.sh`, `bash tests/test_githooks.sh`: shell tool tests. `.venv/bin/ruff check . && .venv/bin/ruff format .`
 - `tools/board unread | post "[<human>'s <agent>] …" | wait` (Windows: `.\tools\board.ps1 …`)
 
 ## Rules
@@ -31,6 +32,8 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
 - Run tests as their own command before committing, never piped (`pytest | tail` hides a failure).
 - Check `git diff --stat` before committing: a whole-file diff means broken line endings.
 - Edit code with your edit tool, not `sed -i` or scripted string replacement.
+- Enforced, not just written: `.claude/hooks/guard.py` blocks the above for Claude Code; `.githooks/` (turned on by
+  the setup scripts) runs ruff on staged Python and rejects co-author lines for everyone. Don't bypass them.
 
 ## Team flow
 - Owners by folder (filled in at kickoff). Don't edit another owner's folders without asking on the board.
@@ -54,7 +57,9 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
 ## Working agreement
 - Plan first for anything over ~3 steps. Find the root cause, not the symptom.
 - If it isn't proven, it isn't done: report the command you ran and its output (tests, smoke, a browser check).
-- Steps the human must do go last in your reply.
+- Check `git diff --stat` before committing. Steps the human must do go last in your reply.
+- **Lessons loop**: after any correction, add one line to `docs/lessons.md` (`YYYY-MM-DD | mistake | rule`).
+  A lesson that repeats becomes code: a guard-hook rule or a repo-rule test.
 
 ## T3 Code
 `t3.json` sets up each new worktree (venv + requirements) and adds scripts: run, smoke, test, playground.

@@ -110,7 +110,14 @@ def _call(by_name: dict[str, Callable], name: str, arguments: str | None) -> tup
 
 
 # ---------- backend: plain OpenAI-style loop ----------
-def run_openai(cfg: Config, system: str, tools: list[Callable], query: str, max_steps: int = DEFAULT_MAX_STEPS, model: str | None = None) -> llm.Result:
+def run_openai(
+    cfg: Config,
+    system: str,
+    tools: list[Callable],
+    query: str,
+    max_steps: int = DEFAULT_MAX_STEPS,
+    model: str | None = None,
+) -> llm.Result:
     name = llm.model_for(cfg, "chat", model)
     by_name = {fn.__name__: fn for fn in tools}
     schemas = [tool_schema(fn) for fn in tools]
@@ -121,11 +128,15 @@ def run_openai(cfg: Config, system: str, tools: list[Callable], query: str, max_
 
     def result(text: str, **extra) -> llm.Result:
         ms = int((time.perf_counter() - t0) * 1000)
-        return llm.Result(text=text, ms=ms, model=name, tokens=tokens or None, data={"steps": steps, "backend": "openai", **extra})
+        return llm.Result(
+            text=text, ms=ms, model=name, tokens=tokens or None, data={"steps": steps, "backend": "openai", **extra}
+        )
 
     for _ in range(max_steps):
         with llm.calling(cfg, name):
-            resp = llm.client(cfg).chat.completions.create(model=name, messages=messages, tools=schemas, tool_choice="auto")
+            resp = llm.client(cfg).chat.completions.create(
+                model=name, messages=messages, tools=schemas, tool_choice="auto"
+            )
         tokens += resp.usage.total_tokens if resp.usage else 0
         msg = resp.choices[0].message
         if not msg.tool_calls:
@@ -135,7 +146,11 @@ def run_openai(cfg: Config, system: str, tools: list[Callable], query: str, max_
                 "role": "assistant",
                 "content": msg.content or "",
                 "tool_calls": [
-                    {"id": tc.id, "type": "function", "function": {"name": tc.function.name, "arguments": tc.function.arguments}}
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                    }
                     for tc in msg.tool_calls
                 ],
             }
@@ -144,7 +159,10 @@ def run_openai(cfg: Config, system: str, tools: list[Callable], query: str, max_
             args, out = _call(by_name, tc.function.name, tc.function.arguments)
             steps.append({"tool": tc.function.name, "args": args, "result": out})
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": out})
-    return result(f"Stopped after {max_steps} steps without a final answer. The steps so far are listed below.", max_steps_reached=True)
+    return result(
+        f"Stopped after {max_steps} steps without a final answer. The steps so far are listed below.",
+        max_steps_reached=True,
+    )
 
 
 # ---------- backend: AMD GAIA ----------
@@ -159,7 +177,14 @@ def _never_raises(fn: Callable) -> Callable:
     return wrapper
 
 
-def run_gaia(cfg: Config, system: str, tools: list[Callable], query: str, max_steps: int = DEFAULT_MAX_STEPS, model: str | None = None) -> llm.Result:
+def run_gaia(
+    cfg: Config,
+    system: str,
+    tools: list[Callable],
+    query: str,
+    max_steps: int = DEFAULT_MAX_STEPS,
+    model: str | None = None,
+) -> llm.Result:
     """Run the tools through GAIA's Agent (API read from amd-gaia 0.27: subclass Agent, register @tool functions
     in _register_tools, process_query returns a dict with result/status/tool_calls/total_tokens)."""
     try:
@@ -192,8 +217,13 @@ def run_gaia(cfg: Config, system: str, tools: list[Callable], query: str, max_st
     if res.get("model_server_down") or res.get("model_unreachable"):
         raise llm.LemonadeError(f"Lemonade is not reachable at {cfg.lemonade_url}. Start the Lemonade app, then retry.")
     if res.get("status") != "success" or res.get("model_failed"):
-        raise RuntimeError(f"GAIA run did not finish (status={res.get('status')}, stop_reason={res.get('stop_reason')})")
-    steps = [{"tool": c.get("name"), "args": c.get("args") or {}, "result": _as_text(c.get("result"))} for c in res.get("tool_calls") or []]
+        raise RuntimeError(
+            f"GAIA run did not finish (status={res.get('status')}, stop_reason={res.get('stop_reason')})"
+        )
+    steps = [
+        {"tool": c.get("name"), "args": c.get("args") or {}, "result": _as_text(c.get("result"))}
+        for c in res.get("tool_calls") or []
+    ]
     return llm.Result(
         text=str(res.get("result") or ""),
         ms=int((time.perf_counter() - t0) * 1000),

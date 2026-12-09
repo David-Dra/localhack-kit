@@ -54,7 +54,13 @@ def create_app(cfg: Config) -> FastAPI:
 
     @api.get("/api/health")
     def health():
-        out = {"lemonade": False, "url": cfg.lemonade_url, "profile": cfg.profile, "models": cfg.models, "models_missing": []}
+        out = {
+            "lemonade": False,
+            "url": cfg.lemonade_url,
+            "profile": cfg.profile,
+            "models": cfg.models,
+            "models_missing": [],
+        }
         try:
             have = set(llm.downloaded_models(cfg))
         except llm.LemonadeError as e:
@@ -102,7 +108,13 @@ def create_app(cfg: Config) -> FastAPI:
         app = load_app(cfg.root, name)
         data = await file.read()
         return await run_in_threadpool(
-            voice.pipeline, capabilities.app_config(cfg, app), app, data, file.filename or "audio.wav", prompt, model or None
+            voice.pipeline,
+            capabilities.app_config(cfg, app),
+            app,
+            data,
+            file.filename or "audio.wav",
+            prompt,
+            model or None,
         )
 
     @api.get("/api/apps/{name}/docs")

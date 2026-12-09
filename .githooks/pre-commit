@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# pre-commit: `ruff check` and `ruff format --check` on the staged version of every staged Python file.
+# Enabled by the setup scripts: git config core.hooksPath .githooks
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+ruff=""
+for cand in "${RUFF:-}" "$root/.venv/bin/ruff" "$root/.venv/Scripts/ruff.exe" "$(command -v ruff || true)"; do
+  if [[ -n "$cand" && -x "$cand" ]]; then ruff="$cand"; break; fi
+done
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR -- '*.py')"
+[[ -n "$staged" ]] || exit 0
+
+if [[ -z "$ruff" ]]; then
+  echo "pre-commit: ruff not found. Install the dev tools: .venv/bin/python -m pip install -r requirements-dev.txt" >&2
+  exit 1
+fi
+
+failed=""
+while IFS= read -r f; do
+  [[ -n "$f" ]] || continue
+  # Check what is staged (git show :file), not the working copy, so a half-staged file is judged correctly.
+  if ! git show ":$f" | "$ruff" check --quiet --stdin-filename "$f" - >&2; then failed="$failed $f"; continue; fi
+  if ! git show ":$f" | "$ruff" format --check --quiet --stdin-filename "$f" - >/dev/null 2>&1; then
+    echo "$f: not formatted" >&2
+    failed="$failed $f"
+  fi
+done <<<"$staged"
+
+if [[ -n "$failed" ]]; then
+  echo "pre-commit: ruff failed for:$failed" >&2
+  echo "  fix: $ruff format$failed && $ruff check --fix$failed   then git add them again" >&2
+  exit 1
+fi
