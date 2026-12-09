@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from kit import capabilities, llm, playground
 from kit.apps import NotFound, RunRequest, list_apps, load_app
-from kit.capabilities import docs
+from kit.capabilities import docs, voice
 from kit.config import ROOT, Config
 from kit.playground import Variant
 
@@ -90,6 +90,14 @@ def create_app(cfg: Config) -> FastAPI:
             except (ValueError, llm.LemonadeError) as e:
                 errors[f.filename] = str(e)
         return {"added": added, "errors": errors}
+
+    @api.post("/api/apps/{name}/audio")
+    async def audio(name: str, file: UploadFile, prompt: str = Form("system"), model: str | None = Form(None)):
+        app = load_app(cfg.root, name)
+        data = await file.read()
+        return await run_in_threadpool(
+            voice.pipeline, capabilities.app_config(cfg, app), app, data, file.filename or "audio.wav", prompt, model or None
+        )
 
     @api.get("/api/apps/{name}/docs")
     def docs_list(name: str, session: str = "default"):

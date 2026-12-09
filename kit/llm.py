@@ -6,7 +6,9 @@ message a teammate can act on (start Lemonade, or `lemonade pull <model>`), neve
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -76,6 +78,30 @@ def calling(cfg: Config, model: str) -> Iterator[None]:
                 f"Model '{model}' is not available in Lemonade. Run: lemonade pull {model}"
             ) from e
         raise LemonadeError(f"Lemonade returned HTTP {e.status_code} for model '{model}': {detail or e.message}") from e
+
+
+_FENCE = re.compile(r"```(?:json|JSON)?\s*(.*?)```", re.DOTALL)
+
+
+def parse_json(text: str) -> dict:
+    """Best-effort JSON from a model reply; always returns a dict.
+
+    Small models wrap JSON in ```json fences or add a sentence around it, so we try: fenced blocks, the whole text,
+    then the outermost {...}. A list becomes {"items": [...]}. If nothing parses: {"raw": text, "parse_error": True}.
+    """
+    candidates = [m.group(1) for m in _FENCE.finditer(text)] + [text]
+    start, end = text.find("{"), text.rfind("}")
+    if 0 <= start < end:
+        candidates.append(text[start : end + 1])
+    for c in candidates:
+        try:
+            value = json.loads(c.strip())
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if isinstance(value, dict):
+            return value
+        return {"items": value} if isinstance(value, list) else {"value": value}
+    return {"raw": text, "parse_error": True}
 
 
 def downloaded_models(cfg: Config) -> list[str]:

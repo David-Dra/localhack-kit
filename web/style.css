@@ -137,6 +137,12 @@ button.secondary { background: transparent; color: var(--text); border: 1px soli
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .chip { font-size: .8rem; border: 1px solid var(--border); border-radius: 999px; padding: .1rem .6rem; }
 .chip.bad { border-color: var(--danger); color: var(--danger); }
+.recorder { flex-wrap: wrap; }
+button.record { min-width: 8.5rem; }
+button.record.on { background: var(--danger); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { button.record.on { animation: none; } }
+audio { width: 100%; margin-top: .4rem; }
 .preview { max-height: 220px; max-width: 100%; border-radius: 8px; display: block; margin: .3rem auto 0; }
 
 @media (max-width: 640px) {

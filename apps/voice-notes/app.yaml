@@ -1,0 +1,5 @@
+title: Voice Notes
+description: Record a thought. Get a transcript, a short summary and the action items, read back to you.
+entry: voice
+ui: audio
+voice: af_heart   # kokoro voice for the spoken reply
