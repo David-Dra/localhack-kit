@@ -277,6 +277,15 @@ function widget() { return UI[state.app.ui] || UI.text; }
 // ---------- result rendering ----------
 // Renders `data` from the capability. Later tasks register renderers (tables, steps, images).
 const DATA_RENDERERS = [
+  // imagegen (any app): show the generated PNG, with a download link.
+  (root, data) => {
+    if (typeof data.image_b64 !== "string") return false;
+    const src = `data:image/png;base64,${data.image_b64}`;
+    root.append(
+      el("img", { class: "gen-image", src, alt: "Generated image" }),
+      el("a", { class: "muted hint", href: src, download: "image.png" }, "Download PNG"));
+    return true;
+  },
   // docs: list the excerpts the answer was built from.
   (root, data) => {
     if (!Array.isArray(data.sources)) return false;

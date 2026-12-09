@@ -1,0 +1,30 @@
+# Copy this folder to start a new app:  cp -r apps/_template apps/my-app
+# Folders starting with "_" are hidden from the app list, so the copy needs a name without one.
+
+title: My App                       # shown in the app picker and as the page heading
+description: One sentence on what it does for the user.
+
+# entry: the capability that runs the request.
+#   chat      text in, text out (prompts/<name>.md gets {{input}})
+#   docs      upload PDFs/text, answers cite the excerpts used
+#   vision    image + prompt in, JSON out ("summary" becomes the answer)
+#   voice     speech in (WAV), transcript + answer + spoken reply out
+#   agent     tool calling over the functions in tools.py (TOOLS = [...])
+#   imagegen  prompt in, one generated image out
+entry: chat
+
+# ui: the input widget on the page.
+#   text | docs (file upload + question) | image (photo/upload) | audio (record/upload)
+ui: text
+
+# models: per-role overrides on top of profiles/<profile>.yaml. Leave out to use the profile's models.
+# models:
+#   chat: Qwen3-4B-Instruct-2507-GGUF
+#   vision: Qwen3-VL-4B-Instruct-GGUF
+#   image: SD-Turbo-GGUF
+
+# Capability options (only the one matching `entry` is read):
+# voice: af_heart          # voice: kokoro voice for the spoken reply
+# agent_backend: auto      # agent: auto (GAIA, else plain loop) | gaia | openai
+# max_steps: 8             # agent: model turns before it stops
+# image_size: 512x512      # imagegen: output size
