@@ -255,5 +255,34 @@ audio { width: 100%; margin-top: .4rem; }
   select { max-width: 100%; }
 }
 
+/* every page (web/common.js): ⌘K palette, shortcuts, Lemonade status, current page */
+.links a[aria-current="page"] { font-weight: 650; text-decoration-thickness: 2px; }
+.lk-status { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--muted); }
+.lk-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.lk-status.ok i { background: var(--ok); }
+.lk-status.warn i { background: var(--accent); }
+.lk-status.bad { color: var(--danger); }
+.lk-status.bad i { background: var(--danger); }
+.lk-pal-btn { font: .75rem var(--mono); }
+.lk-palette { width: min(36rem, calc(100vw - 2rem)); padding: .5rem; color: var(--text); margin-top: 12vh; }
+.lk-palette::backdrop, .lk-help::backdrop { background: rgb(0 0 0 / 45%); }
+.lk-pal-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: .6rem .7rem; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--bg); color: var(--text); }
+.lk-pal-list { list-style: none; margin: .4rem 0 0; padding: 0; max-height: min(55vh, 26rem); overflow-y: auto; }
+.lk-pal-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .6rem; padding: .45rem .6rem; border-radius: 6px; cursor: pointer; }
+.lk-pal-list li.on { background: var(--accent-soft); }
+.lk-pal-title { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+.lk-pal-hint { grid-column: 1; font-size: .78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-pal-group { grid-column: 2; grid-row: 1; font-size: .72rem; color: var(--muted); align-self: center; }
+.lk-pal-empty { color: var(--muted); cursor: default; }
+.lk-pal-foot { margin: .4rem .3rem .1rem; }
+.lk-help { max-width: 26rem; color: var(--text); }
+.lk-help th { text-align: left; padding: .25rem .8rem .25rem 0; white-space: nowrap; }
+.lk-help kbd { font: .8rem var(--mono); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35rem; }
+/* ↻ another model, export */
+.retry { font: .75rem var(--mono); margin-left: .5rem; max-width: 12rem; padding: .1rem .3rem; }
+.result.retried { border-left: 3px solid var(--chart); }
+#export-session { margin-top: .4rem; width: 100%; }
+
 /* imagegen result */
 .data .gen-image { display: block; width: 100%; max-width: 512px; height: auto; border-radius: var(--radius); margin-bottom: 8px; }

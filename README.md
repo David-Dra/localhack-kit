@@ -176,6 +176,12 @@ agent app gets them next to its own `tools.py`. `toolbox: [calculate, recall]` o
 narrows them; ⚙ Settings → Tools turns single tools off everywhere. The tool guide the model reads is
 `apps/_toolbox/prompts/tools.md`. A small model that writes a call as text (`make_image({...})`) instead of a real
 tool call still gets it run.
+**On every page** (`web/common.js`):
+- **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
+- **?** lists the shortcuts, and **/** jumps to the question box.
+- A **Lemonade** dot in the header turns red when Lemonade stops answering, and amber when a profile model isn't downloaded.
+
+On every answer, **↻ another model…** asks the same question again with the model you pick and shows that answer right under the first one. **⬇ Export as Markdown** in the sidebar saves the open session (questions, answers, tool calls, model and speed) as a `.md` file, built in the browser.
 **Sessions**: every question and answer is saved per app in `runs/sessions/<app>/` (git-ignored, stays on this
 machine). The left sidebar lists older sessions; click one to reopen it, `+ New session` to start fresh. Each
 session has its own **Model** (top bar): the list shows the downloaded models that fit the app (an agent needs
