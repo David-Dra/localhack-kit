@@ -34,7 +34,7 @@
 
   // ---------- theme (web/themes.css): <html data-theme="…">, none = default; kept in this browser only ----------
   const THEMES = [
-    ["default", "Default"], ["light", "Light"], ["dark", "Dark"], ["oled", "OLED black"], ["oledsky", "OLED Sky"],
+    ["default", "Default (yellow)"], ["teal", "Teal"], ["light", "Light"], ["dark", "Dark"], ["oled", "OLED black"], ["oledsky", "OLED Sky"],
     ["contrast", "High contrast (projector)"], ["sky", "Sky"], ["midnight", "Midnight"], ["deepblue", "Deep Blue"],
     ["glass", "Glass"], ["liquid", "Liquid Glass"],
   ];

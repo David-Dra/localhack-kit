@@ -239,7 +239,7 @@ not ornaments).
 
 | Property | Direction | In the kit |
 |---|---|---|
-| Theme | Dark or light | The tokens in `web/themes.css`, picked with `<html data-theme="…">` (none = default: dark, teal `--brand`, orange `--accent`); never per-page colours. Hard to read on a projector: `data-theme="contrast"`, not new tokens |
+| Theme | Dark or light | The tokens in `web/themes.css`, picked with `<html data-theme="…">` (none = default: dark, yellow `--brand`, orange `--accent`; Settings and ⌘K list every theme); never per-page colours. Hard to read on a projector: `data-theme="contrast"`, not new tokens |
 | Surfaces | Layered, subtle | Page `--canvas` → `.card` `--surface` → controls and tiles `--raised`; depth by contrast, not shadow |
 | Borders | Thin, understated | `.card`: `1px solid var(--line)`; form fields `--line-hi`; focus is a 2px `--ring` outline (fields: their border) |
 | Radius | Rounded, consistent | One radius for cards (`--radius`, 1rem); pills (9999px) for buttons, `.badge` and `.chip` |
