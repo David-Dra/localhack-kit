@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "type": { "type": "string", "enum": ["receipt", "whiteboard", "fridge", "other"] },
+    "summary": { "type": "string" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "detail": { "type": "string" } },
+        "required": ["name", "detail"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["type", "summary", "items"],
+  "additionalProperties": false
+}

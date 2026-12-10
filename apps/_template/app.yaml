@@ -23,7 +23,8 @@ entry: chat
 #   | table (CSV upload + samples/*.csv buttons)
 ui: text
 # Prompts named prompts/_something.md are steps the capability runs itself (the vault's _classify): they are not
-# offered in the page's prompt picker.
+# offered in the page's prompt picker. prompts/<name>.schema.json next to a prompt (vision, voice): the JSON answer
+# is held to that schema while it is generated (every property required, additionalProperties: false).
 
 # models: per-role overrides on top of profiles/<profile>.yaml. Leave out to use the profile's models.
 # models:

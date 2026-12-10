@@ -16,7 +16,7 @@ from kit import llm
 from kit.apps import AppSpec, NotFound, RunRequest
 from kit.capabilities.vision import with_summary
 from kit.config import Config
-from kit.prompts import render
+from kit.prompts import render, schema
 
 DEFAULT_VOICE = "af_heart"  # kokoro voice; an app can set `voice:` in app.yaml
 MAX_TTS_CHARS = 600  # long replies take long to speak; the full text is still on screen
@@ -74,7 +74,8 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     """Text path (typed input or a transcript): the app's prompt as system, the text as user, JSON parsed."""
     system = render(app.dir, req.prompt, input=req.input)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": req.input}]
-    return with_summary(llm.chat(cfg, messages, role="chat", model=req.model))
+    shape = schema(app.dir, req.prompt)  # prompts/<prompt>.schema.json: the answer is held to it
+    return with_summary(llm.chat_json(cfg, messages, shape, role="chat", model=req.model), parsed=True)
 
 
 def pipeline(

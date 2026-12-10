@@ -724,6 +724,11 @@ function fillResult(card, r) {
     // Lemonade's router picked the model: say which rule did (settings page → Router explains the rules).
     ...(r.route ? [el("span", { class: "chip route", title: `Lemonade's router (${r.route.router}) sent this prompt to ${r.route.model}` },
       `↪ ${r.route.rule}`), " "] : []),
+    // The answer was held to the prompt's JSON schema (prompts/<name>.schema.json) while it was generated.
+    ...(r.schema ? [el("span", { class: "chip", title: r.schema === "enforced"
+      ? "Lemonade held the answer to this prompt's JSON schema, so it always parses"
+      : "This model's backend refused the JSON schema; the answer was parsed as usual" },
+      r.schema === "enforced" ? "{ } schema" : "{ } schema off"), " "] : []),
     bits.join(" · "));
   if (r.text && !r.audio_b64) meta.append(listenButton(r.text));
   meta.title = r.decode_tokens_per_s != null

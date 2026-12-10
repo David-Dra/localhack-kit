@@ -6,6 +6,7 @@ Only double braces are placeholders; single braces (JSON examples like {"total":
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -14,6 +15,21 @@ PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 def prompt_path(app_dir: Path, name: str) -> Path:
     return Path(app_dir) / "prompts" / f"{name}.md"
+
+
+def schema(app_dir: Path, name: str) -> dict | None:
+    """The JSON schema next to a prompt (prompts/<name>.schema.json), or None. With one, the model's answer is
+    held to it while it is generated (Lemonade's response_format json_schema), so it always parses."""
+    path = Path(app_dir) / "prompts" / f"{name}.schema.json"
+    if not path.is_file():
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path.name} is not valid JSON: {e}") from e
+    if not isinstance(value, dict) or value.get("type") != "object":
+        raise ValueError(f'{path.name} must be a JSON schema for an object ({{"type": "object", ...}})')
+    return value
 
 
 def render(app_dir: Path, name: str, /, **vars) -> str:
