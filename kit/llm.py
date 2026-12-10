@@ -119,8 +119,15 @@ def parse_json(text: str) -> dict:
 
 def downloaded_models(cfg: Config) -> list[str]:
     """IDs Lemonade has on disk (GET /models without show_all)."""
+    return [m["id"] for m in downloaded_model_info(cfg)]
+
+
+def downloaded_model_info(cfg: Config) -> list[dict]:
+    """[{"id", "labels"}] for every downloaded model. Lemonade labels models: chat, vision, tool-calling,
+    embeddings, image, transcription, tts. labels is None when the server does not send them."""
     with calling(cfg, "(model list)"):
-        return [m.id for m in client(cfg).models.list().data]
+        data = client(cfg).models.list().data
+    return [{"id": m.id, "labels": (m.model_extra or {}).get("labels")} for m in data]
 
 
 def embed(cfg: Config, texts: list[str], role: str = "embed", model: str | None = None) -> list[list[float]]:

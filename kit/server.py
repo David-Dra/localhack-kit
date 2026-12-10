@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
+from typing import Annotated
 
-from fastapi import FastAPI, Form, Request, UploadFile
+from fastapi import Body, FastAPI, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, playground, sandbox
+from kit import capabilities, llm, playground, sandbox, sessions
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import docs, voice
 from kit.config import ROOT, Config
@@ -87,7 +88,52 @@ def create_app(cfg: Config) -> FastAPI:
     @api.post("/api/apps/{name}/run")
     def run(name: str, req: RunRequest):
         app = load_app(cfg.root, name)
-        return asdict(capabilities.run(cfg, app, req))
+        if not req.model:
+            req = replace(req, model=sessions.model_for(cfg, app, req.session))
+        result = asdict(capabilities.run(cfg, app, req))
+        message = {"input": req.input, "prompt": req.prompt, "had_image": bool(req.image), **result}
+        sessions.append(cfg, app, req.session, message)
+        return result
+
+    # ---------- saved sessions ----------
+    @api.get("/api/apps/{name}/sessions")
+    def sessions_list(name: str):
+        return {"sessions": sessions.summaries(cfg, load_app(cfg.root, name))}
+
+    @api.post("/api/apps/{name}/sessions")
+    def sessions_create(name: str, body: Annotated[dict | None, Body()] = None):
+        return sessions.create(cfg, load_app(cfg.root, name), model=(body or {}).get("model"))
+
+    @api.get("/api/apps/{name}/sessions/{sid}")
+    def sessions_get(name: str, sid: str):
+        return sessions.get(cfg, load_app(cfg.root, name), sid)
+
+    @api.patch("/api/apps/{name}/sessions/{sid}")
+    def sessions_update(name: str, sid: str, body: Annotated[dict, Body()]):
+        return sessions.update(cfg, load_app(cfg.root, name), sid, body)
+
+    @api.delete("/api/apps/{name}/sessions/{sid}")
+    def sessions_delete(name: str, sid: str):
+        app = load_app(cfg.root, name)
+        sessions.delete(cfg, app, sid)
+        docs.clear(app, sid)  # documents uploaded in that session go with it
+        return {"deleted": sid}
+
+    @api.get("/api/apps/{name}/models")
+    def app_models(name: str):
+        """Downloaded models that fit this app (by Lemonade label), and the profile's default for it."""
+        app = load_app(cfg.root, name)
+        role = sessions.ROLE.get(app.entry, "chat")
+        default = capabilities.app_config(cfg, app).models.get(role)
+        out = {"role": role, "default": default, "models": []}
+        try:
+            info = llm.downloaded_model_info(cfg)
+        except llm.LemonadeError as e:
+            out["error"] = str(e)
+            return out
+        label = sessions.LABEL.get(app.entry, "chat")
+        out["models"] = sorted(m["id"] for m in info if m["labels"] is None or label in m["labels"])
+        return out
 
     @api.post("/api/apps/{name}/docs")
     async def docs_add(name: str, files: list[UploadFile], session: str = Form("default")):
@@ -104,18 +150,26 @@ def create_app(cfg: Config) -> FastAPI:
         return {"added": added, "errors": errors}
 
     @api.post("/api/apps/{name}/audio")
-    async def audio(name: str, file: UploadFile, prompt: str = Form("system"), model: str | None = Form(None)):
+    async def audio(
+        name: str,
+        file: UploadFile,
+        prompt: str = Form("system"),
+        model: str | None = Form(None),
+        session: str = Form("default"),
+    ):
         app = load_app(cfg.root, name)
         data = await file.read()
-        return await run_in_threadpool(
+        result = await run_in_threadpool(
             voice.pipeline,
             capabilities.app_config(cfg, app),
             app,
             data,
             file.filename or "audio.wav",
             prompt,
-            model or None,
+            model or sessions.model_for(cfg, app, session),
         )
+        sessions.append(cfg, app, session, {"input": "", "prompt": prompt, **result})
+        return result
 
     @api.get("/api/apps/{name}/files/{path:path}")
     def sandbox_file(name: str, path: str):
