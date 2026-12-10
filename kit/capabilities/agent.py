@@ -20,7 +20,7 @@ import typing
 from collections.abc import Callable
 from pathlib import Path
 
-from kit import llm
+from kit import llm, sandbox
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config
 from kit.prompts import render
@@ -123,13 +123,18 @@ def run_openai(
     schemas = [tool_schema(fn) for fn in tools]
     messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": query}]
     steps: list[dict] = []
-    tokens = 0
+    tokens = output_tokens = 0
     t0 = time.perf_counter()
 
     def result(text: str, **extra) -> llm.Result:
         ms = int((time.perf_counter() - t0) * 1000)
         return llm.Result(
-            text=text, ms=ms, model=name, tokens=tokens or None, data={"steps": steps, "backend": "openai", **extra}
+            text=text,
+            ms=ms,
+            model=name,
+            tokens=tokens or None,
+            output_tokens=output_tokens or None,
+            data={"steps": steps, "backend": "openai", **extra},
         )
 
     for _ in range(max_steps):
@@ -138,6 +143,7 @@ def run_openai(
                 model=name, messages=messages, tools=schemas, tool_choice="auto"
             )
         tokens += resp.usage.total_tokens if resp.usage else 0
+        output_tokens += resp.usage.completion_tokens if resp.usage else 0
         msg = resp.choices[0].message
         if not msg.tool_calls:
             return result(msg.content or "", max_steps_reached=False)
@@ -177,6 +183,30 @@ def _never_raises(fn: Callable) -> Callable:
     return wrapper
 
 
+def gaia_agent_class(Agent: type, gaia_tool: Callable, system: str, tools: list[Callable]) -> type:
+    """A GAIA Agent subclass that runs the app's tools with the app's system prompt."""
+    wrapped = [_never_raises(fn) for fn in tools]
+    own = frozenset(fn.__name__ for fn in tools)
+
+    class KitAgent(Agent):
+        def _get_system_prompt(self) -> str:
+            return system
+
+        def _register_tools(self) -> None:
+            for fn in wrapped:
+                gaia_tool(fn)
+
+        @classmethod
+        def confirmation_required_tools(cls) -> frozenset:
+            # GAIA gates its own dangerous tools by name (write_file, run_shell_command, ...) and denies them when
+            # no human can click "allow", which is always the case behind this server. The app's tools only share
+            # those names: the app author wrote them and confines them (desk-agent: safe_path). Un-gate exactly
+            # those; every GAIA built-in stays gated.
+            return super().confirmation_required_tools() - own
+
+    return KitAgent
+
+
 def run_gaia(
     cfg: Config,
     system: str,
@@ -194,16 +224,7 @@ def run_gaia(
         raise ValueError(f"GAIA is not installed (pip install amd-gaia): {e}") from e
 
     name = llm.model_for(cfg, "chat", model)
-    wrapped = [_never_raises(fn) for fn in tools]
-
-    class KitAgent(Agent):
-        def _get_system_prompt(self) -> str:
-            return system
-
-        def _register_tools(self) -> None:
-            for fn in wrapped:
-                gaia_tool(fn)
-
+    KitAgent = gaia_agent_class(Agent, gaia_tool, system, tools)
     t0 = time.perf_counter()
     agent = KitAgent(
         base_url=cfg.lemonade_url,
@@ -229,6 +250,7 @@ def run_gaia(
         ms=int((time.perf_counter() - t0) * 1000),
         model=name,
         tokens=res.get("total_tokens"),
+        output_tokens=res.get("output_tokens"),
         data={"steps": steps, "backend": "gaia", "max_steps_reached": bool(res.get("max_steps_reached"))},
     )
 
@@ -262,7 +284,8 @@ def run_agent(
 
 def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     system = render(app.dir, req.prompt, input=req.input)
-    return run_agent(
+    before = sandbox.snapshot(app)
+    result = run_agent(
         cfg,
         system,
         load_tools(app.dir),
@@ -271,3 +294,5 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
         backend=str(app.options.get("agent_backend", "auto")),
         model=req.model,
     )
+    result.data["files"] = sandbox.changed(app, before)
+    return result

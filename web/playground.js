@@ -132,6 +132,7 @@ function showSide(side, r) {
   if (r.data && Object.keys(r.data).length) $(".data", side).append(el("pre", {}, JSON.stringify(r.data, null, 2)));
   const bits = [r.model, `${(r.ms / 1000).toFixed(1)} s`];
   if (r.tokens != null) bits.push(`${r.tokens} tokens`);
+  if (r.tokens_per_s != null) bits.push(`${r.tokens_per_s} tok/s`);
   $(".meta", side).textContent = bits.join(" · ");
 }
 

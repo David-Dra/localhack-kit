@@ -80,4 +80,6 @@ def pipeline(
         "ms": int((time.perf_counter() - t0) * 1000),
         "model": result.model,
         "tokens": result.tokens,
+        "output_tokens": result.output_tokens,
+        "tokens_per_s": result.tokens_per_s,  # the reply's speed alone, not transcription or speech
     }

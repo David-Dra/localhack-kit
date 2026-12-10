@@ -77,6 +77,8 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | **desk-agent** (`agent`) | Sorts, reads and writes files, but only inside `apps/desk-agent/sandbox/`. Uses AMD GAIA when installed (`pip install amd-gaia`), else a built-in tool-calling loop. |
 
 Switch apps with the picker at the top of the page, or start with `python -m kit --app snap-sort`.
+Every answer shows its model, time, tokens and speed (`tok/s` = output tokens per second of wall time, so it
+includes reading the prompt). Files an agent creates or changes in its `sandbox/` are linked on the answer.
 
 ## Prompt playground
 `http://127.0.0.1:8000/playground.html`: pick an app, then two prompt files **or** two models, give one input,
@@ -94,7 +96,8 @@ cp -r apps/_template apps/my-app       # the folder name is the app name
 
 **Add a tool to an agent app**: put a typed, documented function in `apps/<name>/tools.py` and list it in
 `TOOLS = [...]`. The type hints and docstring (with an `Args:` section) become the tool's schema. Keep tools
-inside a sandbox folder like `desk-agent` does (see its `safe_path`).
+inside `apps/<name>/sandbox/` like `desk-agent` does (see its `safe_path`): that folder is what the page links.
+Tool names may match GAIA's built-in ones (`write_file`): the kit tells GAIA your tools need no human approval.
 
 **Add a capability**: a module in `kit/capabilities/` with `run(cfg, app, req) -> Result`, registered in
 `kit/capabilities/__init__.py`, plus a test in `tests/`.

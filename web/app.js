@@ -351,9 +351,24 @@ function jsonView(data) {
   if (rows.length) wrap.prepend(el("table", {}, el("tbody", {}, rows)));
   return wrap;
 }
+// Files the run created or changed (agent sandbox): one link each, opened in a new tab.
+function fileLinks(files) {
+  const kb = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} kB`);
+  return el("div", { class: "chips files" },
+    el("span", { class: "muted hint" }, "Files:"),
+    ...files.map((f) => el("a", { class: "chip file", href: f.url, target: "_blank", rel: "noopener", title: `${f.status} · ${kb(f.size)}` },
+      `📄 ${f.path}`, el("span", { class: "muted" }, f.status === "created" ? " new" : " changed"))));
+}
+
 function renderData(container, data) {
   container.replaceChildren();
   if (!data || !Object.keys(data).length) return;
+  if (Array.isArray(data.files)) {
+    const { files, ...rest } = data;
+    if (files.length) container.append(fileLinks(files));
+    data = rest;
+    if (!Object.keys(data).length) return;
+  }
   for (const r of DATA_RENDERERS) if (r(container, data)) return;
   container.append(el("pre", {}, JSON.stringify(data, null, 2)));
 }
@@ -380,6 +395,7 @@ function fillResult(card, r) {
   }
   const bits = [r.model, `${(r.ms / 1000).toFixed(1)} s`];
   if (r.tokens != null) bits.push(`${r.tokens} tokens`);
+  if (r.tokens_per_s != null) bits.push(`${r.tokens_per_s} tok/s`);
   card.querySelector(".meta").textContent = bits.join(" · ");
 }
 
