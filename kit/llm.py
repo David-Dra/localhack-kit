@@ -35,6 +35,7 @@ class Result:
     data: dict = field(default_factory=dict)
     output_tokens: int | None = None
     tokens_per_s: float | None = None  # output tokens per second of wall time (includes prompt reading)
+    cached_tokens: int | None = None  # prompt tokens Lemonade reused from its KV cache instead of reading again
 
     def __post_init__(self) -> None:
         if self.tokens_per_s is None:
@@ -145,10 +146,12 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
     ms = int((time.perf_counter() - t0) * 1000)
     msg = resp.choices[0].message if resp.choices else None
     usage = resp.usage
+    details = getattr(usage, "prompt_tokens_details", None) if usage else None
     return Result(
         text=(msg.content or "") if msg else "",
         ms=ms,
         model=name,
         tokens=usage.total_tokens if usage else None,
         output_tokens=usage.completion_tokens if usage else None,
+        cached_tokens=getattr(details, "cached_tokens", None),
     )
