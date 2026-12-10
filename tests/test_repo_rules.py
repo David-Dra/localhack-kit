@@ -76,10 +76,13 @@ def test_every_capability_has_a_test_file(name):
 
 
 def test_no_crlf_except_ps1():
+    def text(data: bytes) -> bool:  # git's own test: a NUL byte in the first 8000 means binary (PNG, PDF streams)
+        return b"\0" not in data[:8000]
+
     bad = [
         str(f.relative_to(ROOT))
         for f in tracked_files()
-        if f.suffix.lower() != ".ps1" and b"\r\n" in f.read_bytes()[:1_000_000]
+        if f.suffix.lower() != ".ps1" and text(data := f.read_bytes()[:1_000_000]) and b"\r\n" in data
     ]
     assert not bad, "CRLF line endings (only *.ps1 may have them): " + ", ".join(bad)
 
