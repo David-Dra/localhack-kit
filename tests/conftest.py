@@ -117,13 +117,20 @@ def lemonade(monkeypatch):
 
     from kit import llm
 
-    def install(handler):
+    def install(handler, info: dict | None = None):
+        """info: bodies for Lemonade's GET health / stats / system-info (absent = 404). Those requests describe the
+        hardware after a call; they go to `info`, not to `handler`, and are not counted in the returned list."""
         seen: list[httpx.Request] = []
 
         def wrapped(request: httpx.Request) -> httpx.Response:
+            leaf = request.url.path.rsplit("/", 1)[-1]
+            if request.method == "GET" and leaf in ("health", "stats", "system-info"):
+                body = (info or {}).get(leaf)
+                return httpx.Response(200, json=body) if body is not None else httpx.Response(404)
             seen.append(request)
             return handler(request)
 
+        llm._placement.clear()
         monkeypatch.setattr(llm, "http_client", httpx.Client(transport=httpx.MockTransport(wrapped)))
         return seen
 

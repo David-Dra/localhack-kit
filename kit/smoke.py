@@ -55,7 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     if present["chat"]:
         try:
             r = llm.chat(cfg, [{"role": "user", "content": "Reply with the single word: ok"}], max_tokens=10)
-            s.check("chat call", bool(r.text.strip()), f"{r.model} {r.ms} ms: {r.text.strip()[:40]!r}")
+            where = f" on {r.device} ({r.backend})" if r.device else ""
+            s.check("chat call", bool(r.text.strip()), f"{r.model}{where} {r.ms} ms: {r.text.strip()[:40]!r}")
         except llm.LemonadeError as e:
             s.check("chat call", False, str(e))
     else:
@@ -70,8 +71,19 @@ def main(argv: list[str] | None = None) -> int:
     else:
         s.check("embedding call", False, "skipped: embed model not downloaded")
 
+    print(f"INFO hardware  {hardware_line(llm.hardware(cfg))}")
     print("all PASS" if not s.failed else f"FAIL: {s.failed} check(s) failed")
     return 1 if s.failed else 0
+
+
+def hardware_line(hw: dict) -> str:
+    """'Apple M4 · GPU (Apple M4) · CPU · NPU: not supported on macOS'. Informational: no NPU is not a failure."""
+    if not hw.get("lemonade"):
+        return "Lemonade did not describe the hardware (GET /system-info)"
+    parts = [hw.get("processor") or "unknown processor"]
+    for d in hw["devices"]:
+        parts.append(f"{d['label']} ({d['name']})" if d["available"] else f"{d['label']}: {d['note']}")
+    return " · ".join(parts)
 
 
 if __name__ == "__main__":
