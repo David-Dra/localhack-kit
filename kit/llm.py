@@ -136,7 +136,10 @@ def downloaded_model_info(cfg: Config) -> list[dict]:
     embeddings, image, transcription, tts. labels is None when the server does not send them."""
     with calling(cfg, "(model list)"):
         data = client(cfg).models.list().data
-    return [{"id": m.id, "labels": (m.model_extra or {}).get("labels")} for m in data]
+    return [
+        {"id": m.id, "labels": (m.model_extra or {}).get("labels"), "size_gb": (m.model_extra or {}).get("size")}
+        for m in data
+    ]
 
 
 def embed(cfg: Config, texts: list[str], role: str = "embed", model: str | None = None) -> list[list[float]]:
@@ -171,6 +174,10 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
     usage = resp.usage
     details = getattr(usage, "prompt_tokens_details", None) if usage else None
     answered, route = routed(name, resp)
+    calls = [
+        {"name": tc.function.name, "arguments": tc.function.arguments or "{}"}
+        for tc in (getattr(msg, "tool_calls", None) or [])
+    ]
     return Result(
         text=(msg.content or "") if msg else "",
         ms=ms,
@@ -179,6 +186,7 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
         output_tokens=usage.completion_tokens if usage else None,
         cached_tokens=getattr(details, "cached_tokens", None),
         route=route,
+        data={"tool_calls": calls} if calls else {},  # only when `tools=` was passed and the model called one
         **performance(cfg, answered),
     )
 
