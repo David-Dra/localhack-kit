@@ -190,7 +190,7 @@ AJ adds the landing-page versions: bento grids, Geist/Inter pairings, terminal-s
     personality.
   - Specialists: Sonner (toasts that stack properly), Vaul (drag-to-close drawers), cmdk (command menu that works
     with the keyboard), NumberFlow (numbers that tick instead of jump). Sonner and Vaul are by Emil Kowalski, whose
-    "pick UI library" skill tells Claude which library to use for which component.
+    "pick UI library" skill tells a coding agent which library to use for which component.
   - Finished design components: Magic UI, Aceternity UI, Beautiful UI (for AI interfaces: streaming text,
     approval cards).
   - Prefer libraries that copy their code into the project, so the agent can read and change it.
@@ -209,7 +209,7 @@ AJ adds the landing-page versions: bento grids, Geist/Inter pairings, terminal-s
 4. **Hill climbing** (Theo): generate, review, fix, repeat. Theo ran 30+ review rounds over 5 models in 18 hours;
    the result was a formula, not more tools. Use different models as reviewers, feed their critique back, stop when
    rounds stop improving. Magic Patterns turns screenshots into code to iterate on.
-5. **Let the agent look at its own output** (Rui Fu): render the screen, have Claude critique the screenshot or
+5. **Let the agent look at its own output** (Rui Fu): render the screen, have the agent critique the screenshot or
    frames against the checklist, and redo what scores low ("every frame at least 8 out of 10").
 6. **Iterate one screen at a time** (Omar Farook): start from the generic version, then prompt for a real type
    scale, consistent cards, grouped hierarchy, one standout call to action, grouped navigation and a Cmd-K search.
@@ -220,10 +220,10 @@ AJ adds the landing-page versions: bento grids, Geist/Inter pairings, terminal-s
 Not for the kit's pages, but the same idea:
 
 - **Video edits** (Michael Quoc Ly): TikTok-style captions, never italic words; hooks on no background, white or
-  black; real screen recordings and images you downloaded yourself into a reference folder (never let Claude scrape
+  black; real screen recordings and images you downloaded yourself into a reference folder (never let the agent scrape
   them); images straight, no rounded corners, no white outlines, not animated; cut dead space over 0.1 s with plain
   cuts, no click transitions; motion animation only now and then, not the "kinetic" AI style.
-- **Motion graphics** (Rui Fu): Claude writes code that paints each frame (Node, Playwright, FFmpeg); give it
+- **Motion graphics** (Rui Fu): the agent writes code that paints each frame (Node, Playwright, FFmpeg); give it
   references and real assets, or it falls back to "all-caps centred text on a gradient"; use real spring physics
   and audio-driven timing locked to the beat; let it watch and grade its own frames and re-render the weak ones.
 
@@ -274,7 +274,7 @@ a more expressive, editorial style is fine for infographics and presentations.
 - **AJ**: common vibe-coding tropes
 - **Ayo Omolewa**: copy proven flows (Mobbin)
 - **Griffin Wooldridge**: component libraries by tier, one-standout rule
-- **Kayvon Jafarzadeh**: animation libraries to point Claude at
+- **Kayvon Jafarzadeh**: animation libraries to point an agent at
 - **Nelson**: design skills, SF Symbols, Mobbin over MCP
 - **Theo (t3.gg)**: hill climbing across models
 - **Omar Farook**: step-by-step dashboard iteration with Fable 5.2
