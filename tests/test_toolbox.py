@@ -71,7 +71,11 @@ def test_dates():
         toolbox.days_until("next tuesday")
 
 
-def test_every_tool_has_a_schema_the_model_can_read(cfg):
+def test_every_tool_has_a_schema_the_model_can_read(cfg, monkeypatch):
+    from kit import web
+
+    monkeypatch.setenv("LOCALHACK_WEB", "1")  # the web tools exist only with --online
+    monkeypatch.setattr(web, "searxng_up", lambda cfg: True)
     make_app(cfg.root, "alpha")
     ctx = toolbox.Context(cfg, load_app(cfg.root, "alpha"), RunRequest(image="data:image/png;base64,AA"))
     tools = toolbox.BASIC + toolbox.memory_tools(ctx) + toolbox.model_tools(ctx)

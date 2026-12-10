@@ -33,10 +33,30 @@ services:
       LOCALHACK_PROFILE: ${LOCALHACK_PROFILE:-}
       LOCALHACK_APP: ${LOCALHACK_APP:-}
       LEMONADE_API_KEY: ${LEMONADE_API_KEY:-}
+      # web_search (only with LOCALHACK_WEB=1): the searxng service below, by its name on the compose network.
+      LOCALHACK_WEB: ${LOCALHACK_WEB:-}
+      LOCALHACK_SEARXNG_URL: ${LOCALHACK_SEARXNG_URL:-http://searxng:8080}
     extra_hosts:
       - "host.docker.internal:host-gateway" # Linux needs this; Docker Desktop and colima already have it
     volumes:
       # The repo itself: edit prompts, apps and the page on your machine and press Run again (restart the
       # container after changing kit/). Sessions, logs and agent sandboxes land in your checkout as usual.
       - .:/kit
+    restart: unless-stopped
+
+  # Private web search for the web_search tool (kit/web.py). Not started by a plain `up`:
+  #   docker compose --profile web up -d searxng      # then: python -m kit --online
+  # The official image (hub.docker.com/r/searxng/searxng, github.com/searxng/searxng), pinned by digest so a new push
+  # can't change what runs; bump it on purpose. It listens on this machine only, JSON output on (searxng/settings.yml).
+  searxng:
+    profiles: ["web"]
+    image: docker.io/searxng/searxng:2026.12.6-410179429@sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-localhack-kit-local-only} # signs its image proxy (off here); not a login
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
     restart: unless-stopped
