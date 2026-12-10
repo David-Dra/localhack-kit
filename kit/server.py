@@ -38,6 +38,11 @@ WEB_DIR = ROOT / "web"
 SPEAK_MAX_CHARS = 2000  # one /speak call; the page sends a sentence or two at a time so speech starts sooner
 
 
+def run_worker_csp(origin: str) -> str:
+    pyodide = f"{origin}/vendor/pyodide/"
+    return f"default-src 'none'; script-src {pyodide} 'wasm-unsafe-eval'; connect-src {pyodide}"
+
+
 @dataclass
 class PlaygroundRequest:
     app: str
@@ -73,6 +78,15 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     api.state.cfg = cfg
     if access:  # LAN mode: everyone but this machine needs the access token
         api.add_middleware(TokenGate, access=access)
+
+    @api.middleware("http")
+    async def _run_worker_csp(request: Request, call_next):
+        """▶ Run (web/run.js) runs Python in web/run-worker.js. A worker obeys the CSP its own script is sent with:
+        this one may load web/vendor/pyodide and nothing else, so the code cannot call the kit's API or the internet."""
+        resp = await call_next(request)
+        if request.url.path == "/run-worker.js":
+            resp.headers["Content-Security-Policy"] = run_worker_csp(f"{request.url.scheme}://{request.url.netloc}")
+        return resp
 
     @api.get("/api/access")
     def access_info():

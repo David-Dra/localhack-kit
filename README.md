@@ -195,6 +195,11 @@ findings on top.
 keeps only some. A server is a program that runs with your rights, so list only ones you trust. *Out*: the kit's
 calculate, units and date tools plus `ask_local_model` / `list_local_models` (Lemonade on this machine) for any MCP
 client: `claude mcp add localhack-kit -- "$PWD/.venv/bin/python" -m kit.mcp_tools` (run it from the repo root).
+**▶ Run** (`web/run.js`): an answer with a ```` ```python ```` block gets a ▶ Run button. The code runs in your
+browser with Pyodide (Python 3.14, numpy, pandas), offline, in a worker whose CSP lets it load only
+`web/vendor/pyodide`: it can't call the kit's API, read your files or reach the internet. ⏹ Stop (or 60 s) ends it.
+When it fails, 🩹 Fix it asks the model again with the error. The files come from setup
+(`scripts/fetch_vendor.py`, every file checked against a pinned SHA-256; `python -m kit.smoke` says if they're missing).
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
