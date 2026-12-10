@@ -284,5 +284,12 @@ audio { width: 100%; margin-top: .4rem; }
 .result.retried { border-left: 3px solid var(--chart); }
 #export-session { margin-top: .4rem; width: 100%; }
 
+/* ▶ Run under Python code (web/run.js) */
+.run-panel { margin-top: .6rem; }
+.run-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.run-bar button { padding: .25rem .7rem; }
+.data pre.run-out { white-space: pre-wrap; overflow-wrap: anywhere; margin: .4rem 0 0; max-height: 24rem; }
+.run-out .run-err { color: var(--danger); }
+
 /* imagegen result */
 .data .gen-image { display: block; width: 100%; max-width: 512px; height: auto; border-radius: var(--radius); margin-bottom: 8px; }

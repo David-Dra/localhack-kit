@@ -100,9 +100,25 @@ def _checks(cfg, guarded: bool) -> int:
             s.check("rerank call", False, str(e))
 
     _router(cfg, s)
+    _vendor()
     print(f"INFO hardware  {hardware_line(llm.hardware(cfg))}")
     print("all PASS" if not s.failed else f"FAIL: {s.failed} check(s) failed")
     return 1 if s.failed else 0
+
+
+def _vendor() -> None:
+    """Files the setup scripts fetch for the page (scripts/fetch_vendor.py). Optional: INFO only, never a FAIL."""
+    import importlib.util
+
+    from kit.config import ROOT
+
+    spec = importlib.util.spec_from_file_location("fetch_vendor", ROOT / "scripts" / "fetch_vendor.py")
+    fv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fv)
+    for name, (_, missing) in fv.BUNDLES.items():
+        gone = missing()
+        state = f"missing {', '.join(gone)}; fetch with: python scripts/fetch_vendor.py {name}" if gone else "ok"
+        print(f"INFO browser files {name}  {state}")
 
 
 def _router(cfg, s: Smoke) -> None:

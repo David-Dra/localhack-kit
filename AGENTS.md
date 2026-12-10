@@ -8,6 +8,7 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
   `capabilities/` (chat, docs, vision, voice, agent, imagegen), `smoke.py`, `playground.py`
 - `apps/<name>/`: one app = `app.yaml` + `prompts/*.md` (+ `tools.py` for agent apps). Start from `apps/_template`.
 - `web/`: the page and the playground. No build step. `profiles/`: models per machine. `config.yaml`: active profile/app.
+  `web/vendor/` (git-ignored): browser libraries from `scripts/fetch_vendor.py`, each pinned by SHA-256. Never a CDN.
 - `tools/board`: team message board. `tests/`: pytest + `tests/test_board.sh`.
 
 ## Commands (run from the repo root; Windows: `.venv\Scripts\python`)

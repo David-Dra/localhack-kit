@@ -660,11 +660,18 @@ function addResultCard(question) {
   return card;
 }
 
+// 🩹 Fix it under a ▶ Run that failed: ask again with the code and the end of the error.
+function fixCode(code, error) {
+  $("#input").value = `This Python code fails with:\n${error}\n\nFix it:\n\`\`\`python\n${code}\n\`\`\``;
+  $("#run-form").requestSubmit();
+}
+
 function fillResult(card, r) {
   card.classList.remove("pending");
   if (r.transcript) card.querySelector(".question").textContent = `🎙 “${r.transcript}”`;
   card.querySelector(".answer").textContent = r.text;
   renderData(card.querySelector(".data"), r.data);
+  KitRun.attach(card.querySelector(".data"), r.text, fixCode); // ▶ Run under Python code (web/run.js)
   if (r.audio_b64) {
     const player = el("audio", { controls: "", autoplay: "", src: `data:audio/wav;base64,${r.audio_b64}` });
     card.querySelector(".data").prepend(player);

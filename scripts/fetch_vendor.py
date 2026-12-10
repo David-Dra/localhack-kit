@@ -1,0 +1,165 @@
+"""Fetch the files the kit uses but does not ship, each checked against a pinned SHA-256 before it is kept.
+
+    python scripts/fetch_vendor.py              # everything (the setup scripts run this)
+    python scripts/fetch_vendor.py pyodide      # one bundle
+    python scripts/fetch_vendor.py --check      # report what is missing, download nothing
+
+Browser files go to web/vendor/ and are git-ignored. The kit never downloads at runtime: a missing file means the
+feature says "run setup" instead. A bundle that is already present with the pinned hash is not fetched again.
+How each pin was checked: docs/dependencies.md. A file whose hash differs is deleted and the script fails.
+
+Bundles:
+  pyodide  Python in the browser for ▶ Run under code answers (web/run.js): Pyodide's core release from GitHub,
+           plus numpy and pandas (+ their dependencies) checked against the hashes in Pyodide's own lock file.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import sys
+import tarfile
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[1]
+VENDOR = ROOT / "web" / "vendor"
+STAMP = ".sha256"  # in each extracted folder: the hash of the archive it came from
+
+PYODIDE_VERSION = "314.0.8"
+PYODIDE_URL = (
+    f"https://github.com/pyodide/pyodide/releases/download/{PYODIDE_VERSION}/pyodide-core-{PYODIDE_VERSION}.tar.bz2"
+)
+PYODIDE_SHA256 = "ff3e5f9d9bc8e98ff30b99515535fc24d375994f47a978c61975d653e162ca37"
+PYODIDE_FILES = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
+PYODIDE_PACKAGES = ("numpy", "pandas")  # their dependencies come along (pyodide-lock.json "depends")
+PACKAGE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/{{file}}"
+
+
+class Mismatch(Exception):
+    pass
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def download(url: str, want: str, dest: Path) -> Path:
+    """dest, fetched from url unless it is already there with the right hash. Fails on any other hash."""
+    if dest.is_file() and sha256(dest) == want:
+        return dest
+    import httpx
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    h = hashlib.sha256()
+    with httpx.stream("GET", url, follow_redirects=True, timeout=60) as r, part.open("wb") as f:
+        r.raise_for_status()
+        for chunk in r.iter_bytes(1 << 20):
+            h.update(chunk)
+            f.write(chunk)
+    if h.hexdigest() != want:
+        part.unlink()
+        raise Mismatch(f"{url}: SHA-256 {h.hexdigest()} is not the pinned {want}. Nothing was kept.")
+    part.replace(dest)
+    return dest
+
+
+def extract(archive: Path, out: Path, keep: dict[str, str]) -> None:
+    """Copy the listed members (archive path -> name in out) out of a tar. Nothing else is written, links never."""
+    with tarfile.open(archive) as tar:
+        found = set()
+        for m in tar.getmembers():
+            if m.name not in keep:
+                continue
+            if not m.isfile():
+                raise Mismatch(f"{archive.name}: {m.name} is not a plain file")
+            name = PurePosixPath(keep[m.name])
+            if name.is_absolute() or ".." in name.parts:
+                raise Mismatch(f"bad target {name}")
+            target = out / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with tar.extractfile(m) as src, target.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+            found.add(m.name)
+    if missing := set(keep) - found:
+        raise Mismatch(f"{archive.name} lacks {', '.join(sorted(missing))}")
+
+
+def _unpacked(out: Path, want: str, names) -> bool:
+    stamp = out / STAMP
+    return stamp.is_file() and stamp.read_text().strip() == want and all((out / n).is_file() for n in names)
+
+
+# ---------- pyodide ----------
+def pyodide_dir() -> Path:
+    return VENDOR / "pyodide"
+
+
+def pyodide_packages(lock: dict) -> list[dict]:
+    """PYODIDE_PACKAGES and everything they depend on, as lock entries."""
+    packages, todo, seen = lock["packages"], list(PYODIDE_PACKAGES), []
+    while todo:
+        name = todo.pop()
+        if name not in seen:
+            seen.append(name)
+            todo += packages[name]["depends"]
+    return [packages[n] for n in sorted(seen)]
+
+
+def pyodide_missing() -> list[str]:
+    out = pyodide_dir()
+    if not _unpacked(out, PYODIDE_SHA256, PYODIDE_FILES):
+        return [f"pyodide {PYODIDE_VERSION}"]
+    lock = json.loads((out / "pyodide-lock.json").read_text())
+    return [p["file_name"] for p in pyodide_packages(lock) if not (out / p["file_name"]).is_file()]
+
+
+def fetch_pyodide() -> None:
+    out = pyodide_dir()
+    if not _unpacked(out, PYODIDE_SHA256, PYODIDE_FILES):
+        archive = download(PYODIDE_URL, PYODIDE_SHA256, VENDOR / ".downloads" / PurePosixPath(PYODIDE_URL).name)
+        shutil.rmtree(out, ignore_errors=True)
+        extract(archive, out, {f"pyodide/{n}": n for n in PYODIDE_FILES})
+        (out / STAMP).write_text(PYODIDE_SHA256 + "\n")
+        archive.unlink()
+    # The lock file came out of the archive checked above, so its hashes can be trusted for the packages.
+    lock = json.loads((out / "pyodide-lock.json").read_text())
+    for p in pyodide_packages(lock):
+        download(PACKAGE_URL.format(file=p["file_name"]), p["sha256"], out / p["file_name"])
+    names = ", ".join(f"{p['name']} {p['version']}" for p in pyodide_packages(lock))
+    print(f"  ok   pyodide {PYODIDE_VERSION} with {names} -> {out}")
+
+
+BUNDLES = {"pyodide": (fetch_pyodide, pyodide_missing)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    check = "--check" in args
+    names = [a for a in args if a != "--check"] or list(BUNDLES)
+    if unknown := [n for n in names if n not in BUNDLES]:
+        print(f"unknown bundle {', '.join(unknown)}; there are: {', '.join(BUNDLES)}", file=sys.stderr)
+        return 2
+    failed = 0
+    for name in names:
+        fetch, missing = BUNDLES[name]
+        if check:
+            gone = missing()
+            print(f"  {'MISSING' if gone else 'ok'} {name}" + (f": {', '.join(gone)}" if gone else ""))
+            failed += bool(gone)
+            continue
+        try:
+            fetch()
+        except Exception as e:  # noqa: BLE001 - report every bundle, then fail
+            print(f"  FAIL {name}: {e}", file=sys.stderr)
+            failed += 1
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
