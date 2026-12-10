@@ -115,8 +115,15 @@ session has its own **Model** (top bar): the list shows the downloaded models th
 tool calling, snap-sort needs vision), `default` is the profile's. Documents dropped into study-buddy belong to
 the session and are kept in memory, so they are gone after a server restart.
 
-Every answer shows its model, time, tokens and speed (`tok/s` = output tokens per second of wall time, so it
-includes reading the prompt). Files an agent creates or changes in its `sandbox/` are linked on the answer.
+Every answer shows **where it ran** and how fast, as Lemonade reports it:
+- the device (**NPU**, **GPU** or **CPU**) and backend, e.g. `NPU · ryzenai-llm` or `GPU · llamacpp`;
+- the time to first token;
+- tokens, and `tok/s`: the generation speed, or output tokens per wall-clock second when Lemonade doesn't say.
+
+The **⚡ chip** in the top bar opens the hardware panel. It lists the processor and its NPU / GPU / CPU, with the
+reason one is missing and the NPU's utilization, plus every model in memory and its device. `python -m kit.smoke`
+prints the same as an `INFO hardware` line, and the playground's A/B view shows it per side, so you can compare
+an NPU model with an iGPU one. Files an agent creates or changes in its `sandbox/` are linked on the answer.
 
 ## Prompt playground
 `http://127.0.0.1:8000/playground.html`: pick an app, then two prompt files **or** two models, give one input,

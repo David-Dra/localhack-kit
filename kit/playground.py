@@ -54,6 +54,10 @@ def run_pair(cfg: Config, app: AppSpec, req: RunRequest, a: Variant, b: Variant,
                 "ms": r.ms,
                 "tokens": r.tokens,
                 "tokens_per_s": r.tokens_per_s,
+                "device": r.device,
+                "backend": r.backend,
+                "ttft_s": r.ttft_s,
+                "decode_tokens_per_s": r.decode_tokens_per_s,
             }
         except Exception as e:  # noqa: BLE001 - one side's failure must not hide the other side's answer
             out[side] = {"error": _error_text(e)}

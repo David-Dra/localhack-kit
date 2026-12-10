@@ -82,6 +82,11 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         out["models_missing"] = sorted({m for m in cfg.models.values() if m and m not in have})
         return out
 
+    @api.get("/api/hardware")
+    def hardware():
+        """The machine as Lemonade sees it: processor, NPU / GPU / CPU (and why one is missing), loaded models."""
+        return llm.hardware(cfg)
+
     @api.get("/api/apps")
     def apps():
         found = list_apps(cfg.root)

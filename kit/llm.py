@@ -36,6 +36,11 @@ class Result:
     output_tokens: int | None = None
     tokens_per_s: float | None = None  # output tokens per second of wall time (includes prompt reading)
     cached_tokens: int | None = None  # prompt tokens Lemonade reused from its KV cache instead of reading again
+    # Where it ran and how fast, from Lemonade (None when it doesn't say): device NPU | GPU | CPU, backend = recipe.
+    device: str | None = None
+    backend: str | None = None
+    ttft_s: float | None = None  # time to first token
+    decode_tokens_per_s: float | None = None  # generation speed alone, without reading the prompt
 
     def __post_init__(self) -> None:
         if self.tokens_per_s is None:
@@ -154,4 +159,101 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
         tokens=usage.total_tokens if usage else None,
         output_tokens=usage.completion_tokens if usage else None,
         cached_tokens=getattr(details, "cached_tokens", None),
+        **performance(cfg, name),
     )
+
+
+# ---------- hardware: Lemonade's own endpoints, outside the OpenAI API ----------
+DEVICE_LABELS = {"amd_npu": "NPU", "amd_gpu": "GPU", "nvidia_gpu": "GPU", "metal": "GPU", "cpu": "CPU"}
+PLACEMENT_TTL_S = 20.0
+_placement: dict[str, tuple[float, str | None, str | None]] = {}
+
+
+def lemonade_get(cfg: Config, path: str) -> dict:
+    """GET {lemonade_url}/{path} (health, stats, system-info) as a dict; {} when Lemonade doesn't answer. Best effort:
+    these only describe the hardware, so they must never break an answer."""
+    url = f"{cfg.lemonade_url.rstrip('/')}/{path}"
+    headers = (
+        {"Authorization": f"Bearer {os.environ['LEMONADE_API_KEY']}"} if os.environ.get("LEMONADE_API_KEY") else {}
+    )
+    try:
+        if http_client is not None:
+            r = http_client.get(url, headers=headers, timeout=5.0)
+        else:
+            with httpx.Client(timeout=5.0) as c:
+                r = c.get(url, headers=headers)
+        r.raise_for_status()
+        body = r.json()
+    except (httpx.HTTPError, ValueError):
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def loaded_models(cfg: Config) -> list[dict]:
+    """[{model, device, backend, type}] for every model Lemonade has in memory. device: NPU | GPU | CPU."""
+    return [
+        {
+            "model": m.get("model_name"),
+            "device": str(m.get("device") or "").upper() or None,
+            "backend": m.get("recipe"),
+            "type": m.get("type"),
+        }
+        for m in lemonade_get(cfg, "health").get("all_models_loaded") or []
+        if isinstance(m, dict)
+    ]
+
+
+def placement(cfg: Config, model: str) -> tuple[str | None, str | None]:
+    """(device, backend) Lemonade runs `model` on, cached for a few seconds (a model stays where it was loaded)."""
+    hit = _placement.get(model)
+    if hit and time.monotonic() - hit[0] < PLACEMENT_TTL_S:
+        return hit[1], hit[2]
+    found = next((m for m in loaded_models(cfg) if m["model"] == model), None)
+    device, backend = (found["device"], found["backend"]) if found else (None, None)
+    if found:
+        _placement[model] = (time.monotonic(), device, backend)
+    return device, backend
+
+
+def performance(cfg: Config, model: str) -> dict:
+    """Device, backend, time to first token and decode speed of the request that just finished. Lemonade's /stats
+    describe its last request, so two apps answering at the same moment can swap numbers."""
+    device, backend = placement(cfg, model)
+    stats = lemonade_get(cfg, "stats")
+    ttft, tps = stats.get("time_to_first_token"), stats.get("tokens_per_second")
+    return {
+        "device": device,
+        "backend": backend,
+        "ttft_s": round(float(ttft), 3) if isinstance(ttft, int | float) and ttft > 0 else None,
+        "decode_tokens_per_s": round(float(tps), 1) if isinstance(tps, int | float) and tps > 0 else None,
+    }
+
+
+def hardware(cfg: Config) -> dict:
+    """This machine as Lemonade sees it: processor, accelerators (NPU / GPU / CPU, available or why not) and the
+    models in memory with the device each one runs on."""
+    info = lemonade_get(cfg, "system-info")
+    devices = []
+    for kind, value in (info.get("devices") or {}).items():
+        for d in value if isinstance(value, list) else [value]:
+            if not isinstance(d, dict) or (not d.get("available") and kind not in ("amd_npu", "amd_gpu")):
+                continue  # keep AMD's even when absent, so the panel says why there is no NPU
+            devices.append(
+                {
+                    "kind": kind,
+                    "label": DEVICE_LABELS.get(kind, kind.upper()),
+                    "name": d.get("name") or "",
+                    "available": bool(d.get("available")),
+                    "note": "" if d.get("available") else str(d.get("error") or "not found").strip(" |"),
+                    "utilization": d.get("utilization") if kind == "amd_npu" else None,
+                    "vram_gb": round(d["vram_gb"], 1) if isinstance(d.get("vram_gb"), int | float) else None,
+                }
+            )
+    return {
+        "lemonade": bool(info),
+        "processor": info.get("Processor"),
+        "memory": info.get("Physical Memory"),
+        "os": info.get("OS Version"),
+        "devices": devices,
+        "loaded": loaded_models(cfg),
+    }

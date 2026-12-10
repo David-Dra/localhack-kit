@@ -505,10 +505,49 @@ function fillResult(card, r) {
     card.querySelector(".data").prepend(el("p", { class: "muted" }, `🔇 No spoken reply: ${r.tts_error}`));
   }
   const bits = [r.model, `${(r.ms / 1000).toFixed(1)} s`];
+  if (r.ttft_s != null) bits.push(`first token ${r.ttft_s.toFixed(2)} s`);
   if (r.tokens != null) bits.push(`${r.tokens} tokens`);
-  if (r.tokens_per_s != null) bits.push(`${r.tokens_per_s} tok/s`);
+  // Lemonade's decode speed when it reports one (the usual benchmark number), else output tokens per wall second.
+  const tps = r.decode_tokens_per_s ?? r.tokens_per_s;
+  if (tps != null) bits.push(`${tps} tok/s`);
   if (r.cached_tokens) bits.push(`${r.cached_tokens} prompt tokens cached`);
-  card.querySelector(".meta").textContent = bits.join(" · ");
+  const meta = card.querySelector(".meta");
+  meta.replaceChildren(
+    ...(r.device ? [el("span", { class: `device ${r.device.toLowerCase()}`, title: `Lemonade ran ${r.model} on the ${r.device}${r.backend ? ` with ${r.backend}` : ""}` },
+      r.backend ? `${r.device} · ${r.backend}` : r.device), " "] : []),
+    bits.join(" · "));
+  meta.title = r.decode_tokens_per_s != null
+    ? `tok/s: generation speed reported by Lemonade. Wall clock incl. reading the prompt: ${r.tokens_per_s ?? "?"} tok/s`
+    : "tok/s: output tokens per second of wall time, incl. reading the prompt";
+}
+
+// ---------- hardware: where the models run (Lemonade's view of this machine) ----------
+async function setupHardware() {
+  let hw;
+  try { hw = await api("/api/hardware"); } catch { return; }
+  if (!hw.lemonade) return;
+  const accel = hw.devices.filter((d) => d.available && d.label !== "CPU").map((d) => d.label);
+  const chip = $("#hw-chip");
+  chip.textContent = `⚡ ${hw.processor || "this machine"}${accel.length ? ` · ${[...new Set(accel)].join(" + ")}` : " · CPU"}`;
+  chip.hidden = false;
+  chip.addEventListener("click", async () => {
+    try { hw = await api("/api/hardware"); } catch { /* keep the last answer */ }
+    const pct = (u) => (u == null ? "" : ` · ${Math.round(u * 100)}% busy`);
+    $("#hw-body").replaceChildren(
+      el("p", { class: "muted hint" }, [hw.processor, hw.memory, hw.os].filter(Boolean).join(" · ")),
+      el("table", {}, el("tbody", {}, hw.devices.map((d) => el("tr", { class: d.available ? "" : "dim" },
+        el("th", {}, d.label), el("td", {}, d.available
+          ? `${d.name}${d.vram_gb ? ` · ${d.vram_gb} GB` : ""}${pct(d.utilization)}`
+          : `not available: ${d.note}`))))),
+      el("h3", {}, "Models in memory"),
+      hw.loaded.length
+        ? el("table", {}, el("tbody", {}, hw.loaded.map((m) => el("tr", {},
+            el("td", {}, el("span", { class: `device ${(m.device || "").toLowerCase()}` }, m.device || "?")),
+            el("td", {}, m.model), el("td", { class: "muted" }, `${m.type} · ${m.backend}`)))))
+        : el("p", { class: "muted" }, "None loaded yet: the first question loads its model."));
+    $("#hw-dialog").showModal();
+  });
+  $("#hw-close").addEventListener("click", () => $("#hw-dialog").close());
 }
 
 function failResult(card, message) {
@@ -729,5 +768,6 @@ async function setupPhone() {
 
 loadApps().catch((e) => failResult(addResultCard("Loading apps"), e.message));
 setupPhone();
+setupHardware();
 checkHealth();
 setInterval(checkHealth, 10000);
