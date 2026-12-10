@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field, replace
 from typing import Annotated
 
@@ -32,8 +33,28 @@ class PlaygroundRequest:
     b: Variant = field(default_factory=Variant)
 
 
+@asynccontextmanager
+async def _lifespan(api: FastAPI):
+    """While the server runs: every vault app's inbox folder is watched (files dropped there get filed)."""
+    cfg: Config = api.state.cfg
+    try:
+        found = list_apps(cfg.root)
+    except ValueError:
+        found = []  # a broken app.yaml is reported by /api/apps; it must not stop the server
+    watchers = [
+        vault.InboxWatcher(capabilities.app_config(cfg, a), a)
+        for a in found
+        if a.entry == "vault" and vault.inbox_dir(a) is not None
+    ]
+    for w in watchers:
+        w.start()
+    yield
+    for w in watchers:
+        w.stop()
+
+
 def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
-    api = FastAPI(title="localhack-kit", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    api = FastAPI(title="localhack-kit", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=_lifespan)
     api.state.cfg = cfg
     if access:  # LAN mode: everyone but this machine needs the access token
         api.add_middleware(TokenGate, access=access)
@@ -235,11 +256,22 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
 
     @api.get("/api/apps/{name}/vault", tags=["vault"])
     def vault_list(name: str):
-        """Every filed document (newest first) and the folders."""
+        """Every filed document (newest first), the folders, deadlines coming up and the inbox folder's state."""
         app = vault_app(name)
         idx = vault.load(app)
         docs_ = sorted(idx.docs, key=lambda d: (d.date or "", d.id), reverse=True)
-        return {"documents": [vault.public(app, d) for d in docs_], "folders": vault.folders(idx)}
+        return {
+            "documents": [vault.public(app, d) for d in docs_],
+            "folders": vault.folders(idx),
+            "upcoming": vault.upcoming(app),
+            "inbox": vault.inbox_status(app),
+        }
+
+    @api.get("/api/apps/{name}/vault/upcoming", tags=["vault"])
+    def vault_upcoming(name: str, days: int = vault.UPCOMING_DAYS):
+        """Deadlines (warranty end, payment due, notice period) from today to `days` ahead, and recently passed."""
+        found = vault.upcoming(vault_app(name), max(1, min(days, 3650)))
+        return {"today": vault.today().isoformat(), "upcoming": found}
 
     @api.post("/api/apps/{name}/vault", tags=["vault"])
     async def vault_add(name: str, files: list[UploadFile], previews: Annotated[list[str] | None, Form()] = None):

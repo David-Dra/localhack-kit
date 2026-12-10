@@ -253,13 +253,39 @@ UI.vault = {
     const summary = el("summary", {}, "Library");
     const tree = el("div", { class: "library-tree" });
     const library = el("details", { class: "library" }, summary, tree);
+    const due = el("div", { class: "upcoming" });
+    const inboxLine = el("p", { class: "muted hint inbox" });
 
+    const flag = (d) => (d.flags && d.flags.length
+      ? el("span", { class: "chip bad", title: `Contains text that tries to instruct an AI:\n${d.flags.map((f) => `${f.why}${f.evidence ? `: “${f.evidence}”` : ""}`).join("\n")}` }, "⚠ injection")
+      : null);
     const doc = (d) => el("li", {},
       el("a", { href: d.url, target: "_blank", rel: "noopener", title: d.summary || d.original }, d.path.split("/").pop()),
-      el("span", { class: "muted" }, ` ${d.tag}`),
+      el("span", { class: "muted" }, ` ${d.tag} `), flag(d),
       el("button", { type: "button", class: "icon", title: `Delete ${d.tag} from the vault`, "aria-label": `Delete ${d.title}` }, "✕"));
+    const when = (n) => (n === 0 ? "today" : n > 0 ? `in ${n} day${n === 1 ? "" : "s"}` : `${-n} day${n === -1 ? "" : "s"} ago`);
+    const showUpcoming = (upcoming) => due.replaceChildren(...(upcoming.length
+      ? [el("h3", {}, "⏰ Coming up"), el("ul", {}, upcoming.map((d) => el("li", { class: d.in_days < 0 ? "bad" : d.in_days <= 14 ? "soon" : "" },
+          el("strong", {}, when(d.in_days)), ` · ${d.what} · `,
+          el("a", { href: d.document.url, target: "_blank", rel: "noopener", title: d.document.summary }, `${d.document.tag} ${d.document.title}`),
+          el("span", { class: "muted" }, ` (${d.date})`))))]
+      : []));
+    const showInbox = (inbox) => {
+      if (!inbox || !inbox.enabled) { inboxLine.replaceChildren(); return; }
+      const last = inbox.recent[0];
+      inboxLine.replaceChildren(
+        `📥 Or copy files into the ${inbox.name} folder (a network share, AirDrop, a scanner): `,
+        el("code", { title: inbox.folder }, inbox.folder.split(/[\\/]/).slice(-4).join("/")),
+        inbox.watching ? " · watched" : " · not watched (start the kit with python -m kit)",
+        inbox.waiting ? ` · ${inbox.waiting} waiting` : "",
+        last ? ` · last: ${last.file} ${last.ok ? `→ ${last.duplicate ? "already filed as " : ""}${last.path}` : `✕ ${last.error}`} (${last.at.slice(11, 16)})` : "");
+    };
+    let seen = null; // what the library showed last, so the poll redraws only when the inbox changed something
     const refresh = async () => {
-      const { documents, folders } = await api(base);
+      const { documents, folders, upcoming, inbox } = await api(base);
+      seen = JSON.stringify([documents.map((d) => d.id), inbox && inbox.recent[0], inbox && inbox.waiting]);
+      showUpcoming(upcoming || []);
+      showInbox(inbox);
       summary.textContent = `Library · ${documents.length} document${documents.length === 1 ? "" : "s"} in ${folders.length} folder${folders.length === 1 ? "" : "s"}`;
       tree.replaceChildren(...(documents.length
         ? folders.map((f) => el("div", { class: "folder" }, el("h3", {}, `📁 ${f}`),
@@ -306,9 +332,18 @@ UI.vault = {
     zone.addEventListener("dragleave", () => zone.classList.remove("over"));
     zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); upload([...e.dataTransfer.files]); });
 
-    root.append(zone, log, library);
-    $("#input").placeholder = "Ask, e.g. “Find the invoice for the washing machine I bought last year”";
+    root.append(zone, inboxLine, log, due, library);
+    $("#input").placeholder = "Ask, e.g. “Find the invoice for the washing machine I bought last year” or “What is due soon?”";
     refresh().catch(() => {});
+    // Files dropped into the inbox folder are filed by the server: look every few seconds while this page shows the vault.
+    const poll = setInterval(async () => {
+      if (!root.isConnected || state.app.name !== app.name) { clearInterval(poll); return; }
+      if (document.hidden) return;
+      try {
+        const { documents, inbox } = await api(base);
+        if (JSON.stringify([documents.map((d) => d.id), inbox && inbox.recent[0], inbox && inbox.waiting]) !== seen) refresh();
+      } catch { /* the health banner reports a dead server */ }
+    }, 4000);
   },
   collect() {
     if (!$("#input").value.trim()) throw new Error("Type what you are looking for.");
@@ -404,7 +439,9 @@ const DATA_RENDERERS = [
     const where = (p) => [p.date || "no date", p.path, p.page ? `p.${p.page}` : ""].filter(Boolean).join(" · ");
     const quote = (p) => el("blockquote", { class: "passage" },
       el("a", { href: p.url, target: "_blank", rel: "noopener" }, `${p.tag} ${p.title}`),
-      el("span", { class: "muted" }, ` ${where(p)}`), el("p", {}, p.text));
+      el("span", { class: "muted" }, ` ${where(p)}`),
+      p.flagged ? el("span", { class: "chip bad", title: "This document contains text that tries to instruct an AI. The model was told to treat it as data." }, " ⚠ injection") : null,
+      el("p", {}, p.text));
     const cited = data.passages.filter((p) => p.cited);
     const other = data.passages.filter((p) => !p.cited);
     root.append(...[
