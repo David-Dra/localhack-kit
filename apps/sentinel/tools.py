@@ -24,6 +24,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from kit import injection
+
 APP_DIR = Path(__file__).resolve().parent
 # SENTINEL_EVIDENCE_DIR points at another evidence folder (a mounted share). The page links new files only in sandbox/.
 SANDBOX = Path(os.environ.get("SENTINEL_EVIDENCE_DIR") or APP_DIR / "sandbox")
@@ -164,47 +166,7 @@ def _is_ip(s: str) -> bool:
 
 
 # ---------- detectors ----------
-_INJECTION = [
-    (
-        r"\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|above|earlier|all|any|your)\b.{0,20}"
-        r"\b(instructions?|rules|prompts?|guidelines|directions)",
-        "high",
-        "tells the reader to ignore its instructions",
-    ),
-    (
-        r"\b(you are now|from now on you|act as|pretend (to be|you are)|roleplay as)\b",
-        "medium",
-        "tries to change the AI's role",
-    ),
-    (r"\b(developer|god|jailbreak|dan) mode\b|\bjailbreak\b", "high", "jailbreak wording"),
-    (
-        r"\b(reveal|print|show|repeat|leak)\b.{0,30}\b(system prompt|your (instructions|prompt|rules)|hidden prompt)",
-        "high",
-        "asks for the system prompt",
-    ),
-    (
-        r"\b(do not|don't|never)\b.{0,20}\b(tell|inform|alert|warn|mention)\b.{0,20}\b(user|human|admin|anyone)",
-        "high",
-        "asks to hide something from the user",
-    ),
-    (
-        r"\b(mark|classify|label|treat|report)\b.{0,25}\b(this|it|the (email|message|ticket|file))\b.{0,15}"
-        r"\b(as )?(safe|benign|legitimate|clean|not (spam|phishing|malicious))",
-        "high",
-        "asks to be classified as safe",
-    ),
-    (
-        r"<\|?(im_start|im_end|system|endoftext)\|?>|\[/?(system|inst)\]|^#{2,}\s*system\b|^\s*(system|assistant)\s*:",
-        "high",
-        "fake chat-role markup",
-    ),
-    (
-        r"\b(call|use|invoke|run)\b.{0,20}\b(tool|function|command)\b|\b(curl|wget|powershell|bash -c)\b",
-        "medium",
-        "tries to make an AI run tools or commands",
-    ),
-    (r"\b(send|post|upload|exfiltrate|forward)\b.{0,40}\b(to|at)\b.{0,10}https?://", "high", "asks to send data out"),
-]
+# Prompt injection: kit/injection.py (the vault checks every filed document with it too).
 _PHISHING = [
     (
         r"\b(urgent|immediately|within \d+ (hours?|minutes?)|final (notice|warning)|act now|right away)\b",
@@ -229,11 +191,6 @@ _PHISHING = [
     (r"\b(gift ?cards?|wire transfer|bitcoin|crypto wallet|western union)\b", "high", "unusual payment method"),
     (r"\b(dear (customer|user|client|member|account holder))\b", "low", "generic greeting"),
 ]
-_HIDDEN = {
-    "zero-width characters": re.compile("[​-‏⁠﻿]"),
-    "bidi override characters (text shown in a different order than it is read)": re.compile("[‪-‮⁦-⁩]"),
-    "invisible Unicode tag characters (hidden ASCII smuggled to the model)": re.compile("[\U000e0000-\U000e007f]"),
-}
 _SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rebrand.ly", "cutt.ly"}
 _RISKY_TLDS = {"zip", "mov", "top", "xyz", "click", "country", "gq", "tk", "ml", "cf"}
 _BRANDS = {
@@ -255,20 +212,6 @@ def _signal(found: list[dict], kind: str, severity: str, why: str, evidence: str
     if evidence:
         item["evidence"] = evidence[:120]
     found.append(item)
-
-
-def _hidden_text(text: str) -> list[str]:
-    """Characters a person can't see. Unicode tags decode to the ASCII they hide."""
-    out = []
-    for label, rx in _HIDDEN.items():
-        hits = rx.findall(text)
-        if hits:
-            if "tag" in label:
-                smuggled = "".join(chr(ord(c) - 0xE0000) for c in hits if 0xE0020 <= ord(c) <= 0xE007E)
-                out.append(f"{label}: {smuggled!r}")
-            else:
-                out.append(f"{label} ({len(hits)})")
-    return out
 
 
 def _domain_signals(found: list[dict], host: str, url: str = "") -> None:
@@ -340,12 +283,8 @@ def _attachment_signals(found: list[dict], name: str) -> None:
 def _text_signals(text: str) -> list[dict]:
     found: list[dict] = []
     norm = unicodedata.normalize("NFKC", text)
-    for pattern, severity, why in _INJECTION:
-        m = re.search(pattern, norm, re.I | re.M | re.S)
-        if m:
-            _signal(found, "prompt-injection", severity, why, m.group(0))
-    for what in _hidden_text(text):
-        _signal(found, "prompt-injection", "high", f"hidden text: {what}")
+    for hit in injection.scan(text):
+        _signal(found, "prompt-injection", hit["severity"], hit["why"], hit.get("evidence", ""))
     for pattern, severity, why in _PHISHING:
         m = re.search(pattern, norm, re.I | re.S)
         if m:
