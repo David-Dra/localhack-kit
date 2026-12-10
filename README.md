@@ -115,6 +115,12 @@ session has its own **Model** (top bar): the list shows the downloaded models th
 tool calling, snap-sort needs vision), `default` is the profile's. Documents dropped into study-buddy belong to
 the session and are kept in memory, so they are gone after a server restart.
 
+**Offline guard.** `python -m kit` and `python -m kit.smoke` refuse, inside the kit's own process, every outbound
+connection that doesn't go to this machine, the local network (private ranges, Docker) or the configured Lemonade.
+The **🔒 Offline** chip in the top bar shows it, with a count and the destinations of anything that tried to leave.
+`kit.smoke` checks it (`PASS offline guard`), so every other PASS was earned without the internet. Inbound phones
+(LAN mode) aren't affected. `LOCALHACK_OFFLINE=0` turns it off; the chip then says so in red.
+
 Every answer shows **where it ran** and how fast, as Lemonade reports it:
 - the device (**NPU**, **GPU** or **CPU**) and backend, e.g. `NPU · ryzenai-llm` or `GPU · llamacpp`;
 - the time to first token;

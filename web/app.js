@@ -42,12 +42,27 @@ $("#theme-toggle").addEventListener("click", () => {
   store("lk-theme", next);
 });
 
+// The offline guard: the server process refuses connections that would leave this machine / network.
+function showOffline(o) {
+  const chip = $("#offline-chip");
+  if (!o) return;
+  chip.hidden = false;
+  chip.classList.toggle("off", !o.on);
+  chip.classList.toggle("bad", o.on && o.blocked > 0);
+  chip.textContent = o.on ? `🔒 Offline${o.blocked ? ` · ${o.blocked} blocked` : ""}` : "⚠ Internet allowed";
+  chip.title = o.on
+    ? ["The kit refuses every connection that would leave this machine or the local network.",
+       o.blocked ? `Blocked: ${o.recent.map((r) => `${r.to} (${r.at})`).join(", ")}` : "Nothing tried to leave so far."].join("\n")
+    : "Offline guard is off (LOCALHACK_OFFLINE=0): the kit could reach the internet.";
+}
+
 // ---------- health banner ----------
 async function checkHealth() {
   const banner = $("#health-banner");
   try {
     const h = await api("/api/health");
     $("#profile-badge").textContent = `profile: ${h.profile}`;
+    showOffline(h.offline);
     if (!h.lemonade) {
       banner.className = "banner down";
       banner.textContent = h.error || `Lemonade is not reachable at ${h.url}.`;
