@@ -10,7 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, playground, sandbox, sessions
+from kit import capabilities, llm, offline, playground, sandbox, sessions
 from kit.access import Access, TokenGate, qr_svg
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import docs, vault, voice
@@ -72,6 +72,7 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             "profile": cfg.profile,
             "models": cfg.models,
             "models_missing": [],
+            "offline": offline.status(),
         }
         try:
             have = set(llm.downloaded_models(cfg))

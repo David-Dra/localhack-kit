@@ -7,7 +7,7 @@ import os
 
 import uvicorn
 
-from kit import access
+from kit import access, offline
 from kit.config import load_config
 from kit.server import create_app
 
@@ -65,6 +65,11 @@ def main(argv: list[str] | None = None) -> None:
         if args.host not in LOOPBACK and not access.in_docker():
             print(f"warning: listening on {args.host} without a token: use --lan to protect it")
         print(f"open http://127.0.0.1:{args.port}")
+    if offline.wanted():
+        offline.install(cfg.lemonade_url)
+        print("offline guard: on (connections leave neither this machine nor the local network; LOCALHACK_OFFLINE=0)")
+    else:
+        print("offline guard: OFF (LOCALHACK_OFFLINE=0)")
     uvicorn.run(create_app(cfg, access=gate), host=args.host, port=args.port, log_level="warning", **tls)
 
 

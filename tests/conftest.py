@@ -47,6 +47,7 @@ def _clean_env(monkeypatch):
         "LOCALHACK_LAN_HOSTS",
         "LOCALHACK_PUBLIC_PORT",
         "LOCALHACK_TOKEN",
+        "LOCALHACK_OFFLINE",
     ):
         monkeypatch.delenv(var, raising=False)
 
