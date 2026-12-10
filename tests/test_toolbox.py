@@ -79,7 +79,7 @@ def test_every_tool_has_a_schema_the_model_can_read(cfg, monkeypatch):
     make_app(cfg.root, "alpha")
     ctx = toolbox.Context(cfg, load_app(cfg.root, "alpha"), RunRequest(image="data:image/png;base64,AA"))
     tools = toolbox.BASIC + toolbox.memory_tools(ctx) + toolbox.model_tools(ctx)
-    assert {t.__name__ for t in tools} == set(toolbox.CATALOG) - {"search_documents"}
+    assert {t.__name__ for t in tools} == set(toolbox.CATALOG) - {"search_documents", "mcp"}  # mcp: test_mcp.py
     for fn in tools:
         schema = agent.tool_schema(fn)["function"]
         assert schema["description"], fn.__name__

@@ -190,6 +190,11 @@ header chip then says 🌐 Online. Models still run only in Lemonade. read_url r
 link-local addresses at every redirect and connects to the address it checked, so a page or a prompt can't make it
 reach Lemonade, the kit or your network. Page text reaches the model marked as untrusted, with prompt-injection
 findings on top.
+**🔌 MCP** (`kit/mcp_tools.py`, official SDK): both ways. *In*: list MCP servers under `mcp_servers:` in
+`config.yaml` (example there, none by default) and their tools join the 🛠 tools as `<server>_<tool>`; `tools: [...]`
+keeps only some. A server is a program that runs with your rights, so list only ones you trust. *Out*: the kit's
+calculate, units and date tools plus `ask_local_model` / `list_local_models` (Lemonade on this machine) for any MCP
+client: `claude mcp add localhack-kit -- "$PWD/.venv/bin/python" -m kit.mcp_tools` (run it from the repo root).
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.

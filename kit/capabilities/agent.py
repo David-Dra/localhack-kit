@@ -67,7 +67,11 @@ def _doc_parts(fn: Callable) -> tuple[str, dict[str, str]]:
 
 
 def tool_schema(fn: Callable) -> dict:
-    """OpenAI tool schema from the function's signature, type hints and docstring (str, int, float, bool)."""
+    """OpenAI tool schema from the function's signature, type hints and docstring (str, int, float, bool). A tool
+    that brings its own JSON schema (an MCP tool, kit/mcp_tools.py) sets `__tool_schema__` and that is used."""
+    custom = getattr(fn, "__tool_schema__", None)
+    if isinstance(custom, dict):
+        return {"type": "function", "function": custom}
     hints = typing.get_type_hints(fn)
     summary, arg_docs = _doc_parts(fn)
     props, required = {}, []
