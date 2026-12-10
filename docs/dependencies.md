@@ -33,7 +33,7 @@ checked. To add or bump one, run the same checks first:
    `pyodide-lock.json` that came out of the checked release, so a changed CDN file is refused too. `@ricky0123/vad-web`'s own code was read: it only fetches its model and worklet
    from its own folder.
 7. **Models.** These are ONNX and GGUF files, data formats that can't run code when loaded (unlike pickle files).
-   rembg checks the md5 of its model itself. openWakeWord's release publishes no checksums, so their SHA-256 values
+   The IS-Net model matched the md5 that rembg pins and is pinned by SHA-256. openWakeWord's release publishes no checksums, so their SHA-256 values
    were recorded on first download and are pinned in `scripts/fetch_vendor.py`.
 
 ## What was added
@@ -45,8 +45,8 @@ checked. To add or bump one, run the same checks first:
 | pypdfium2 | 5.15.2 | scanned PDF pages → images (#53) | Apache-2.0 / BSD-3 | github.com/pypdfium2-team/pypdfium2 |
 | mcp | 2.3.0 | MCP tools in and out (#50) | MIT | github.com/modelcontextprotocol/python-sdk |
 | trafilatura | 2.4.0 | read_url (#51) | Apache-2.0 | github.com/adbar/trafilatura |
-| rembg | 2.0.91 | ✂ cut-out (#56) | MIT | github.com/danielgatis/rembg |
-| onnxruntime | 1.32.0 | rembg, the wake word (`kit/wake.py`) | MIT | github.com/microsoft/onnxruntime |
+| IS-Net `isnet-general-use` (rembg's release) | v0.0.0 asset | ✂ cut-out (#56), model only | Apache-2.0 (DIS) | github.com/danielgatis/rembg |
+| onnxruntime | 1.32.0 | ✂ cut-out (`kit/cutout.py`), the wake word (`kit/wake.py`) | MIT | github.com/microsoft/onnxruntime |
 | openWakeWord models (v0.5.1) | hey_jarvis_v0.1 | wake word (#55), models only | code Apache-2.0, **models CC BY-NC-SA 4.0** | github.com/dscripka/openWakeWord |
 | playwright | 1.65.3 | web-agent app (#57) | Apache-2.0 | github.com/microsoft/playwright-python |
 | Pyodide | 314.0.8 | ▶ Run in the browser (#54) | MPL-2.0 | github.com/pyodide/pyodide |
@@ -55,6 +55,10 @@ checked. To add or bump one, run the same checks first:
 
 ## Rejected
 
+- **The `rembg` package** (#56; vetted clean, then not used). It pulls numba, llvmlite, scikit-image, scipy, OpenCV
+  and pymatting (several hundred MB) for options the kit doesn't use. `kit/cutout.py` runs rembg's IS-Net model
+  with onnxruntime and Pillow, both already installed, following rembg's steps for that model. The model file
+  matches the md5 rembg pins, and its SHA-256 is pinned in `scripts/fetch_vendor.py`.
 - **The `openwakeword` package** (#55; vetted clean, then not used). On Linux, so in the Docker image, it requires
   `tflite-runtime`, which has no wheels for current Python. It also imports scipy and scikit-learn when loaded.
   `kit/wake.py` runs the same three ONNX models with onnxruntime, following its streaming feature code (~60 lines).

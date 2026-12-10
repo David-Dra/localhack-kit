@@ -476,15 +476,45 @@ function widget() { return UI[state.app.ui] || UI.text; }
 const SESSION_WIDGETS = new Set(["docs", "table"]); // widgets that list what was uploaded in the open session
 
 // ---------- result rendering ----------
+// ✂ Cut out under a picture: the background removed on this machine (kit/cutout.py), shown on a checkerboard.
+let cutoutReady = null; // fetched once: is the cut-out model installed?
+function pictureFigure(b64, name, alt) {
+  const src = `data:image/png;base64,${b64}`;
+  const links = el("div", { class: "pic-actions" },
+    el("a", { class: "muted hint", href: src, download: `${name}.png` }, "Download PNG"));
+  const fig = el("figure", { class: "gen-figure" }, el("img", { class: "gen-image", src, alt }), links);
+  cutoutReady ||= api("/api/cutout").then((s) => s.available).catch(() => false);
+  cutoutReady.then((ok) => {
+    if (!ok) return;
+    const btn = el("button", { type: "button", class: "secondary cut-btn", title: "Remove the background (IS-Net, on this machine)" }, "✂ Cut out");
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = "✂ Cutting…";
+      try {
+        const r = await api("/api/cutout", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: src }),
+        });
+        fig.after(pictureFigure(r.image_b64, `${name}-cutout`, `${alt}, background removed`));
+        fig.nextElementSibling.classList.add("cutout");
+        btn.textContent = `✂ done in ${(r.ms / 1000).toFixed(1)} s`;
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = "✂ Cut out";
+        btn.title = `Could not cut out: ${e.message}`;
+        links.append(el("span", { class: "muted hint" }, ` ${e.message}`));
+      }
+    });
+    links.append(btn);
+  });
+  return fig;
+}
+
 // Renders `data` from the capability. Later tasks register renderers (tables, steps, images).
 const DATA_RENDERERS = [
-  // imagegen (any app): show the generated PNG, with a download link.
+  // imagegen (any app): show the generated PNG, with a download link and ✂.
   (root, data) => {
     if (typeof data.image_b64 !== "string") return false;
-    const src = `data:image/png;base64,${data.image_b64}`;
-    root.append(
-      el("img", { class: "gen-image", src, alt: "Generated image" }),
-      el("a", { class: "muted hint", href: src, download: "image.png" }, "Download PNG"));
+    root.append(pictureFigure(data.image_b64, "image", "Generated image"));
     return true;
   },
   // docs / grounded: the excerpts the answer was built from (grounded: how the reference reached the model).
@@ -574,9 +604,11 @@ const DATA_RENDERERS = [
     const short = (s) => (s.length > 160 ? `${s.slice(0, 160)}…` : s);
     const images = Array.isArray(data.images) ? data.images : []; // 🛠 make_image
     root.append(...[
-      ...images.map((b64, i) => el("figure", { class: "gen-figure" },
-        el("img", { class: "gen-image", src: `data:image/png;base64,${b64}`, alt: `Picture ${i + 1} the model drew` }),
-        el("a", { class: "muted hint", href: `data:image/png;base64,${b64}`, download: `image-${i + 1}.png` }, "Download PNG"))),
+      ...images.map((b64, i) => {
+        const fig = pictureFigure(b64, `image-${i + 1}`, `Picture ${i + 1} from the tools`);
+        if ((data.cutouts || []).includes(i)) fig.classList.add("cutout"); // ✂ cut_out: show the transparency
+        return fig;
+      }),
       el("div", { class: "chips" },
         data.toolbox ? el("span", { class: "chip", title: `Tools offered: ${data.toolbox.join(", ")}` }, "🛠 tools on") : null,
         el("span", { class: "chip" }, `backend: ${data.backend}`),

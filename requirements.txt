@@ -16,7 +16,7 @@ sqlite-vec==0.1.9                    # documents: vector search inside SQLite (r
 markitdown[docx,pptx,xlsx]==0.1.10   # documents: Word, PowerPoint, Excel, HTML -> text (Microsoft)
 pypdfium2==5.15.2                    # documents: render scanned PDF pages for the vision model
 trafilatura==2.4.0                   # read_url: a web page's main text (only with python -m kit --online)
-onnxruntime==1.32.0                  # wake word (kit/wake.py), rembg; also pulled by markitdown
+onnxruntime==1.32.0                  # wake word (kit/wake.py), ✂ cut-out (kit/cutout.py); also pulled by markitdown
 mcp==2.3.0                           # MCP: servers' tools in the toolbox, and python -m kit.mcp_tools (official SDK)
 
 # tests and lint: requirements-dev.txt (the setup scripts install both)
