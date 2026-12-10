@@ -225,6 +225,24 @@ def test_injection_model_is_pinned_and_named_as_kit_injection_loads_it(web, monk
     assert fv.injection_missing() == [] and fv.injection_dir().name == "prompt-injection"
 
 
+def test_diarize_models_are_pinned_and_named_as_kit_diarize_loads_them(web, monkeypatch):
+    from kit import diarize
+
+    files, _ = web
+    assert set(fv.DIARIZE_FILES) == {diarize.SEGMENTATION, diarize.EMBEDDING}
+    assert all("/resolve/" in url and len(want) == 64 for url, want in fv.DIARIZE_FILES.values())
+    pins = {"seg.onnx": ("https://x/seg", sha(b"s")), "emb.onnx": ("https://x/e", sha(b"e"))}
+    monkeypatch.setattr(fv, "DIARIZE_FILES", pins)
+    files.update({"https://x/seg": b"s", "https://x/e": b"tampered"})
+    with pytest.raises(fv.Mismatch):
+        fv.fetch_diarize()
+    assert fv.diarize_missing() == ["emb.onnx"]
+    files["https://x/e"] = b"e"
+    fv.fetch_diarize()
+    assert fv.diarize_missing() == [] and fv.diarize_dir().name == "diarize"
+    assert 'ROOT / "models" / "diarize"' in Path(diarize.__file__).read_text(encoding="utf-8")  # where it looks
+
+
 def test_pinned_diagram_files_cover_what_the_page_loads():
     """web/diagrams.js loads these names from vendor/diagrams/; the KaTeX CSS needs every woff2 font."""
     js = (ROOT / "web" / "diagrams.js").read_text(encoding="utf-8")

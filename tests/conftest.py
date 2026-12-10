@@ -63,11 +63,13 @@ def _clean_env(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _no_local_models(monkeypatch, tmp_path_factory):
-    """Tests behave the same whether or not setup fetched the OCR, face and injection models: they count as missing
-    unless a test points kit.ocr.DIR / kit.faces.MODEL / kit.injection.MODEL_DIR at real or fake ones."""
-    from kit import faces, injection, ocr
+    """Tests behave the same whether or not setup fetched the OCR, face, injection and diarization models: they count
+    as missing unless a test points kit.ocr.DIR / faces.MODEL / injection.MODEL_DIR / diarize.DIR at real or fake
+    ones."""
+    from kit import diarize, faces, injection, ocr
 
     missing = tmp_path_factory.getbasetemp() / "no-local-models"
+    monkeypatch.setattr(diarize, "DIR", missing)
     monkeypatch.setattr(ocr, "DIR", missing)
     monkeypatch.setattr(faces, "MODEL", missing / "face.onnx")
     monkeypatch.setattr(injection, "MODEL_DIR", missing)

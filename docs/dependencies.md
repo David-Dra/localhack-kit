@@ -56,6 +56,9 @@ checked. To add or bump one, run the same checks first:
 | KaTeX | 0.19.1 | formulas in answers (#67) | MIT | github.com/KaTeX/KaTeX |
 | PP-OCRv5 mobile det + latin rec (ONNX) | HF commits `e6f4fa85`, `89d3a50e` | 🔤 fast OCR (#69), models only | Apache-2.0 | huggingface.co/PaddlePaddle |
 | YuNet `face_detection_yunet_2023mar.onnx` (OpenCV Zoo) | HF commit `3cc26e7f` | 🙈 blur faces (#70), model only | MIT | huggingface.co/opencv/face_detection_yunet |
+| sherpa-onnx (+ sherpa-onnx-core) | 2.0.3 | who spoke when (#72): `kit/diarize.py` | Apache-2.0 | github.com/k2-fsa/sherpa-onnx |
+| pyannote segmentation-3.0 (ONNX, sherpa-onnx's copy) | HF commit `9403a690` | diarization (#72), model only | MIT | huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0 |
+| 3D-Speaker ERes2Net, English VoxCeleb (ONNX) | HF commit `7829dca2` | diarization (#72), model only | Apache-2.0 (3D-Speaker; VoxCeleb data CC BY 4.0) | huggingface.co/csukuangfj/speaker-embedding-models |
 | protectai/deberta-v3-base-prompt-injection-v2 (ONNX) | HF commit `90c9989b` | injection classifier (#71), model only | Apache-2.0 | huggingface.co/protectai |
 
 Round 2 (#65–#74), npm files, 2026-12-10: each tarball matched the registry's sha512 `integrity`; each version was
@@ -82,6 +85,18 @@ for fixed weights. Meta's Prompt Guard 2 was not used: gated download, Llama lic
 gave the same 32,810 token ids as Hugging Face's `tokenizers` 0.23.3, which was installed for that check only, in
 a separate throwaway venv. Measured quality (details in `kit/injection.py`): 9 of 10 direct injections, but only
 10 of 20 injections planted inside ordinary text, so it is a second layer next to the patterns.
+
+Diarization (#72): `sherpa-onnx` 2.0.3 (2.0.4 was one day old, so skipped) passed `tools/vet_deps.py`: two wheels
+(`sherpa-onnx`, `sherpa-onnx-core`, no other dependencies), hashes as on PyPI, no .pth, no OSV entries, no GuardDog
+threat findings. It is native code, so the wheels were also read: the Python files have no network or subprocess
+code (one `os.system("clear")` in a console demo helper), and the libraries import no socket or DNS functions. The
+one `popen` is Kaldi's convention of reading a file named `cmd |` as a command's output, used for FST decoding
+graphs; diarization reads none, and the kit passes only its own fixed model paths. The core wheel bundles its own
+`libonnxruntime.dylib`; loading it next to the onnxruntime package works on macOS (tested: OCR, faces and the
+injection classifier still run after it is imported). Linux (Docker) has wheels for both but was not tested; the
+import is lazy, so a clash there would only affect diarization. Both models matched the SHA-256 Hugging Face
+records for their LFS files. The two-voice sample (`apps/meeting-minutes/samples/standup.wav`) was made with
+Lemonade's kokoro voices af_heart and am_michael.
 
 ## Rejected
 

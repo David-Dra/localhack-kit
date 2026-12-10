@@ -35,6 +35,8 @@ ui: text
 # Every text app has a 🎙 button (speak instead of typing) and 🔊 Listen on each answer, both local.
 # hands_free: true         # send as soon as the dictation is transcribed, then read the answer aloud
 # voice: af_heart          # kokoro voice for 🔊 and spoken replies
+# speakers: auto           # voice apps: split the recording by speaker first (kit/diarize.py), or a number of people;
+#                          # the prompt then sees "Speaker 1 (0:05): ..." lines (see apps/meeting-minutes)
 
 # 🛠 Tools switch (chat, docs, vision, voice, agent): which shared tools from kit/toolbox.py the model may call.
 # toolbox: all             # all (default) | none (no switch) | a list, e.g. [calculate, convert_units, recall]
