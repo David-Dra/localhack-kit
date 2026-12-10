@@ -31,6 +31,17 @@ COOKIE = "lk_access"
 COOKIE_DAYS = 30
 CERT_DAYS = 397  # browsers cap certificate lifetimes around 398 days
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+# The app manifest and its icons pass without the token: a browser fetches them without cookies (to install the kit
+# on a phone's home screen), and they hold nothing private. Exact paths, so nothing else slips through.
+PUBLIC = frozenset(
+    {
+        "/manifest.webmanifest",
+        "/icons/icon.svg",
+        "/icons/icon-192.png",
+        "/icons/icon-512.png",
+        "/icons/apple-touch-icon.png",
+    }
+)
 
 
 @dataclass
@@ -220,7 +231,7 @@ class TokenGate(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         client = request.client.host if request.client else ""
-        if client in LOOPBACK:
+        if client in LOOPBACK or (request.url.path in PUBLIC and request.method in ("GET", "HEAD")):
             return await call_next(request)
         query_token = request.query_params.get("token")
         if self._ok(query_token):

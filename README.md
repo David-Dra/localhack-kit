@@ -71,6 +71,11 @@ LOCALHACK_BIND=0.0.0.0 LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) docker comp
 - **HTTPS, self-signed.** Phone browsers only allow the microphone on HTTPS. The certificate is made in
   `runs/tls/`, and the phone warns about it once: *Show details → visit this website* (iPhone) or
   *Advanced → Proceed* (Android).
+- **On the home screen.** The kit has an app manifest and icon: *Share → Add to Home Screen* (iPhone) or
+  *⋮ → Add to Home screen* (Android) opens it full-screen like an app. With the self-signed certificate Android
+  may only add a shortcut, not a fully installed app. There is no service worker, so nothing is cached for offline
+  use: no answers, no token. An iPhone home-screen app keeps its own cookies, so it asks once for the access link
+  or token (paste either into the box on the access page). Only the manifest and icons open without the token.
 - The firewall (macOS asks once) must allow incoming connections for Python, or for Docker in Docker.
 
 ## Profiles: one file per kind of machine
@@ -242,6 +247,9 @@ are gone too. With 🛠 on, "blur the faces so I can share it" calls the `blur_f
 server round trip) for QR codes, EAN/UPC, Code 128, Data Matrix, PDF417 and more. Each code shows as a chip under
 the photo (a Wi-Fi QR as network and password), and the exact text goes along with the question, so the model never
 has to guess digits from pixels. Setup fetches the reader (`scripts/fetch_vendor.py barcode`).
+**🖥 Ask about my screen**: apps that take a photo also have a 🖥 Screen button (desktop browsers). The browser asks
+which screen, window or tab to share, one still frame becomes the picture, and sharing stops right away. Add a
+question ("what does this error mean?") and send it.
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
