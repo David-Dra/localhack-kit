@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="theme-color" content="#101317">
+  <meta name="theme-color" content="#020617">
   <meta name="apple-mobile-web-app-title" content="localhack">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -19,31 +19,31 @@
     .routes .model, .trace .model { font-weight: 600; }
     #router-prompt { flex: 1 1 16rem; min-width: 0; }
     .trace { margin: .4rem 0 0; padding: 0; list-style: none; display: grid; gap: .15rem; }
-    .trace .yes { color: var(--ok); }
-    .bar { display: inline-block; height: .5rem; border-radius: 3px; background: var(--accent); vertical-align: middle; margin-left: .3rem; }
+    .trace .yes { color: var(--success); }
+    .bar { display: inline-block; height: .5rem; border-radius: 3px; background: var(--brand); vertical-align: middle; margin-left: .3rem; }
     .settings h2 { font-size: 1.05rem; margin: 0 0 .2rem; }
     .settings .card > p.muted { margin: 0 0 .8rem; }
-    .field { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: .4rem 1rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); }
+    .field { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: .4rem 1rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--line); }
     .field:first-of-type { border-top: 0; }
-    .field > label, .field > .name { font-weight: 600; font-size: .9rem; }
+    .field > label, .field > .name { font-weight: 500; font-size: .9rem; color: var(--fg-strong); }
     .field .control { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; min-width: 0; }
     .field select { max-width: 100%; min-width: 12rem; }
     .field .note { grid-column: 2; font-size: .8rem; color: var(--muted); margin: 0; }
-    .field .note.warn { color: var(--danger); }
-    .status { font: .75rem var(--mono); color: var(--muted); }
-    .status.ok { color: var(--ok, #2e9e5b); }
+    .field .note.warn { color: var(--warn); }
+    .status { font-size: .75rem; color: var(--muted); }
+    .status.ok { color: var(--success); }
     .status.bad { color: var(--danger); }
-    .switch { display: inline-flex; gap: .5rem; align-items: center; cursor: pointer; }
+    .switch { display: inline-flex; gap: .5rem; align-items: center; }
     .switch input { width: 1.1rem; height: 1.1rem; }
     .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem 1rem; }
     .switch.tool { align-items: flex-start; font-size: .85rem; }
     .switch.tool input { margin-top: .15rem; flex: none; }
     .switch.tool code { font-family: var(--mono); font-size: .8rem; }
     .settings table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-    .settings th, .settings td { text-align: left; padding: .35rem .5rem; border-top: 1px solid var(--border); vertical-align: top; }
+    .settings th, .settings td { text-align: left; padding: .35rem .5rem; border-top: 1px solid var(--line); vertical-align: top; }
     .settings td code, .field code { font-family: var(--mono); font-size: .8rem; }
     .readonly dd { margin: 0 0 .6rem; }
-    .readonly dt { font-weight: 600; font-size: .9rem; }
+    .readonly dt { font-weight: 500; font-size: .9rem; color: var(--fg-strong); }
     @media (max-width: 640px) {
       .field { grid-template-columns: minmax(0, 1fr); }
       .field .note { grid-column: 1; }
@@ -144,10 +144,9 @@
       <div class="field">
         <label for="theme">Theme</label>
         <div class="control">
-          <select id="theme"><option value="">Like the system</option><option value="light">Light</option>
-            <option value="dark">Dark</option></select>
+          <select id="theme"></select>
         </div>
-        <p class="note">Kept in this browser only.</p>
+        <p class="note">Kept in this browser only. Hard to read on a projector: High contrast.</p>
       </div>
     </section>
 

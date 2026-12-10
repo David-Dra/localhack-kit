@@ -38,9 +38,8 @@ const KitDiagrams = (() => {
     return [...String(text || "").matchAll(FENCE)].map((m) => m[1].trim()).filter(Boolean);
   }
 
-  function dark() {
-    const t = document.documentElement.dataset.theme;
-    return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  function dark() { // every theme in web/themes.css says whether it is light or dark through color-scheme
+    return !window.kitTheme?.isLight();
   }
 
   async function mermaidReady() {

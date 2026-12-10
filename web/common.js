@@ -32,6 +32,27 @@
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const mod = isMac ? "⌘" : "Ctrl";
 
+  // ---------- theme (web/themes.css): <html data-theme="…">, none = default; kept in this browser only ----------
+  const THEMES = [
+    ["default", "Default (yellow)"], ["teal", "Teal"], ["light", "Light"], ["dark", "Dark"], ["oled", "OLED black"], ["oledsky", "OLED Sky"],
+    ["contrast", "High contrast (projector)"], ["sky", "Sky"], ["midnight", "Midnight"], ["deepblue", "Deep Blue"],
+    ["glass", "Glass"], ["liquid", "Liquid Glass"],
+  ];
+  const stored = () => { try { return localStorage.getItem("lk-theme"); } catch { return null; } };
+  function applyTheme(t) {
+    if (t && t !== "default" && THEMES.some(([id]) => id === t)) document.documentElement.dataset.theme = t;
+    else delete document.documentElement.dataset.theme;
+  }
+  function setTheme(t) {
+    applyTheme(t);
+    try { localStorage.setItem("lk-theme", document.documentElement.dataset.theme || "default"); } catch { /* private mode */ }
+    document.dispatchEvent(new CustomEvent("kit-theme"));
+  }
+  const isLight = () => getComputedStyle(document.documentElement).colorScheme.trim() === "light";
+  applyTheme(stored());
+  window.kitTheme = { THEMES, current: () => document.documentElement.dataset.theme || "default", set: setTheme, isLight };
+  document.getElementById("theme-toggle")?.addEventListener("click", () => setTheme(isLight() ? "default" : "light"));
+
   // ---------- palette ----------
   const input = h("input", { type: "text", class: "lk-pal-input", placeholder: "Type a command, an app or a page…",
     "aria-label": "Command", role: "combobox", "aria-expanded": "true", "aria-controls": "lk-pal-list", autocomplete: "off" });
@@ -60,6 +81,9 @@
     }
     const theme = document.getElementById("theme-toggle");
     if (theme) out.push({ title: "Switch dark / light", hint: "theme", group: "Page", run: () => theme.click() });
+    for (const [id, name] of THEMES) {
+      out.push({ title: `Theme: ${name}`, hint: id === kitTheme.current() ? "in use" : "theme", group: "Page", run: () => setTheme(id) });
+    }
     out.push({ title: "Keyboard shortcuts", hint: "?", group: "Page", run: () => help.showModal() });
     return out;
   }

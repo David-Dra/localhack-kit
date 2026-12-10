@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 import tarfile
 from pathlib import Path
 
@@ -252,6 +253,16 @@ def test_barcode_reader_is_pinned_and_never_loads_its_wasm_from_a_cdn():
     assert "locateFile: (path) => DIR + path" in js  # zxing-wasm's default is fastly.jsdelivr.net
     assert "http" not in js.replace("https?:", "")  # no URL of its own; https? is the link check
     assert '<script src="barcode.js"></script>' in (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+
+def test_page_font_is_pinned_and_style_css_loads_exactly_its_files():
+    (url, want, keep), *rest = fv.FONT_ARCHIVES
+    assert not rest and url.endswith("/plus-jakarta-sans-5.3.0.tgz") and len(want) == 64
+    assert "font" in fv.BUNDLES and fv.font_dir().name == "font"
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    loaded = set(re.findall(r"url\(vendor/font/([^)]+)\)", css))
+    assert loaded == {n for n in keep.values() if n.endswith(".woff2")}
+    assert "http" not in css  # no font from a CDN
 
 
 def test_pinned_diagram_files_cover_what_the_page_loads():
