@@ -102,4 +102,8 @@ def pipeline(
         "tokens": result.tokens,
         "output_tokens": result.output_tokens,
         "tokens_per_s": result.tokens_per_s,  # the reply's speed alone, not transcription or speech
+        "device": result.device,
+        "backend": result.backend,
+        "ttft_s": result.ttft_s,
+        "decode_tokens_per_s": result.decode_tokens_per_s,
     }
