@@ -1,0 +1,9 @@
+title: Web Agent
+description: Browses public websites for you in a real (headless) Chrome. Opens pages, clicks, searches, reads. Needs --online.
+entry: agent
+ui: text
+# The browser runs behind the kit's fence (kit/browser.py): public HTTPS sites only, never this machine or your
+# network, no downloads. Start the kit with: python -m kit --online --app web-agent
+agent_backend: auto
+max_steps: 12         # model turns; a search plus a click or two is usually 3 to 6
+toolbox: none         # only the browser tools below, so a small model stays on task

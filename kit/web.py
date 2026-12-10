@@ -69,7 +69,7 @@ def public_ip(host: str, port: int) -> str:
         if addr.version == 6 and addr.ipv4_mapped:
             addr = addr.ipv4_mapped
         if not addr.is_global or addr.is_multicast:
-            raise ValueError(f"{host} points to a local or private address ({ip}); read_url only reads public pages")
+            raise ValueError(f"{host} points to a local or private address ({ip}); only public sites can be reached")
     return ips[0]
 
 
