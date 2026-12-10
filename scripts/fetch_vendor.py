@@ -22,6 +22,8 @@ Bundles:
             into models/rembg/.
   ocr       fast OCR (kit/ocr.py): PaddlePaddle's PP-OCRv5 mobile detection + Latin recognition ONNX models from
             Hugging Face at a fixed commit (~13 MB), into models/ppocr/. Apache-2.0.
+  faces     🙈 blur faces (kit/faces.py): OpenCV Zoo's YuNet face detector (2023mar ONNX, ~230 KB) from Hugging
+            Face at a fixed commit, into models/yunet/. MIT.
 """
 
 from __future__ import annotations
@@ -111,6 +113,12 @@ OCR_FILES = {  # name in models/ppocr: (repo, commit, file in the repo, sha256)
         "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84",
     ),
 }  # fmt: skip
+# OpenCV Zoo's own Hugging Face copy of YuNet, at a fixed commit; the hash = Hugging Face's LFS SHA-256.
+FACES_FILE = "face_detection_yunet_2023mar.onnx"
+FACES_URL = (
+    f"https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/{FACES_FILE}"
+)
+FACES_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
 CUTOUT_FILE = "isnet-general-use.onnx"
 CUTOUT_URL = f"https://github.com/danielgatis/rembg/releases/download/v0.0.0/{CUTOUT_FILE}"
 # rembg 2.0.91 pins md5 fc16ebd8b0c10d971d3513d564d01e29 for this file; the download matched it, 2026-12-10.
@@ -309,6 +317,20 @@ def fetch_ocr() -> None:
     print(f"  ok   ocr (PP-OCRv5 mobile det + latin rec) -> {ocr_dir()}")
 
 
+# ---------- faces ----------
+def faces_path() -> Path:
+    return MODELS / "yunet" / FACES_FILE
+
+
+def faces_missing() -> list[str]:
+    return [] if faces_path().is_file() else [FACES_FILE]
+
+
+def fetch_faces() -> None:
+    download(FACES_URL, FACES_SHA256, faces_path())
+    print(f"  ok   faces (YuNet 2023mar) -> {faces_path()}")
+
+
 BUNDLES = {
     "pyodide": (fetch_pyodide, pyodide_missing),
     "vad": (fetch_vad, vad_missing),
@@ -316,6 +338,7 @@ BUNDLES = {
     "wakeword": (fetch_wakeword, wakeword_missing),
     "cutout": (fetch_cutout, cutout_missing),
     "ocr": (fetch_ocr, ocr_missing),
+    "faces": (fetch_faces, faces_missing),
 }
 
 

@@ -55,6 +55,7 @@ checked. To add or bump one, run the same checks first:
 | mermaid | 12.3.0 | diagrams in answers (#67) | MIT | github.com/mermaid-js/mermaid |
 | KaTeX | 0.19.1 | formulas in answers (#67) | MIT | github.com/KaTeX/KaTeX |
 | PP-OCRv5 mobile det + latin rec (ONNX) | HF commits `e6f4fa85`, `89d3a50e` | 🔤 fast OCR (#69), models only | Apache-2.0 | huggingface.co/PaddlePaddle |
+| YuNet `face_detection_yunet_2023mar.onnx` (OpenCV Zoo) | HF commit `3cc26e7f` | 🙈 blur faces (#70), model only | MIT | huggingface.co/opencv/face_detection_yunet |
 
 Round 2 (#65–#74), npm files, 2026-12-10: each tarball matched the registry's sha512 `integrity`; each version was
 at least two weeks old (mermaid 12.4.x, 9 days old, was skipped for 12.3.0). GuardDog's npm scan found only
@@ -67,6 +68,10 @@ PP-OCRv5 (#69): the ONNX exports in PaddlePaddle's own Hugging Face repos, pinne
 the SHA-256 Hugging Face records for the LFS file, and the small `inference.yml` (the character list) was read and
 its SHA-256 pinned. `kit/ocr.py` reads that file with `yaml.safe_load` and runs both models with onnxruntime,
 already installed: no PaddlePaddle or PaddleOCR package.
+
+YuNet (#70): OpenCV Zoo's own Hugging Face repo, pinned to a commit; the `.onnx` matched the SHA-256 Hugging Face
+records for the LFS file, and the folder's LICENSE is MIT. It is a plain ONNX graph (one 640x640 input, raw score/box
+outputs) run with onnxruntime; `kit/faces.py` does OpenCV's FaceDetectorYN decoding in numpy, so no OpenCV package.
 
 ## Rejected
 

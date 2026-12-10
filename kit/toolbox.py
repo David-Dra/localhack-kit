@@ -30,7 +30,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 
-from kit import cutout, llm, mcp_tools, ocr, sandbox, web
+from kit import cutout, faces, llm, mcp_tools, ocr, sandbox, web
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config, read_settings
 from kit.prompts import render
@@ -395,6 +395,14 @@ def model_tools(ctx: Context) -> list[Callable]:
 
     tools.append(make_image)
 
+    def picture(image: str) -> str:
+        """The attached photo for 'photo' (or when there's no picture yet), else the last picture shown."""
+        photo = ctx.req.image if ctx.req.image and ctx.req.image.startswith("data:image/") else None
+        source = ctx.images[-1] if ctx.images and (str(image).strip().lower() != "photo" or not photo) else photo
+        if not source:
+            raise ValueError("there is no photo on this request and no picture made yet: attach or draw one first")
+        return source
+
     if cutout.available():
 
         def cut_out(image: str = "photo") -> str:
@@ -403,10 +411,7 @@ def model_tools(ctx: Context) -> list[Callable]:
             Args:
                 image: 'photo' for the photo the user attached, or 'last' for the last picture made with make_image
             """
-            photo = ctx.req.image if ctx.req.image and ctx.req.image.startswith("data:image/") else None
-            source = ctx.images[-1] if ctx.images and (str(image).strip().lower() != "photo" or not photo) else photo
-            if not source:
-                raise ValueError("there is no photo on this request and no picture made yet: attach or draw one first")
+            source = picture(image)
             if len(ctx.images) >= 4:
                 raise ValueError("four images were shown already for this request")
             b64, ms = cutout.cut_out_b64(source)
@@ -415,6 +420,25 @@ def model_tools(ctx: Context) -> list[Callable]:
             return f"background removed in {ms / 1000:.1f} s; image {len(ctx.images)} is the cut-out, shown to the user"
 
         tools.append(cut_out)
+
+    if faces.available():
+
+        def blur_faces(image: str = "photo") -> str:
+            """Pixelate every face in a picture, on this computer, so it can be shared. The result is shown to the user.
+
+            Args:
+                image: 'photo' for the photo the user attached, or 'last' for the last picture made with make_image
+            """
+            source = picture(image)
+            if len(ctx.images) >= 4:
+                raise ValueError("four images were shown already for this request")
+            b64, n, ms = faces.blur_faces_b64(source)
+            if not n:
+                return f"no faces found in the picture ({ms} ms); nothing was changed"
+            ctx.images.append(b64)
+            return f"{n} face{'s' if n != 1 else ''} pixelated in {ms} ms; image {len(ctx.images)} is shown to the user"
+
+        tools.append(blur_faces)
 
     if ocr.available():
 
@@ -425,11 +449,7 @@ def model_tools(ctx: Context) -> list[Callable]:
             Args:
                 image: 'photo' for the photo the user attached, or 'last' for the last picture made with make_image
             """
-            photo = ctx.req.image if ctx.req.image and ctx.req.image.startswith("data:image/") else None
-            source = ctx.images[-1] if ctx.images and (str(image).strip().lower() != "photo" or not photo) else photo
-            if not source:
-                raise ValueError("there is no photo on this request and no picture made yet: attach one first")
-            text, score, ms = ocr.read_data_url(source)
+            text, score, ms = ocr.read_data_url(picture(image))
             if not text:
                 return f"no text found in the picture ({ms} ms)"
             return f"text read in {ms} ms (confidence {score:.0%}), top to bottom:\n{text}"
@@ -519,6 +539,7 @@ CATALOG = {
     "recall": "Look up saved notes",
     "make_image": "Draw a picture (image model)",
     "cut_out": "✂ Remove the background of the photo or a drawn picture",
+    "blur_faces": "🙈 Pixelate the faces in the photo, to share it",
     "read_text": "🔤 Read the exact text in the photo (fast OCR)",
     "look_at_image": "Ask the vision model about the attached photo",
     "search_documents": "Search this session's uploaded documents",
@@ -528,6 +549,7 @@ CATALOG = {
 }
 NEEDS = {
     "cut_out": "the cut-out model (setup, or python scripts/fetch_vendor.py cutout)",
+    "blur_faces": "the face model (setup, or python scripts/fetch_vendor.py faces)",
     "read_text": "the OCR models (setup, or python scripts/fetch_vendor.py ocr)",
     "look_at_image": "a photo on the request",
     "search_documents": "documents uploaded to the session",
@@ -580,7 +602,12 @@ def info(cfg: Config, app: AppSpec) -> dict:
 def _describe(cfg: Config, name: str) -> dict:
     """One line of the page's tool list. `needs` is None when the tool is ready to use right now."""
     about, needs = CATALOG[name], NEEDS.get(name)
-    ready = {"read_url": web.enabled, "cut_out": cutout.available, "read_text": ocr.available}
+    ready = {
+        "read_url": web.enabled,
+        "cut_out": cutout.available,
+        "blur_faces": faces.available,
+        "read_text": ocr.available,
+    }
     if name in ready and ready[name]():
         needs = None
     elif name == "web_search" and web.enabled() and web.searxng_up(cfg):
