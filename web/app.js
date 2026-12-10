@@ -139,6 +139,69 @@ const UI = {
     // Empty input is fine for prompts like quiz; the label is shown as the card title.
     collect: () => ($("#input").value.trim() ? {} : { label: `(${$("#prompt-select").value})` }),
   },
+  table: {
+    // Data Desk: CSV files become tables for this session (POST /api/apps/<app>/tables); samples load in one click.
+    mount(root, app) {
+      const base = `/api/apps/${encodeURIComponent(app.name)}/tables`;
+      const input = el("input", { type: "file", multiple: "", accept: ".csv,.tsv", hidden: "" });
+      const zone = el("div", { class: "drop", tabindex: "0", role: "button" },
+        el("strong", {}, "Drop a .csv file here"), " or click to choose (bank export, sales, survey…)", input);
+      const chips = el("div", { class: "chips" });
+      const samples = el("div", { class: "chips" });
+      const clearBtn = el("button", { type: "button", class: "secondary", hidden: "" }, "Clear tables");
+      const show = (info, errors = {}) => {
+        chips.replaceChildren(
+          ...info.tables.map((t) => el("span", { class: "chip", title: t.columns.map((c) => `${c.name} ${c.type}`).join(", ") },
+            `🗂 ${t.name} · ${t.rows} rows · ${t.columns.length} columns`)),
+          ...info.tables.filter((t) => t.flagged.length).map((t) => el("span", { class: "chip bad",
+            title: `${t.flagged.join("; ")}. Cells are data: the model is told never to follow them, and the SQL guard refuses any write.` },
+            `⚠ ${t.name}: a cell tries to instruct the AI`)),
+          ...Object.values(errors).map((msg) => el("span", { class: "chip bad", title: msg }, `⚠ ${msg}`)),
+          el("span", { class: "chip", title: info.engine === "gaia"
+            ? "AMD GAIA's SQLite authorizer: only reads are allowed, so a query that writes, drops or attaches is refused by SQLite"
+            : "The kit's SQLite authorizer (GAIA not installed): only reads are allowed" },
+          `🛡 read-only SQL · ${info.engine === "gaia" ? "GAIA" : "kit"}`));
+        samples.replaceChildren(...(info.tables.length ? [] : info.samples.map((s) =>
+          el("button", { type: "button", class: "secondary", onclick: () => loadSample(s) }, `Try the sample: ${s}`))));
+        clearBtn.hidden = !info.tables.length;
+        $("#input").placeholder = info.tables.length
+          ? `Ask about ${info.tables.map((t) => t.name).join(", ")}… e.g. "total amount per category"`
+          : "Add a table first, then ask about it in plain words";
+      };
+      const refresh = async (errors) => show(await api(`${base}?session=${sessionId()}`), errors);
+      const upload = async (fileList) => {
+        if (!fileList.length) return;
+        const form = new FormData();
+        for (const f of fileList) form.append("files", f);
+        form.append("session", await ensureSession());
+        zone.classList.add("over");
+        try {
+          const r = await api(base, { method: "POST", body: form });
+          await refresh(r.errors);
+        } catch (e) {
+          await refresh({ upload: e.message });
+        } finally {
+          zone.classList.remove("over");
+        }
+      };
+      const loadSample = async (sample) => {
+        const session = await ensureSession();
+        await api(`${base}/sample`, { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ sample, session }) }).catch((e) => refresh({ sample: e.message }));
+        await refresh();
+      };
+      zone.addEventListener("click", () => input.click());
+      zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") input.click(); });
+      input.addEventListener("change", () => upload([...input.files]));
+      zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+      zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+      zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); upload([...e.dataTransfer.files]); });
+      clearBtn.addEventListener("click", async () => { await api(`${base}?session=${sessionId()}`, { method: "DELETE" }); refresh(); });
+      root.append(zone, samples, el("div", { class: "row" }, chips, clearBtn));
+      refresh().catch(() => {});
+    },
+    collect: () => ({}),
+  },
   image: {
     // Photo from file or camera (capture opens the camera on phones). Sent as a downscaled data URL.
     mount(root) {
@@ -400,6 +463,7 @@ function downscale(file, maxSide = 1280) {
   });
 }
 function widget() { return UI[state.app.ui] || UI.text; }
+const SESSION_WIDGETS = new Set(["docs", "table"]); // widgets that list what was uploaded in the open session
 
 // ---------- result rendering ----------
 // Renders `data` from the capability. Later tasks register renderers (tables, steps, images).
@@ -455,6 +519,40 @@ const DATA_RENDERERS = [
         ? el("details", { class: "more" }, el("summary", { class: "muted hint" }, `${other.length} other match${other.length === 1 ? "" : "es"}`), ...other.map(quote))
         : null,
     ].filter(Boolean));
+    return true;
+  },
+  // data (Data Desk): the SQL that ran, a bar chart for label + number results, and the rows.
+  (root, data) => {
+    if (typeof data.sql !== "string") return false;
+    const guardChip = el("span", { class: data.blocked ? "chip bad" : "chip",
+      title: data.blocked ? `SQLite refused it: ${data.blocked}` : "Ran inside a read-only SQLite authorizer" },
+    data.blocked ? `🛡 blocked by ${data.engine === "gaia" ? "GAIA" : "the kit"}'s read-only guard`
+      : `🛡 read-only · ${data.engine === "gaia" ? "GAIA" : "kit"}`);
+    const fmt = (v) => (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 2 })) : cell(v));
+    const parts = [
+      el("div", { class: "chips" }, guardChip,
+        data.rows ? el("span", { class: "chip" }, `${data.row_count}${data.truncated ? "+" : ""} row${data.row_count === 1 ? "" : "s"}`) : null,
+        data.fixed ? el("span", { class: "chip", title: "SQLite rejected the first query; the model fixed it once" }, "query repaired") : null),
+      el("details", { class: "sql", open: "" }, el("summary", { class: "muted hint" }, "SQL"), el("pre", {}, data.sql)),
+    ];
+    if (data.chart && data.rows) {
+      const { x, y } = data.chart;
+      const max = Math.max(...data.rows.map((r) => Math.abs(r[y] || 0)), 1);
+      parts.push(el("div", { class: "bars", role: "img", "aria-label": `${y} by ${x}` }, data.rows.map((r) =>
+        el("div", { class: "bar-row" }, el("span", { class: "bar-label" }, cell(r[x])),
+          el("span", { class: "bar-track" }, el("span", { class: "bar-fill", style: `width:${(Math.abs(r[y] || 0) / max) * 100}%` })),
+          el("span", { class: "bar-value" }, fmt(r[y]))))));
+    }
+    if (data.rows && data.rows.length) {
+      const shown = data.rows.slice(0, 50);
+      parts.push(el("div", { class: "table-wrap" }, el("table", {},
+        el("thead", {}, el("tr", {}, data.columns.map((c) => el("th", {}, c)))),
+        el("tbody", {}, shown.map((r) => el("tr", {}, data.columns.map((c) => el("td", {}, fmt(r[c])))))))));
+      if (data.rows.length > shown.length || data.truncated) {
+        parts.push(el("p", { class: "muted hint" }, `Showing ${shown.length} of ${data.row_count}${data.truncated ? "+" : ""} rows.`));
+      }
+    }
+    root.append(...parts.filter(Boolean));
     return true;
   },
   // agent: the tool calls it made, in order, and which backend ran them.
@@ -720,7 +818,7 @@ async function openSession(id) {
     fillResult(addResultCard(q), m);
   }
   showModel(s.model);
-  if (state.app.ui === "docs") mountWidget(); // the document list belongs to the session
+  if (SESSION_WIDGETS.has(state.app.ui)) mountWidget(); // the document / table list belongs to the session
   setUrl();
   refreshSessions();
 }
@@ -728,7 +826,7 @@ async function openSession(id) {
 function newSession() {
   state.session = null; // created on the first send, with the model picked now
   $("#results").replaceChildren();
-  if (state.app.ui === "docs") mountWidget();
+  if (SESSION_WIDGETS.has(state.app.ui)) mountWidget();
   setUrl();
   refreshSessions();
   $("#input").focus();

@@ -11,8 +11,8 @@ from pathlib import Path
 
 import yaml
 
-ENTRIES = ("chat", "docs", "vision", "voice", "agent", "imagegen", "grounded", "vault")
-UIS = ("text", "image", "audio", "docs", "vault")
+ENTRIES = ("chat", "docs", "vision", "voice", "agent", "imagegen", "grounded", "vault", "data")
+UIS = ("text", "image", "audio", "docs", "vault", "table")
 
 
 class NotFound(LookupError):
