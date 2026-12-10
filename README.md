@@ -77,6 +77,12 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | **desk-agent** (`agent`) | Sorts, reads and writes files, but only inside `apps/desk-agent/sandbox/`. Uses AMD GAIA when installed (`pip install amd-gaia`), else a built-in tool-calling loop. |
 
 Switch apps with the picker at the top of the page, or start with `python -m kit --app snap-sort`.
+**Sessions**: every question and answer is saved per app in `runs/sessions/<app>/` (git-ignored, stays on this
+machine). The left sidebar lists older sessions; click one to reopen it, `+ New session` to start fresh. Each
+session has its own **Model** (top bar): the list shows the downloaded models that fit the app (an agent needs
+tool calling, snap-sort needs vision), `default` is the profile's. Documents dropped into study-buddy belong to
+the session and are kept in memory, so they are gone after a server restart.
+
 Every answer shows its model, time, tokens and speed (`tok/s` = output tokens per second of wall time, so it
 includes reading the prompt). Files an agent creates or changes in its `sandbox/` are linked on the answer.
 

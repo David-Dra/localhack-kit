@@ -15,6 +15,9 @@
     <label class="pick">Prompt
       <select id="prompt-select" aria-label="Prompt file"></select>
     </label>
+    <label class="pick" title="Model for this session">Model
+      <select id="model-select" aria-label="Model for this session"></select>
+    </label>
     <nav class="links">
       <span id="profile-badge" class="badge" title="Machine profile"></span>
       <a href="playground.html">Playground</a>
@@ -23,6 +26,12 @@
   </header>
 
   <div id="health-banner" class="banner" role="alert" hidden></div>
+
+  <div class="layout">
+  <aside class="sessions" aria-label="Sessions">
+    <button id="new-session" type="button" class="secondary">+ New session</button>
+    <ol id="session-list"></ol>
+  </aside>
 
   <main class="wrap">
     <section class="intro">
@@ -41,6 +50,7 @@
 
     <section id="results" aria-live="polite"></section>
   </main>
+  </div>
 
   <template id="result-tpl">
     <article class="card result">

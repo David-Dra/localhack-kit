@@ -3,7 +3,8 @@
 "use strict";
 
 const $ = (sel) => document.querySelector(sel);
-const state = { apps: [], app: null, image: null };
+// session: the open saved session (with its messages), or null for a new one that is created on the first send.
+const state = { apps: [], app: null, image: null, session: null };
 
 // ---------- helpers ----------
 function el(tag, attrs = {}, ...children) {
@@ -89,12 +90,12 @@ const UI = {
         );
         clearBtn.hidden = !Object.keys(files).length;
       };
-      const refresh = async (errors) => show((await api(`${docsUrl}?session=default`)).files, errors);
+      const refresh = async (errors) => show((await api(`${docsUrl}?session=${sessionId()}`)).files, errors);
       const upload = async (fileList) => {
         if (!fileList.length) return;
         const form = new FormData();
         for (const f of fileList) form.append("files", f);
-        form.append("session", "default");
+        form.append("session", await ensureSession());
         zone.classList.add("over");
         zone.firstChild.textContent = `Reading ${fileList.length} file(s)…`;
         try {
@@ -114,7 +115,7 @@ const UI = {
       zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
       zone.addEventListener("dragleave", () => zone.classList.remove("over"));
       zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); upload([...e.dataTransfer.files]); });
-      clearBtn.addEventListener("click", async () => { await api(`${docsUrl}?session=default`, { method: "DELETE" }); show({}); });
+      clearBtn.addEventListener("click", async () => { await api(`${docsUrl}?session=${sessionId()}`, { method: "DELETE" }); show({}); });
 
       root.append(zone, el("div", { class: "row" }, chips, clearBtn));
       $("#input").placeholder = "Ask about your documents… (leave empty with the quiz prompt for a general quiz)";
@@ -220,6 +221,7 @@ UI.audio = {
     const form = new FormData();
     form.append("file", state.audio, "note.wav");
     form.append("prompt", prompt);
+    form.append("session", await ensureSession());
     return api(`/api/apps/${encodeURIComponent(state.app.name)}/audio`, { method: "POST", body: form });
   },
 };
@@ -406,7 +408,7 @@ function failResult(card, message) {
 }
 
 // ---------- app selection ----------
-function selectApp(name) {
+function selectApp(name, sessionToOpen = null) {
   state.app = state.apps.find((a) => a.name === name) || state.apps[0];
   if (!state.app) return;
   $("#app-select").value = state.app.name;
@@ -418,13 +420,26 @@ function selectApp(name) {
   ps.replaceChildren(...state.app.prompts.map((p) => el("option", { value: p }, p)));
   ps.value = state.app.prompts.includes("system") ? "system" : state.app.prompts[0];
 
+  state.session = null;
+  $("#results").replaceChildren();
+  mountWidget();
+  setUrl();
+  loadModels();
+  if (sessionToOpen) openSession(sessionToOpen).catch(() => newSession());
+  else refreshSessions();
+}
+
+function mountWidget() {
   $("#extra-inputs").replaceChildren();
   $("#input").placeholder = "Type your question…";
   widget().mount($("#extra-inputs"), state.app);
-  $("#results").replaceChildren();
+}
 
+function setUrl() {
   const url = new URL(location.href);
   url.searchParams.set("app", state.app.name);
+  if (state.session) url.searchParams.set("session", state.session.id);
+  else url.searchParams.delete("session");
   history.replaceState(null, "", url);
 }
 
@@ -432,9 +447,115 @@ async function loadApps() {
   const body = await api("/api/apps");
   state.apps = body.apps;
   $("#app-select").replaceChildren(...state.apps.map((a) => el("option", { value: a.name }, a.title)));
-  const wanted = new URL(location.href).searchParams.get("app") || body.default;
-  selectApp(wanted);
+  const params = new URL(location.href).searchParams;
+  selectApp(params.get("app") || body.default, params.get("session"));
 }
+
+// ---------- sessions ----------
+// Every question and answer is saved per app (runs/sessions/<app>/<id>.json); each session keeps its own model.
+const appUrl = (path = "") => `/api/apps/${encodeURIComponent(state.app.name)}${path}`;
+const sessionId = () => (state.session ? state.session.id : "default");
+const shortModel = (m) => (m ? m.replace(/-GGUF$/, "") : "default");
+
+function ago(ts) {
+  const s = (Date.now() - new Date(ts).getTime()) / 1000;
+  if (!(s >= 0)) return ts;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(ts).toLocaleDateString();
+}
+
+// The model picker lists downloaded models that fit this app; "" means the profile's default.
+async function loadModels() {
+  let r;
+  try { r = await api(appUrl("/models")); } catch { r = { default: null, models: [] }; }
+  const keep = $("#model-select").value;
+  $("#model-select").replaceChildren(
+    el("option", { value: "" }, `default · ${shortModel(r.default)}`),
+    ...r.models.filter((m) => m !== r.default).map((m) => el("option", { value: m }, shortModel(m))));
+  showModel(state.session ? state.session.model : keep);
+}
+
+function showModel(model) {
+  const sel = $("#model-select");
+  if (model && ![...sel.options].some((o) => o.value === model)) {
+    sel.append(el("option", { value: model }, `${shortModel(model)} (not downloaded)`));
+  }
+  sel.value = model || "";
+}
+
+async function refreshSessions() {
+  const { sessions } = await api(appUrl("/sessions"));
+  const current = state.session && state.session.id;
+  $("#session-list").replaceChildren(...sessions.map((s) => {
+    const open = () => openSession(s.id).catch((e) => failResult(addResultCard("Opening session"), e.message));
+    return el("li", {
+      class: `session${s.id === current ? " on" : ""}`, tabindex: "0", role: "button", title: s.title,
+      onclick: open, onkeydown: (e) => { if (e.key === "Enter") open(); },
+    },
+    el("div", { class: "s-main" },
+      el("div", { class: "s-title" }, s.title || "(new session)"),
+      el("div", { class: "s-sub muted" }, `${ago(s.updated)} · ${s.count} msg · ${shortModel(s.model)}`)),
+    el("button", {
+      type: "button", class: "s-del", title: "Delete session", "aria-label": `Delete session ${s.title}`,
+      onclick: (e) => { e.stopPropagation(); deleteSession(s); },
+    }, "×"));
+  }));
+}
+
+async function openSession(id) {
+  const s = await api(appUrl(`/sessions/${encodeURIComponent(id)}`));
+  state.session = s;
+  $("#results").replaceChildren();
+  for (const m of s.messages) {
+    const q = m.input || (m.had_image ? `📷 photo (${m.prompt})` : `(${m.prompt})`);
+    fillResult(addResultCard(q), m);
+  }
+  showModel(s.model);
+  if (state.app.ui === "docs") mountWidget(); // the document list belongs to the session
+  setUrl();
+  refreshSessions();
+}
+
+function newSession() {
+  state.session = null; // created on the first send, with the model picked now
+  $("#results").replaceChildren();
+  if (state.app.ui === "docs") mountWidget();
+  setUrl();
+  refreshSessions();
+  $("#input").focus();
+}
+
+async function ensureSession() {
+  if (!state.session) {
+    state.session = await api(appUrl("/sessions"), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: $("#model-select").value || null }),
+    });
+    setUrl();
+  }
+  return state.session.id;
+}
+
+async function deleteSession(s) {
+  if (!confirm(`Delete the session “${s.title || "new session"}” and its history?`)) return;
+  await api(appUrl(`/sessions/${encodeURIComponent(s.id)}`), { method: "DELETE" });
+  if (state.session && state.session.id === s.id) newSession();
+  else refreshSessions();
+}
+
+$("#model-select").addEventListener("change", async (e) => {
+  if (!state.session) return; // a new session takes the picked model when it is created
+  state.session = { ...state.session, ...(await api(appUrl(`/sessions/${state.session.id}`), {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ model: e.target.value || null }),
+  })) };
+  refreshSessions();
+});
+$("#new-session").addEventListener("click", newSession);
 
 // ---------- run ----------
 async function send(ev) {
@@ -451,15 +572,17 @@ async function send(ev) {
   btn.disabled = true;
   try {
     const prompt = $("#prompt-select").value;
+    const session = await ensureSession();
     const w = widget();
     const r = (w.submit && (await w.submit({ input, prompt }))) ||
       (await api(`/api/apps/${encodeURIComponent(state.app.name)}/run`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ input, prompt, ...extra }),
+        body: JSON.stringify({ input, prompt, session, ...extra }),
       }));
     fillResult(card, r);
     $("#input").value = "";
+    refreshSessions();
   } catch (e) {
     failResult(card, e.message);
     checkHealth();

@@ -98,7 +98,29 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid va
 button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
 
 /* layout */
-.wrap { max-width: 900px; margin: 0 auto; padding: 1.5rem 1.2rem 4rem; }
+.layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
+.wrap { max-width: 900px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 1.5rem 1.2rem 4rem; }
+
+/* sessions sidebar */
+.sessions {
+  border-right: 1px solid var(--border); padding: 1rem .7rem; display: grid; gap: .6rem; align-content: start;
+  grid-template-columns: minmax(0, 1fr); /* long nowrap titles must ellipsize, not widen the column */
+  position: sticky; top: 3.6rem; max-height: calc(100vh - 3.6rem); overflow-y: auto; box-sizing: border-box;
+}
+.sessions ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; grid-template-columns: minmax(0, 1fr); }
+.session { display: flex; align-items: start; gap: .3rem; border-radius: 8px; padding: .4rem .5rem; cursor: pointer; }
+.session:hover { background: var(--surface); }
+.session.on { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.session .s-main { flex: 1; min-width: 0; }
+.session .s-title { font-size: .88rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session .s-sub { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session .s-del { background: transparent; color: inherit; padding: 0 .3rem; font-weight: 400; opacity: 0; }
+.session:hover .s-del, .session.on .s-del, .session .s-del:focus { opacity: .6; }
+.session .s-del:hover { opacity: 1; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sessions { position: static; max-height: 14rem; border-right: 0; border-bottom: 1px solid var(--border); }
+}
 .intro { margin-bottom: 1rem; }
 .intro p { margin: 0; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: var(--shadow); }
