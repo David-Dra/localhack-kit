@@ -351,7 +351,7 @@ def ingest(cfg: Config, app: AppSpec, filename: str, data: bytes, preview: str |
     pages = read(cfg, app, name, data, preview)
     text = "\n\n".join(t for _, t in pages)
     meta = classify(cfg, app, name, text, folders(load(app)))
-    meta["flags"] = injection.scan(text)
+    meta["flags"] = injection.scan(text, deep=True)
     if (inbox := inbox_name(app)) and meta["folder"].split("/")[0].lower() == inbox.lower():
         meta["folder"] = DEFAULT_FOLDER  # filed documents never go back into the inbox
     pieces = [(None, card(meta, name))] + [(p, part) for p, t in pages for part in docs.split(t)]

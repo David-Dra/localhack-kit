@@ -24,6 +24,9 @@ Bundles:
             Hugging Face at a fixed commit (~13 MB), into models/ppocr/. Apache-2.0.
   faces     🙈 blur faces (kit/faces.py): OpenCV Zoo's YuNet face detector (2023mar ONNX, ~230 KB) from Hugging
             Face at a fixed commit, into models/yunet/. MIT.
+  injection the prompt-injection classifier (kit/injection.py): ProtectAI's deberta-v3-base-prompt-injection-v2 ONNX
+            export and its tokenizer.json from Hugging Face at a fixed commit (~740 MB), into
+            models/prompt-injection/. Apache-2.0.
 """
 
 from __future__ import annotations
@@ -119,6 +122,15 @@ FACES_URL = (
     f"https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/{FACES_FILE}"
 )
 FACES_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+# ProtectAI's own ONNX export, at a fixed commit; model.onnx = Hugging Face's LFS SHA-256, tokenizer.json recorded.
+INJECTION_URL = (
+    "https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2/resolve/"
+    "90c9989b1a342275dd0d1a95aad283c04e075671/onnx/{file}"
+)
+INJECTION_FILES = {
+    "model.onnx": "f0ea7f239f765aedbde7c9e163a7cb38a79c5b8853d3f76db5152172047b228c",
+    "tokenizer.json": "752fe5f0d5678ad563e1bd2ecc1ddf7a3ba7e2024d0ac1dba1a72975e26dff2f",
+}
 CUTOUT_FILE = "isnet-general-use.onnx"
 CUTOUT_URL = f"https://github.com/danielgatis/rembg/releases/download/v0.0.0/{CUTOUT_FILE}"
 # rembg 2.0.91 pins md5 fc16ebd8b0c10d971d3513d564d01e29 for this file; the download matched it, 2026-12-10.
@@ -331,6 +343,21 @@ def fetch_faces() -> None:
     print(f"  ok   faces (YuNet 2023mar) -> {faces_path()}")
 
 
+# ---------- injection ----------
+def injection_dir() -> Path:
+    return MODELS / "prompt-injection"
+
+
+def injection_missing() -> list[str]:
+    return [n for n in INJECTION_FILES if not (injection_dir() / n).is_file()]
+
+
+def fetch_injection() -> None:
+    for name, want in INJECTION_FILES.items():
+        download(INJECTION_URL.format(file=name), want, injection_dir() / name)
+    print(f"  ok   injection (deberta-v3-base-prompt-injection-v2) -> {injection_dir()}")
+
+
 BUNDLES = {
     "pyodide": (fetch_pyodide, pyodide_missing),
     "vad": (fetch_vad, vad_missing),
@@ -339,6 +366,7 @@ BUNDLES = {
     "cutout": (fetch_cutout, cutout_missing),
     "ocr": (fetch_ocr, ocr_missing),
     "faces": (fetch_faces, faces_missing),
+    "injection": (fetch_injection, injection_missing),
 }
 
 

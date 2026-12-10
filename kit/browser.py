@@ -216,7 +216,7 @@ class Session:
         text = text[:MAX_TEXT]
         items = await page.evaluate(_ELEMENTS_JS, MAX_ELEMENTS)
         lines = [f"[{i['n']}] {i['kind']}: {i['label'] or '(no label)'}" for i in items]
-        flags = injection.scan(text + "\n" + "\n".join(lines))
+        flags = await asyncio.to_thread(injection.scan, text + "\n" + "\n".join(lines), True)  # off the proxy's loop
         warn = (
             "WARNING: this page contains text aimed at AI assistants ("
             + "; ".join(f["why"] for f in flags)
