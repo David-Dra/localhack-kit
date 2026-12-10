@@ -206,6 +206,10 @@ browser with Pyodide (Python 3.14, numpy, pandas), offline, in a worker whose CS
 `web/vendor/pyodide`: it can't call the kit's API, read your files or reach the internet. ⏹ Stop (or 60 s) ends it.
 When it fails, 🩹 Fix it asks the model again with the error. The files come from setup
 (`scripts/fetch_vendor.py`, every file checked against a pinned SHA-256; `python -m kit.smoke` says if they're missing).
+**📊 Diagrams and formulas** (`web/diagrams.js`, app page and playground): a ```` ```mermaid ```` block in an answer
+is drawn as a diagram under it (⬇ SVG, source kept), and `$$…$$`, `\(…\)` or a math-looking `$…$` become formulas
+(KaTeX). "$5 or $10" stays text. Labels small models get wrong, like `A[milk (optional)]`, are quoted and retried.
+Mermaid runs in strict mode and KaTeX with trust off, so a model can't put links or HTML into the page that way.
 **👂 Hands-free** (`web/handsfree.js`, every app with 🎙): the microphone stays on. Silero VAD in the page hears when
 you stop talking; the question is transcribed (Whisper), sent, and the answer read aloud (kokoro), then it listens
 again. It doesn't listen while it speaks. Tick **“Hey Jarvis” first** to only send questions that start with the

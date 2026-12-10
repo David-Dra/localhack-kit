@@ -130,6 +130,7 @@ function showSide(side, r) {
   }
   out.textContent = r.text;
   if (r.data && Object.keys(r.data).length) $(".data", side).append(el("pre", {}, JSON.stringify(r.data, null, 2)));
+  KitDiagrams.attach(out, $(".data", side), r.text); // ```mermaid diagrams and $$ math (web/diagrams.js)
   const bits = [r.device ? `${r.model} on ${r.device}${r.backend ? ` (${r.backend})` : ""}` : r.model, `${(r.ms / 1000).toFixed(1)} s`];
   if (r.ttft_s != null) bits.push(`first token ${r.ttft_s.toFixed(2)} s`);
   if (r.tokens != null) bits.push(`${r.tokens} tokens`);

@@ -704,6 +704,7 @@ function fillResult(card, r) {
   card.querySelector(".answer").textContent = r.text;
   renderData(card.querySelector(".data"), r.data);
   KitRun.attach(card.querySelector(".data"), r.text, fixCode); // ▶ Run under Python code (web/run.js)
+  KitDiagrams.attach(card.querySelector(".answer"), card.querySelector(".data"), r.text); // ```mermaid, $$ math
   if (r.audio_b64) {
     const player = el("audio", { controls: "", autoplay: "", src: `data:audio/wav;base64,${r.audio_b64}` });
     card.querySelector(".data").prepend(player);
