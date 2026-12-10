@@ -166,7 +166,8 @@ def _is_ip(s: str) -> bool:
 
 
 # ---------- detectors ----------
-# Prompt injection: kit/injection.py (the vault checks every filed document with it too).
+# Prompt injection: kit/injection.py, patterns plus its classifier model when installed (the vault checks every
+# filed document with it too).
 _PHISHING = [
     (
         r"\b(urgent|immediately|within \d+ (hours?|minutes?)|final (notice|warning)|act now|right away)\b",
@@ -283,7 +284,7 @@ def _attachment_signals(found: list[dict], name: str) -> None:
 def _text_signals(text: str) -> list[dict]:
     found: list[dict] = []
     norm = unicodedata.normalize("NFKC", text)
-    for hit in injection.scan(text):
+    for hit in injection.scan(text, deep=True):
         _signal(found, "prompt-injection", hit["severity"], hit["why"], hit.get("evidence", ""))
     for pattern, severity, why in _PHISHING:
         m = re.search(pattern, norm, re.I | re.S)

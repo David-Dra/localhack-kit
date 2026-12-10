@@ -56,6 +56,7 @@ checked. To add or bump one, run the same checks first:
 | KaTeX | 0.19.1 | formulas in answers (#67) | MIT | github.com/KaTeX/KaTeX |
 | PP-OCRv5 mobile det + latin rec (ONNX) | HF commits `e6f4fa85`, `89d3a50e` | 🔤 fast OCR (#69), models only | Apache-2.0 | huggingface.co/PaddlePaddle |
 | YuNet `face_detection_yunet_2023mar.onnx` (OpenCV Zoo) | HF commit `3cc26e7f` | 🙈 blur faces (#70), model only | MIT | huggingface.co/opencv/face_detection_yunet |
+| protectai/deberta-v3-base-prompt-injection-v2 (ONNX) | HF commit `90c9989b` | injection classifier (#71), model only | Apache-2.0 | huggingface.co/protectai |
 
 Round 2 (#65–#74), npm files, 2026-12-10: each tarball matched the registry's sha512 `integrity`; each version was
 at least two weeks old (mermaid 12.4.x, 9 days old, was skipped for 12.3.0). GuardDog's npm scan found only
@@ -73,7 +74,21 @@ YuNet (#70): OpenCV Zoo's own Hugging Face repo, pinned to a commit; the `.onnx`
 records for the LFS file, and the folder's LICENSE is MIT. It is a plain ONNX graph (one 640x640 input, raw score/box
 outputs) run with onnxruntime; `kit/faces.py` does OpenCV's FaceDetectorYN decoding in numpy, so no OpenCV package.
 
+Injection classifier (#71): ProtectAI's own ONNX export, pinned to a commit; `model.onnx` matched the SHA-256
+Hugging Face records for the LFS file, `tokenizer.json` (plain JSON: the vocabulary and settings) was read and its
+SHA-256 pinned. The model is not gated and is Apache-2.0; ProtectAI has archived the project, which doesn't matter
+for fixed weights. Meta's Prompt Guard 2 was not used: gated download, Llama licence. The tokenizer runs in
+`kit/injection.py` in plain Python: on 228 texts (this repo's docs, many scripts, emoji, control characters) it
+gave the same 32,810 token ids as Hugging Face's `tokenizers` 0.23.3, which was installed for that check only, in
+a separate throwaway venv. Measured quality (details in `kit/injection.py`): 9 of 10 direct injections, but only
+10 of 20 injections planted inside ordinary text, so it is a second layer next to the patterns.
+
 ## Rejected
+
+- **The `tokenizers` package** (#71; vetted clean, then not used). Its own wheel had no findings, but it requires
+  `huggingface_hub`, a Hub upload/download client with a CLI (where all of GuardDog's network and file findings
+  were), none of which the kit needs. `kit/injection.py` runs the classifier's SentencePiece Unigram tokenizer from
+  `tokenizer.json` in ~40 lines and matches it token for token (see above).
 
 - **The `rembg` package** (#56; vetted clean, then not used). It pulls numba, llvmlite, scikit-image, scipy, OpenCV
   and pymatting (several hundred MB) for options the kit doesn't use. `kit/cutout.py` runs rembg's IS-Net model

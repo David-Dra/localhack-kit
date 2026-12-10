@@ -208,6 +208,23 @@ def test_face_model_is_pinned_and_lands_where_kit_faces_loads_it(web, monkeypatc
     assert f'"yunet" / "{fv.FACES_FILE}"' in looks
 
 
+def test_injection_model_is_pinned_and_named_as_kit_injection_loads_it(web, monkeypatch):
+    from kit import injection
+
+    files, _ = web
+    assert set(fv.INJECTION_FILES) == {injection.MODEL_FILE, injection.TOKENIZER_FILE}
+    assert "/resolve/90c9989b1a342275dd0d1a95aad283c04e075671/onnx/" in fv.INJECTION_URL
+    monkeypatch.setattr(fv, "INJECTION_FILES", {"model.onnx": sha(b"m"), "tokenizer.json": sha(b"t")})
+    files[fv.INJECTION_URL.format(file="model.onnx")] = b"m"
+    files[fv.INJECTION_URL.format(file="tokenizer.json")] = b"changed"
+    with pytest.raises(fv.Mismatch):
+        fv.fetch_injection()
+    assert fv.injection_missing() == ["tokenizer.json"]
+    files[fv.INJECTION_URL.format(file="tokenizer.json")] = b"t"
+    fv.fetch_injection()
+    assert fv.injection_missing() == [] and fv.injection_dir().name == "prompt-injection"
+
+
 def test_pinned_diagram_files_cover_what_the_page_loads():
     """web/diagrams.js loads these names from vendor/diagrams/; the KaTeX CSS needs every woff2 font."""
     js = (ROOT / "web" / "diagrams.js").read_text(encoding="utf-8")

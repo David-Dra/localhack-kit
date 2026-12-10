@@ -126,7 +126,7 @@ def read_url(url: str) -> str:
     text = text.strip()
     cut = len(text) > MAX_CHARS
     text = text[:MAX_CHARS]
-    flags = injection.scan(text)
+    flags = injection.scan(text, deep=True)
     warn = (
         "WARNING: this page contains text aimed at AI assistants ("
         + "; ".join(f["why"] for f in flags)
