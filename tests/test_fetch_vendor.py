@@ -85,6 +85,7 @@ def test_extract_writes_only_listed_plain_files(tmp_path):
 
 def test_fetch_pyodide_checks_core_then_packages(web, monkeypatch):
     files, fetched = web
+    monkeypatch.setattr(fv, "PYODIDE_PACKAGES", ("numpy", "pandas"))
     wheels = {"numpy": b"np", "pandas": b"pd", "six": b"six"}
     lock = {
         "packages": {
@@ -189,3 +190,15 @@ def test_run_worker_gets_a_csp_that_allows_only_pyodide(cfg):
     assert "connect-src http://testserver/vendor/pyodide/" in csp
     assert "script-src http://testserver/vendor/pyodide/ 'wasm-unsafe-eval'" in csp
     assert "content-security-policy" not in TestClient(create_app(cfg)).get("/run.js").headers
+
+
+def test_page_files_are_revalidated_so_an_update_is_never_stale(cfg):
+    """No heuristic caching of the kit's own JS: after git pull the browser asks again (ETag, 304 if unchanged)."""
+    from kit.server import create_app
+
+    client = TestClient(create_app(cfg))
+    for path in ("/run.js", "/run-worker.js", "/app.js", "/"):
+        r = client.get(path)
+        assert r.headers["cache-control"] == "no-cache" and r.headers.get("etag"), path
+    etag = client.get("/run.js").headers["etag"]
+    assert client.get("/run.js", headers={"If-None-Match": etag}).status_code == 304

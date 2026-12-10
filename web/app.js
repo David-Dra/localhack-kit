@@ -577,7 +577,9 @@ const DATA_RENDERERS = [
         data.fixed ? el("span", { class: "chip", title: "SQLite rejected the first query; the model fixed it once" }, "query repaired") : null),
       el("details", { class: "sql", open: "" }, el("summary", { class: "muted hint" }, "SQL"), el("pre", {}, data.sql)),
     ];
-    if (data.chart && data.rows) {
+    if (data.chart?.type === "line" && data.rows) {
+      parts.push(lineChart(data.rows, data.chart.x, data.chart.y, fmt));
+    } else if (data.chart && data.rows) {
       const { x, y } = data.chart;
       const max = Math.max(...data.rows.map((r) => Math.abs(r[y] || 0)), 1);
       parts.push(el("div", { class: "bars", role: "img", "aria-label": `${y} by ${x}` }, data.rows.map((r) =>
@@ -681,6 +683,39 @@ function renderData(container, data) {
   }
   for (const r of DATA_RENDERERS) if (r(container, data)) return;
   container.append(el("pre", {}, JSON.stringify(data, null, 2)));
+}
+
+// Data Desk: a number over time (rows in the query's order) as one line. Axis text stays in the text colours, the
+// line in --chart; hover a point (or focus it) for its exact value.
+function lineChart(rows, x, y, fmt) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svgEl = (tag, attrs, ...kids) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  };
+  const W = 640, H = 220, L = 56, R = 12, T = 12, B = 28;
+  const values = rows.map((r) => (typeof r[y] === "number" ? r[y] : null));
+  const nums = values.filter((v) => v != null);
+  let lo = Math.min(0, ...nums), hi = Math.max(...nums);
+  if (hi === lo) hi = lo + 1;
+  const px = (i) => L + (rows.length === 1 ? 0 : (i * (W - L - R)) / (rows.length - 1));
+  const py = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let d = "";
+  values.forEach((v, i) => { if (v != null) d += `${d && values[i - 1] != null ? "L" : "M"}${px(i).toFixed(1)},${py(v).toFixed(1)}`; });
+  const grid = [lo, (lo + hi) / 2, hi].map((v) => [
+    svgEl("line", { x1: L, x2: W - R, y1: py(v), y2: py(v), class: "grid" }),
+    svgEl("text", { x: L - 6, y: py(v) + 4, "text-anchor": "end" }, fmt(Math.round(v * 100) / 100)),
+  ]).flat();
+  const label = (i, anchor) => svgEl("text", { x: px(i), y: H - 8, "text-anchor": anchor }, String(rows[i][x]));
+  const points = values.map((v, i) => (v == null ? null : svgEl("circle", { cx: px(i), cy: py(v), r: 4, tabindex: "0" },
+    svgEl("title", {}, `${rows[i][x]}: ${fmt(v)}`)))).filter(Boolean);
+  return el("figure", { class: "line-chart" },
+    svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${y} over ${x}, ${rows.length} points` },
+      ...grid, svgEl("path", { d, class: "line" }), ...(rows.length <= 60 ? points : []),
+      label(0, "start"), label(rows.length - 1, "end")),
+    el("figcaption", { class: "muted hint" }, `${y} by ${x} · hover a point for its value · the table below has every row`));
 }
 
 function addResultCard(question) {
