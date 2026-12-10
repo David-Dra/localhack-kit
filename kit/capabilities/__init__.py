@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from kit.apps import AppSpec, NotFound, RunRequest
-from kit.capabilities import agent, chat, docs, grounded, imagegen, vision, voice
+from kit.capabilities import agent, chat, docs, grounded, imagegen, vault, vision, voice
 from kit.config import Config
 from kit.llm import Result
 
@@ -20,6 +20,7 @@ CAPABILITIES: dict[str, Capability] = {
     "agent": agent.run,
     "imagegen": imagegen.run,
     "grounded": grounded.run,  # answers only from apps/<name>/knowledge/ (CAG or RAG)
+    "vault": vault.run,  # finds filed documents; filing goes through POST /api/apps/<name>/vault
 }
 
 

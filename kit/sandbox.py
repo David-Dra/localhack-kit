@@ -60,6 +60,7 @@ def resolve(app: AppSpec, rel: str) -> Path:
     FileNotFoundError, which the server turns into a 404."""
     root = folder(app).resolve()
     full = (root / rel).resolve()
-    if root not in full.parents or not full.is_file():
+    hidden = any(part.startswith(".") for part in full.relative_to(root).parts) if root in full.parents else True
+    if hidden or not full.is_file():  # hidden: outside, or app state like the vault's .vault/ index
         raise FileNotFoundError(f"no file '{rel}' in {app.name}'s sandbox")
     return full
