@@ -7,6 +7,7 @@ MediaRecorder and converts to 16 kHz mono WAV in the browser before upload.
 from __future__ import annotations
 
 import base64
+import re
 import time
 
 import openai
@@ -19,6 +20,19 @@ from kit.prompts import render
 
 DEFAULT_VOICE = "af_heart"  # kokoro voice; an app can set `voice:` in app.yaml
 MAX_TTS_CHARS = 600  # long replies take long to speak; the full text is still on screen
+_CITES = re.compile(r"\s*\[S\d+[^\]]*\]")  # grounded answers cite [S3]; read aloud it is noise
+_LINKS = re.compile(r"https?://\S+")
+_MARKUP = re.compile(r"[*`#>|]+")
+
+
+def speakable(text: str, limit: int = MAX_TTS_CHARS) -> str:
+    """What to read aloud: no citations, links or markdown, cut at a sentence end before `limit` characters."""
+    t = " ".join(_MARKUP.sub("", _LINKS.sub("", _CITES.sub("", text))).split())
+    if len(t) <= limit:
+        return t
+    cut = t[:limit]
+    end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+    return cut[: end + 1] if end > limit // 2 else cut.rsplit(" ", 1)[0] + "…"
 
 
 def transcribe(cfg: Config, audio: bytes, filename: str) -> str:
@@ -39,7 +53,13 @@ def transcribe(cfg: Config, audio: bytes, filename: str) -> str:
     return " ".join((resp.text or "").split())  # Whisper inserts line breaks mid-sentence
 
 
+def app_voice(app: AppSpec) -> str:
+    return str(app.options.get("voice") or DEFAULT_VOICE)
+
+
 def speak(cfg: Config, text: str, voice: str = DEFAULT_VOICE) -> bytes:
+    if not text.strip():
+        raise ValueError("nothing to read aloud")
     name = llm.model_for(cfg, "tts")
     with llm.calling(cfg, name):
         resp = llm.client(cfg).audio.speech.create(model=name, voice=voice, input=text, response_format="wav")
@@ -67,9 +87,9 @@ def pipeline(
 
     audio_b64, tts_error = None, None
     try:
-        wav = speak(cfg, result.text[:MAX_TTS_CHARS], voice=str(app.options.get("voice") or DEFAULT_VOICE))
+        wav = speak(cfg, speakable(result.text), voice=app_voice(app))
         audio_b64 = base64.b64encode(wav).decode("ascii")
-    except llm.LemonadeError as e:
+    except (llm.LemonadeError, ValueError) as e:
         tts_error = str(e)
     return {
         "transcript": transcript,

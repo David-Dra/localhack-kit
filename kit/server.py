@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import asdict, dataclass, field, replace
 from typing import Annotated
 
 from fastapi import Body, FastAPI, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from kit import capabilities, llm, offline, playground, sandbox, sessions
@@ -18,6 +19,7 @@ from kit.config import ROOT, Config
 from kit.playground import Variant
 
 WEB_DIR = ROOT / "web"
+SPEAK_MAX_CHARS = 2000  # one /speak call; the page sends a sentence or two at a time so speech starts sooner
 
 
 @dataclass
@@ -187,6 +189,26 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         )
         sessions.append(cfg, app, session, {"input": "", "prompt": prompt, **result})
         return result
+
+    @api.post("/api/apps/{name}/transcribe")
+    async def transcribe(name: str, file: UploadFile):
+        """Speech to text for any app (the page's 🎙 button). WAV: the page converts recordings first."""
+        app = load_app(cfg.root, name)
+        data = await file.read()
+        t0 = time.perf_counter()
+        text = await run_in_threadpool(
+            voice.transcribe, capabilities.app_config(cfg, app), data, file.filename or "audio.wav"
+        )
+        return {"text": text, "ms": int((time.perf_counter() - t0) * 1000)}
+
+    @api.post("/api/apps/{name}/speak", response_class=Response)
+    async def speak(name: str, text: Annotated[str, Body(embed=True)]):
+        """Text to speech (WAV) in the app's voice. Citations, links and markdown are left out."""
+        app = load_app(cfg.root, name)
+        wav = await run_in_threadpool(
+            voice.speak, capabilities.app_config(cfg, app), voice.speakable(text, SPEAK_MAX_CHARS), voice.app_voice(app)
+        )
+        return Response(wav, media_type="audio/wav")
 
     @api.get("/api/apps/{name}/files/{path:path}")
     def sandbox_file(name: str, path: str):

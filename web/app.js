@@ -531,6 +531,7 @@ function fillResult(card, r) {
     ...(r.device ? [el("span", { class: `device ${r.device.toLowerCase()}`, title: `Lemonade ran ${r.model} on the ${r.device}${r.backend ? ` with ${r.backend}` : ""}` },
       r.backend ? `${r.device} · ${r.backend}` : r.device), " "] : []),
     bits.join(" · "));
+  if (r.text && !r.audio_b64) meta.append(listenButton(r.text));
   meta.title = r.decode_tokens_per_s != null
     ? `tok/s: generation speed reported by Lemonade. Wall clock incl. reading the prompt: ${r.tokens_per_s ?? "?"} tok/s`
     : "tok/s: output tokens per second of wall time, incl. reading the prompt";
@@ -595,7 +596,9 @@ function selectApp(name, sessionToOpen = null) {
 
 function mountWidget() {
   $("#extra-inputs").replaceChildren();
-  $("#input").placeholder = "Type your question…";
+  $("#input").placeholder = handsFree() ? "Type, or press 🎙 and say what happened…" : "Type your question…";
+  $("#mic").hidden = state.app.ui === "audio"; // that widget records itself
+  $("#hint").textContent = idleHint();
   widget().mount($("#extra-inputs"), state.app);
 }
 
@@ -721,6 +724,132 @@ $("#model-select").addEventListener("change", async (e) => {
 });
 $("#new-session").addEventListener("click", newSession);
 
+// ---------- voice in every app: 🎙 dictate (Whisper) and 🔊 read answers aloud (kokoro), both on this machine ----------
+// An app with `hands_free: true` (first-aid) sends as soon as the dictation is transcribed and reads the answer aloud.
+const HINT = "⌘/Ctrl + Enter to send";
+const handsFree = () => Boolean(state.app && state.app.options && state.app.options.hands_free);
+const player = new Audio();
+let dictation = null; // the recording in progress
+let speaking = null; // the answer being read aloud: { stop() }
+
+function idleHint() {
+  return handsFree() ? `🎙 Hands-free: speak, it sends and reads the answer aloud · ${HINT}` : HINT;
+}
+
+async function dictate() {
+  const btn = $("#mic");
+  const hint = $("#hint");
+  if (dictation) { dictation.recorder.stop(); return; }
+  stopSpeaking();
+  // Phones only let a page play sound it started from a tap: play silence now, the spoken answer reuses the player.
+  player.src = URL.createObjectURL(encodeWav(new Float32Array(160), 16000));
+  player.play().catch(() => {});
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    hint.textContent = "This browser can't record here. On a phone, open the kit with `python -m kit --lan` (https).";
+    return;
+  }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { hint.textContent = `Microphone blocked (${e.name}). Allow it in the browser.`; return; }
+  const chunks = [];
+  const recorder = new MediaRecorder(stream);
+  const t0 = Date.now();
+  const tick = () => { hint.textContent = `● Listening ${((Date.now() - t0) / 1000).toFixed(0)} s · press ■ when done`; };
+  dictation = { recorder, timer: setInterval(tick, 250) };
+  tick();
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = async () => {
+    clearInterval(dictation.timer);
+    dictation = null;
+    stream.getTracks().forEach((t) => t.stop());
+    btn.textContent = "🎙";
+    btn.classList.remove("on");
+    const blob = new Blob(chunks, { type: recorder.mimeType });
+    if (blob.size < 1000) { hint.textContent = "Nothing was recorded. Check the microphone."; return; }
+    hint.textContent = "Transcribing on this machine…";
+    try {
+      const form = new FormData();
+      form.append("file", await toWav(blob), "question.wav");
+      const r = await api(appUrl("/transcribe"), { method: "POST", body: form });
+      if (!r.text) { hint.textContent = "No speech recognised. Try again, closer to the microphone."; return; }
+      const box = $("#input");
+      box.value = box.value.trim() ? `${box.value.trim()} ${r.text}` : r.text;
+      hint.textContent = `🎙 transcribed in ${(r.ms / 1000).toFixed(1)} s · ${HINT}`;
+      if (handsFree()) { state.speakNext = true; $("#run-form").requestSubmit(); }
+    } catch (e) {
+      hint.textContent = `Could not transcribe: ${e.message}`;
+    }
+  };
+  recorder.start();
+  btn.textContent = "■";
+  btn.classList.add("on");
+}
+
+// A sentence or two per piece: the first piece is spoken about a second after the answer arrives, the next one is
+// made while the current one plays. Pieces that are only citations ([S3]) are skipped.
+function speechChunks(text) {
+  // Not after "2." of a numbered step, or the number is read at the end of the previous piece.
+  const parts = text.split(/\n+|(?<=\D[.!?])\s+/).map((s) => s.trim())
+    .filter((s) => s.replace(/\[S\d+[^\]]*\]/g, "").trim());
+  const out = [];
+  for (const p of parts) {
+    if (out.length && out[out.length - 1].length + p.length < 140) out[out.length - 1] += ` ${p}`;
+    else out.push(p);
+  }
+  return out;
+}
+
+function stopSpeaking() { if (speaking) speaking.stop(); }
+
+async function speakText(text, btn) {
+  stopSpeaking();
+  const chunks = speechChunks(text);
+  let stopped = false;
+  const ctl = { stop() { stopped = true; player.pause(); } };
+  speaking = ctl;
+  btn.textContent = "■ Stop";
+  btn.classList.add("on");
+  const wav = (t) => fetch(appUrl("/speak"), {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t }),
+  }).then(async (r) => {
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+    return URL.createObjectURL(await r.blob());
+  });
+  let next = chunks.length ? wav(chunks[0]) : null;
+  try {
+    for (let i = 0; i < chunks.length && !stopped; i++) {
+      const url = await next;
+      next = i + 1 < chunks.length ? wav(chunks[i + 1]) : null;
+      next?.catch(() => {}); // a failure is reported when it is awaited
+      if (stopped) break;
+      player.src = url;
+      // "pause" fires both at the end and on stop.
+      await new Promise((resolve, reject) => {
+        player.onpause = resolve;
+        player.onerror = () => reject(new Error("the browser could not play the audio"));
+        player.play().catch(reject);
+      });
+      URL.revokeObjectURL(url);
+    }
+    btn.title = "";
+  } catch (e) {
+    btn.title = `Could not read aloud: ${e.message}`;
+    $("#hint").textContent = `🔇 Could not read aloud: ${e.message}`;
+  } finally {
+    if (speaking === ctl) speaking = null;
+    btn.textContent = "🔊 Listen";
+    btn.classList.remove("on");
+  }
+}
+
+function listenButton(text) {
+  const btn = el("button", { type: "button", class: "secondary listen", title: "Read aloud (kokoro, on this machine)" }, "🔊 Listen");
+  btn.addEventListener("click", () => (btn.classList.contains("on") ? stopSpeaking() : speakText(text, btn)));
+  return btn;
+}
+
+$("#mic").addEventListener("click", dictate);
+
 // ---------- run ----------
 async function send(ev) {
   ev.preventDefault();
@@ -746,12 +875,14 @@ async function send(ev) {
       }));
     fillResult(card, r);
     $("#input").value = "";
+    if (state.speakNext && r.text && !r.audio_b64) speakText(r.text, card.querySelector("button.listen"));
     refreshSessions();
   } catch (e) {
     failResult(card, e.message);
     checkHealth();
   } finally {
     btn.disabled = false;
+    state.speakNext = false;
   }
 }
 

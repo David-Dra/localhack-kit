@@ -209,7 +209,12 @@ a.chip.file:hover { border-color: currentColor; }
 button.record { min-width: 8.5rem; }
 button.record.on { background: var(--danger); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .7; } }
-@media (prefers-reduced-motion: reduce) { button.record.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { button.record.on, #mic.on { animation: none; } }
+.actions { display: flex; gap: .5rem; flex-shrink: 0; }
+#mic { padding: .5rem .8rem; }
+#mic.on { background: var(--danger); color: #fff; border-color: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
+button.listen { font: .75rem var(--mono); padding: .1rem .5rem; margin-left: .5rem; }
+button.listen.on { border-color: var(--accent); color: var(--accent); }
 audio { width: 100%; margin-top: .4rem; }
 .preview { max-height: 220px; max-width: 100%; border-radius: 8px; display: block; margin: .3rem auto 0; }
 

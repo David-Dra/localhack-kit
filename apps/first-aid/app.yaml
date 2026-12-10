@@ -4,6 +4,9 @@ description: >-
   bundled reference in knowledge/ and cite its sections. Not a substitute for training or for emergency services.
 entry: grounded
 ui: text
+# Hands are busy in an emergency: press 🎙, say what happened, the answer is sent and read aloud (no citations).
+hands_free: true
+voice: af_heart
 # auto: the whole reference fits, so it is put in every prompt (CAG) and Lemonade reuses its KV cache.
 # Add your own protocols as .md/.txt/.pdf in knowledge/; past cag_max_tokens it switches to retrieval (RAG).
 grounding: auto
