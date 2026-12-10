@@ -164,6 +164,15 @@ button.secondary { background: transparent; color: var(--text); border: 1px soli
 /* vault: filing log, library, passages */
 .chips.filed:empty { display: none; }
 .library { margin-top: .8rem; }
+.inbox { margin: .5rem 0 0; overflow-wrap: anywhere; }
+.inbox code { font-family: var(--mono); font-size: .75rem; }
+.upcoming:empty { display: none; }
+.upcoming h3 { font-size: .95rem; margin: .8rem 0 .3rem; }
+.upcoming ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; font-size: .9rem; }
+.upcoming li { padding: .15rem .5rem; border-left: 3px solid var(--border); overflow-wrap: anywhere; }
+.upcoming li.soon { border-left-color: var(--accent); }
+.upcoming li.bad { border-left-color: var(--danger); }
+.upcoming li.bad strong { color: var(--danger); }
 .library summary { cursor: pointer; font-weight: 600; }
 .library .folder h3 { font-size: .95rem; margin: .8rem 0 .2rem; }
 .library ul { list-style: none; margin: 0; padding-left: 1.2rem; }
