@@ -130,9 +130,11 @@ function showSide(side, r) {
   }
   out.textContent = r.text;
   if (r.data && Object.keys(r.data).length) $(".data", side).append(el("pre", {}, JSON.stringify(r.data, null, 2)));
-  const bits = [r.model, `${(r.ms / 1000).toFixed(1)} s`];
+  const bits = [r.device ? `${r.model} on ${r.device}${r.backend ? ` (${r.backend})` : ""}` : r.model, `${(r.ms / 1000).toFixed(1)} s`];
+  if (r.ttft_s != null) bits.push(`first token ${r.ttft_s.toFixed(2)} s`);
   if (r.tokens != null) bits.push(`${r.tokens} tokens`);
-  if (r.tokens_per_s != null) bits.push(`${r.tokens_per_s} tok/s`);
+  const tps = r.decode_tokens_per_s ?? r.tokens_per_s;
+  if (tps != null) bits.push(`${tps} tok/s`);
   $(".meta", side).textContent = bits.join(" · ");
 }
 

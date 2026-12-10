@@ -22,3 +22,4 @@ promote it into code: the guard hook (`.claude/hooks/guard.py`), a git hook (`.g
 2026-12-10 | `tools/board` right after `gh issue create` said "no board issue": GitHub's issue list lags a few seconds | Error messages for just-created GitHub objects say "wait a few seconds and retry".
 2026-12-10 | Appended a test with `cat >> file <<EOF` (the guard hook blocked it) | Code changes go through the Edit tool, appends too.
 2026-12-10 | GAIA 0.27 denied the app's own `write_file` (name on its gated list, nobody to approve); no test ran real GAIA | Test integrations against the installed library, not only fakes; un-gate only the app's own tool names.
+2026-12-10 | Repo rules read tracked files, so pytest before `git add` missed a new PNG that broke `main` (#22) | Re-run pytest after staging new files, right before the commit.

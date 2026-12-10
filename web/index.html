@@ -20,6 +20,7 @@
     </label>
     <nav class="links">
       <span id="profile-badge" class="badge" title="Machine profile"></span>
+      <button id="hw-chip" class="ghost" type="button" title="Where the models run" hidden></button>
       <button id="phone-btn" class="ghost" type="button" title="Open this on your phone" hidden>📱 Phone</button>
       <a href="playground.html">Playground</a>
       <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
@@ -52,6 +53,13 @@
     <section id="results" aria-live="polite"></section>
   </main>
   </div>
+
+  <dialog id="hw-dialog" class="card">
+    <h2>Where the models run</h2>
+    <div id="hw-body"></div>
+    <div class="row"><span class="muted hint">As reported by Lemonade on this machine.</span>
+      <button type="button" class="secondary" id="hw-close">Close</button></div>
+  </dialog>
 
   <dialog id="phone-dialog" class="card">
     <h2>Open on your phone</h2>

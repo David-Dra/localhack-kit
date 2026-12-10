@@ -176,6 +176,18 @@ blockquote.passage p { margin: .3rem 0 0; white-space: pre-wrap; font-size: .92r
 details.more { margin-top: .4rem; }
 details.more summary { cursor: pointer; }
 
+/* hardware: device badges and the panel */
+.device { display: inline-block; padding: 0 .45rem; border-radius: 999px; font-size: .78rem; font-weight: 700;
+  letter-spacing: .02em; border: 1px solid var(--border); color: var(--muted); }
+.device.npu { background: #ed1c24; border-color: #ed1c24; color: #fff; } /* AMD red: the NPU is the point */
+.device.gpu { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+#hw-dialog { max-width: 34rem; color: var(--text); }
+#hw-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+#hw-dialog table { width: 100%; }
+#hw-dialog th { text-align: left; width: 4.5rem; }
+#hw-dialog tr.dim td, #hw-dialog tr.dim th { color: var(--muted); }
+#hw-dialog h3 { font-size: .95rem; margin: 1rem 0 .3rem; }
+
 /* phone dialog (LAN mode) */
 #phone-dialog { max-width: 28rem; color: var(--text); }
 #phone-dialog::backdrop { background: rgb(0 0 0 / 45%); }
