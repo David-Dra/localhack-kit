@@ -13,7 +13,20 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, offline, perf, playground, realtime, router, sandbox, sessions, settings, toolbox
+from kit import (
+    bench,
+    capabilities,
+    llm,
+    offline,
+    perf,
+    playground,
+    realtime,
+    router,
+    sandbox,
+    sessions,
+    settings,
+    toolbox,
+)
 from kit.access import Access, TokenGate, qr_svg, socket_refusal
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import data, docs, vault, voice
@@ -416,6 +429,30 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def perf_bench(model: Annotated[str, Body()], prompt: Annotated[str, Body()]):
         """Load `model`, then answer `prompt` (up to 160 tokens): speed, first token, device. One model per call."""
         return perf.bench(cfg, model, prompt)
+
+    # ---------- benchmark page (web/bench.html, kit/bench.py) ----------
+    @api.get("/api/bench", tags=["benchmark"])
+    def bench_page():
+        """The tasks, the downloaded chat models (ticked: the profile's bench list + chat model) and the leaderboard."""
+        return bench.page(cfg)
+
+    @api.post("/api/bench/warm", tags=["benchmark"])
+    def bench_warm(model: Annotated[str, Body()], run: Annotated[str | None, Body()] = None):
+        """Load `model` (timed apart). Without `run`, starts a new run and returns its id."""
+        return bench.warm(cfg, model, run)
+
+    @api.post("/api/bench/task", tags=["benchmark"])
+    def bench_task(model: Annotated[str, Body()], task: Annotated[str, Body()], run: Annotated[str, Body()]):
+        """One task on one model, graded by code and saved to runs/bench/<run>.jsonl."""
+        return bench.run_task(cfg, model, task, run)
+
+    @api.get("/api/bench/results", tags=["benchmark"])
+    def bench_results():
+        return bench.leaderboard(cfg)
+
+    @api.delete("/api/bench/results", tags=["benchmark"])
+    def bench_clear():
+        return {"deleted_runs": bench.clear(cfg)}
 
     # ---------- Lemonade's router (kit/router.py): one model name that picks a model per prompt ----------
     @api.get("/api/router", tags=["router"])

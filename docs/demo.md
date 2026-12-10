@@ -131,6 +131,19 @@ Measured (warm): answer 6.6 s, first spoken step 1.2–1.4 s after it. Typing th
    model asks the vision model (`look_at_image`), then `calculate`: 36.49 each, about 28 s on the Mac.
 3. "Draw a small robot reading a book" → `make_image` runs SD-Turbo, the picture appears under the answer (~10 s).
 
+## 12. 🏁 Benchmark: which local model, measured here (AMD)
+"Not a vendor chart: 16 tasks, graded by code, on nine models on this laptop, in about five minutes."
+1. Open **🏁 Benchmark**. The leaderboard from the last run is there. On the Mac (Apple M4) it was:
+   - **Gemma-4-E2B** 96 % at 48 tok/s;
+   - **Qwen3.5-4B** 88 %;
+   - Qwen3-4B-Instruct (the kit's chat model) 86 % at 32 tok/s;
+   - LFM3-1.7B 80 % at 73 tok/s;
+   - K2-Horizon-0.9B 62 % at 108 tok/s.
+2. **Quality vs speed**: the dashed line is Gemma → LFM3 → K2-Horizon. No other model beats these on both score and speed.
+3. Click **Phi-4-mini**: it scores 20 % on tool calling. It answers in words instead of calling the tool, and Lemonade doesn't label it for tool calling. That is why the 🛠 apps use a model that does.
+4. Untick everything but two models and press **Run the benchmark** live: about 25 s per 4B model.
+On the Ryzen laptop, run it once before the demo: the NPU chat model against the same GGUF models on the iGPU.
+
 ## If something goes wrong
 | You see | Do |
 |---------|----|

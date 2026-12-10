@@ -1,0 +1,116 @@
+# The benchmark page's tasks (web/bench.html, kit/bench.py). Not an app: folders starting with "_" are skipped.
+#
+# Every task is graded by code, not by another model, so a score means the same thing on every run and machine.
+# Each task scores 0 to 1; a category is the mean of its tasks, the overall score the mean of the categories.
+#   tools: true   the model gets the kit's toolbox (kit/toolbox.py) and its guide (apps/_toolbox/prompts/tools.md),
+#                 exactly as the 🛠 switch does; graded on its first reply only (nothing is executed)
+# Grader kinds (`grade.kind`), what scores 1 and what earns part marks:
+#   tool       a real tool call to `name` with `args` right (each arg: number | contains | one_of | calc).
+#              0.75 if the call was written as text (the kit's loop still runs it), 0.25 right tool wrong args
+#   no_tool    no tool call and the reply contains one of `any`; 0.5 without the word; 0 if it called a tool
+#   number     the reply's only number is `value`; 0.75 if it ends a worked answer (elsewhere: 0, it may be the question)
+#   word       the whole reply (trimmed, no punctuation) is `answer`; 0.5 if it only contains it
+#   json       the reply is JSON (`fields` checked, or `list` equal ignoring case and order); x0.75 if it needed
+#              unwrapping from ``` fences or text around it
+#   lines      exactly `count` non-empty lines, no bullets or numbering; 0.5 if only the count is right
+#   lipogram   no `letter` anywhere and at least `min_words` words
+#   max_words  at most `max` words and contains one of `any`; 0.5 if only one holds
+categories:
+  tools: Tool calling
+  json: JSON output
+  reasoning: Math and logic
+  instructions: Following instructions
+
+tasks:
+  - id: tool-percent
+    category: tools
+    tools: true
+    input: What is 23% of 1,840?
+    grade: {kind: tool, name: calculate, args: {expression: {calc: 423.2}}}
+
+  - id: tool-units
+    category: tools
+    tools: true
+    input: How many kilometers is a 26.2 mile marathon?
+    grade: {kind: tool, name: convert_units,
+      args: {value: {number: 26.2}, from_unit: {one_of: [mi, mile, miles]}, to_unit: {one_of: [km, kilometer, kilometers, kilometre, kilometres]}}}
+
+  - id: tool-days
+    category: tools
+    tools: true
+    input: How many days are left until 2027-06-30?
+    grade: {kind: tool, name: days_until, args: {date: {contains: 2027-06-30}}}
+
+  - id: tool-remember
+    category: tools
+    tools: true
+    input: Please remember that my locker code is 4471.
+    grade: {kind: tool, name: remember, args: {note: {contains: "4471"}}}
+
+  - id: tool-restraint
+    category: tools
+    tools: true
+    input: How do you say "good morning" in Spanish?
+    grade: {kind: no_tool, any: [buenos días, buenos dias]}
+
+  - id: json-extract
+    category: json
+    input: >-
+      Extract the person from this sentence as JSON with the keys "name", "age" (a number) and "city". Reply with the
+      JSON only. Sentence: "Maria Lopez, 34, moved to Valencia last spring."
+    grade: {kind: json, fields: {name: Maria Lopez, age: 34, city: Valencia}}
+
+  - id: json-list
+    category: json
+    input: Reply with a JSON array of the names of the first three planets from the sun, in lowercase. Nothing else.
+    grade: {kind: json, list: [mercury, venus, earth]}
+
+  - id: json-classify
+    category: json
+    input: >-
+      Classify this review. Reply with JSON only: {"sentiment": "positive" | "negative" | "neutral", "refund": true |
+      false} where refund says if the writer asks for their money back. Review: "The battery died after two days and
+      support never answered. I want my money back."
+    grade: {kind: json, fields: {sentiment: negative, refund: true}}
+
+  - id: math-minutes
+    category: reasoning
+    input: A train leaves at 14:35 and arrives at 17:10 the same day. How many minutes is the trip? Reply with the number only.
+    grade: {kind: number, value: 155}
+
+  - id: math-price
+    category: reasoning
+    input: If 3 notebooks cost 7.50 euros, how many euros do 8 notebooks cost? Reply with the number only.
+    grade: {kind: number, value: 20}
+
+  - id: logic-order
+    category: reasoning
+    input: Anna is older than Ben. Ben is older than Cleo. Who is the youngest? Reply with one word.
+    grade: {kind: word, answer: Cleo}
+
+  - id: logic-sheep
+    category: reasoning
+    input: A farmer has 17 sheep. All but 9 run away. How many sheep does the farmer have left? Reply with the number only.
+    grade: {kind: number, value: 9}
+
+  - id: follow-yesno
+    category: instructions
+    input: "Answer with exactly one word, YES or NO: is the Pacific the largest ocean on Earth?"
+    grade: {kind: word, answer: "yes"}
+
+  - id: follow-lines
+    category: instructions
+    input: List exactly three fruits, one per line, with no numbering, bullets or other text.
+    grade: {kind: lines, count: 3}
+
+  - id: follow-lipogram
+    category: instructions
+    input: Write one sentence of at least six words about the sea without using the letter "e" anywhere.
+    grade: {kind: lipogram, letter: e, min_words: 6}
+
+  - id: follow-short
+    category: instructions
+    input: >-
+      Summarize in at most 12 words: "Lemonade is a local server that runs language, speech and image models on a
+      laptop's NPU, GPU or CPU, so apps can use AI without sending data to the cloud."
+    grade: {kind: max_words, max: 12, any: [local, laptop, device, offline, cloud, on-device]}
