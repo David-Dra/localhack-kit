@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from kit import (
     bench,
     capabilities,
+    cutout,
     llm,
     offline,
     perf,
@@ -432,6 +433,20 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         await realtime.relay(ws, url, model)
         with contextlib.suppress(RuntimeError):  # the browser may already be gone
             await ws.close()
+
+    # ---------- ✂ cut-out (kit/cutout.py): background removal on this machine ----------
+    @api.get("/api/cutout", tags=["images"])
+    def cutout_status():
+        """Whether ✂ can remove backgrounds here (the IS-Net model is fetched by setup), and if not, why."""
+        return {"available": True} if cutout.available() else {"available": False, "reason": cutout.MISSING}
+
+    @api.post("/api/cutout", tags=["images"])
+    def cutout_run(image: Annotated[str, Body(embed=True)]):
+        """A photo or picture (data:image/... URL) -> the same with a transparent background (base64 PNG)."""
+        if not cutout.available():
+            raise ValueError(cutout.MISSING)
+        b64, ms = cutout.cut_out_b64(image if image.startswith("data:") else f"data:image/png;base64,{image}")
+        return {"image_b64": b64, "ms": ms}
 
     # ---------- 👂 hands-free: the wake word (kit/wake.py), heard on this machine ----------
     @api.get("/api/wake", tags=["voice"])

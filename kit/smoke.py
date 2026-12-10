@@ -118,7 +118,7 @@ def _vendor() -> None:
     for name, (_, missing) in fv.BUNDLES.items():
         gone = missing()
         state = f"missing {', '.join(gone)}; fetch with: python scripts/fetch_vendor.py {name}" if gone else "ok"
-        print(f"INFO browser files {name}  {state}")
+        print(f"INFO setup files {name}  {state}")
 
 
 def _router(cfg, s: Smoke) -> None:

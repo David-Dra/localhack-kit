@@ -205,6 +205,11 @@ you stop talking; the question is transcribed (Whisper), sent, and the answer re
 again. It doesn't listen while it speaks. Tick **“Hey Jarvis” first** to only send questions that start with the
 wake word (`kit/wake.py`: openWakeWord's ONNX models on this machine; those models are CC BY-NC-SA 4.0, so
 non-commercial). Both come from setup (`scripts/fetch_vendor.py vad wakeword`). On a phone, use `--lan` (https).
+**✂ Cut out** (`kit/cutout.py`): every picture the kit shows (image apps, 🛠 make_image) gets a ✂ button that
+removes its background on this machine (IS-Net from rembg, about 1-2 s on a laptop CPU), shown on a checkerboard,
+with a transparent PNG to download. With 🛠 on, "remove the background" or "make it a sticker" calls the `cut_out`
+tool on the attached photo or the picture it just drew. The model (~180 MB) comes from setup
+(`scripts/fetch_vendor.py cutout`).
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.

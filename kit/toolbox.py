@@ -30,7 +30,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 
-from kit import llm, mcp_tools, sandbox, web
+from kit import cutout, llm, mcp_tools, sandbox, web
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config, read_settings
 from kit.prompts import render
@@ -55,6 +55,7 @@ class Context:
     app: AppSpec
     req: RunRequest
     images: list[str] = field(default_factory=list)  # base64 PNGs made by make_image, shown under the answer
+    cutouts: list[int] = field(default_factory=list)  # which of `images` are cut-outs (shown on a checkerboard)
 
 
 # ---------- calculate ----------
@@ -394,6 +395,27 @@ def model_tools(ctx: Context) -> list[Callable]:
 
     tools.append(make_image)
 
+    if cutout.available():
+
+        def cut_out(image: str = "photo") -> str:
+            """Remove the background of a picture, on this computer. The transparent PNG is shown to the user.
+
+            Args:
+                image: 'photo' for the photo the user attached, or 'last' for the last picture made with make_image
+            """
+            photo = ctx.req.image if ctx.req.image and ctx.req.image.startswith("data:image/") else None
+            source = ctx.images[-1] if ctx.images and (str(image).strip().lower() != "photo" or not photo) else photo
+            if not source:
+                raise ValueError("there is no photo on this request and no picture made yet: attach or draw one first")
+            if len(ctx.images) >= 4:
+                raise ValueError("four images were shown already for this request")
+            b64, ms = cutout.cut_out_b64(source)
+            ctx.cutouts.append(len(ctx.images))
+            ctx.images.append(b64)
+            return f"background removed in {ms / 1000:.1f} s; image {len(ctx.images)} is the cut-out, shown to the user"
+
+        tools.append(cut_out)
+
     if ctx.req.image and ctx.req.image.startswith("data:image/"):
 
         def look_at_image(question: str) -> str:
@@ -476,6 +498,7 @@ CATALOG = {
     "remember": "Save a note for this app",
     "recall": "Look up saved notes",
     "make_image": "Draw a picture (image model)",
+    "cut_out": "✂ Remove the background of the photo or a drawn picture",
     "look_at_image": "Ask the vision model about the attached photo",
     "search_documents": "Search this session's uploaded documents",
     "read_url": "Read a web page's main text",
@@ -483,6 +506,7 @@ CATALOG = {
     "mcp": "Tools from MCP servers (config.yaml mcp_servers)",
 }
 NEEDS = {
+    "cut_out": "the cut-out model (setup, or python scripts/fetch_vendor.py cutout)",
     "look_at_image": "a photo on the request",
     "search_documents": "documents uploaded to the session",
     "read_url": "the kit started with --online",
@@ -534,7 +558,7 @@ def info(cfg: Config, app: AppSpec) -> dict:
 def _describe(cfg: Config, name: str) -> dict:
     """One line of the page's tool list. `needs` is None when the tool is ready to use right now."""
     about, needs = CATALOG[name], NEEDS.get(name)
-    if name == "read_url" and web.enabled():
+    if name == "read_url" and web.enabled() or name == "cut_out" and cutout.available():
         needs = None
     elif name == "web_search" and web.enabled() and web.searxng_up(cfg):
         needs = None
@@ -601,6 +625,8 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
         result.data["mcp_errors"] = mcp_errors
     if ctx.images:
         result.data["images"] = ctx.images
+    if ctx.cutouts:
+        result.data["cutouts"] = ctx.cutouts
     if before is not None:
         result.data["files"] = sandbox.changed(app, before)
     return result
