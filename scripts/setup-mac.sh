@@ -3,7 +3,7 @@
 #   bash scripts/setup-mac.sh [--profile mac|ryzen|cpu] [--yes] [--bench] [--big]
 # --yes answers "y" to install prompts (Python via brew, Lemonade .pkg).
 # --bench also pulls the profile's `bench:` models (extra chat models for the benchmark page, ~19 GB on mac).
-# --big also pulls `big:` and `extra:` (bigger chat models and better speech/image models, ~39 GB on mac).
+# --big also pulls `big:` and `extra:` (bigger chat models and better speech/image models, ~73 GB on mac).
 set -euo pipefail
 
 PROFILE="mac"
@@ -144,7 +144,8 @@ import sys, yaml
 c = (yaml.safe_load(open(sys.argv[1])).get("custom") or {}).get(sys.argv[2])
 if c:
     print("\n".join(["user." + sys.argv[2], "--recipe", c["recipe"]]
-                    + [x for t, ck in c["checkpoints"].items() for x in ("--checkpoint", t, ck)]))' "$PROFILE_FILE" "$model")
+                    + [x for t, ck in c["checkpoints"].items() for x in ("--checkpoint", t, ck)]
+                    + [x for lb in c.get("labels") or [] for x in ("--label", lb)]))' "$PROFILE_FILE" "$model")
     info "pulling $model"
     if [[ ${#args[@]} -gt 0 ]]; then
       lemonade pull "${args[@]}" </dev/null

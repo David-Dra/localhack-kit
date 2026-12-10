@@ -94,13 +94,13 @@ families and sizes: Qwen3.5 0.8B and 4B, K2-Horizon 0.9B, LFM3 1.7B, Llama 3.2 3
 granite-4.0-h-tiny, about 19 GB. `bash scripts/setup-mac.sh --bench` (Windows: `-Bench`) pulls them; the default setup
 stays small. Once downloaded they show up in every model picker and on the 🏁 Benchmark page.
 
-**Bigger models** (`big:` and `extra:` on `mac`, about 39 GB, `setup-mac.sh --big`, Windows `-Big`): chat models up
-to 8.5 GB that still run in 16 GB (Qwen3.5 9B, Qwen3-VL 8B, Gemma 4 12B, Qwen3 14B), plus Whisper Large v3 Turbo,
-live Moonshine captions, SDXL-Turbo and a 4x upscaler. Pick them in ⚙ Settings when an answer matters more than
-speed. Lemonade lists only models that fit this machine's memory; to run a model it hides, register a smaller
-quantization as a `custom:` model (see the edit model in `profiles/mac.yaml`). macOS lets the GPU use about two
-thirds of the memory, so a model over ~10 GB fails with "Compute error" unless that limit is raised (see the note
-in `profiles/mac.yaml`).
+**Bigger models** (`big:` and `extra:` on `mac`, about 73 GB, `setup-mac.sh --big`, Windows `-Big`): chat models that
+still run in 16 GB (Qwen3.5 9B, Qwen3-VL 8B, Gemma 4 12B, Qwen3 14B) and four mixture-of-experts models with 24-30B
+parameters of which only 1-4B work per token, so they answer at 30-55 tokens/s: LFM2.5 8B-A1B and 24B-A2B, Gemma 4
+26B-A4B and Qwen3 30B-A3B. Plus Whisper Large v3 Turbo, live Moonshine captions, SDXL-Turbo and a 4x upscaler.
+Pick them in ⚙ Settings when an answer matters more than speed. macOS lets the GPU use about two thirds of the
+memory, so a model must stay under ~10.5 GB; Lemonade hides bigger ones. To run a model it hides, register a 2-3 bit
+quantization as a `custom:` model in the profile (as the MoE and edit models in `profiles/mac.yaml` are).
 
 **⚙ Settings** (`/settings.html`, linked from the page and the playground) changes the profile, the model per role
 (downloaded models only), thinking, the voice and the start page while the kit runs, with no restart. Choices are saved

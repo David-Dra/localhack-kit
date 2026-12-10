@@ -173,7 +173,7 @@ foreach ($list in $lists) {
   $extra = @(& $VenvPy -c 'import sys, yaml; print(chr(10).join(yaml.safe_load(open(sys.argv[1])).get(sys.argv[2]) or []))' $ProfileFile $list | Where-Object { $_ })
   foreach ($m in $extra) {
     if ($Models -contains $m) { continue }
-    if ($known -notcontains $m) { Info "$list model '$m' is not in this Lemonade's list, skipped"; continue }
+    if ($known -notcontains $m -and $CustomNames -notcontains $m) { Info "$list model '$m' is not in this Lemonade's list, skipped"; continue }
     $Models += $m
   }
 }
@@ -186,13 +186,14 @@ foreach ($m in $Models) {
     if ($c) {
       $pullArgs = @("user.$m", '--recipe', $c.recipe)
       foreach ($p in $c.checkpoints.PSObject.Properties) { $pullArgs += '--checkpoint', $p.Name, $p.Value }
+      foreach ($l in @($c.labels)) { if ($l) { $pullArgs += '--label', $l } }
       & $Lemonade pull @pullArgs
     } else {
       & $Lemonade pull $m
     }
     if ($LASTEXITCODE -ne 0) { Fail "lemonade pull $m failed" }
   } else {
-    $req = if ($c) { @{ model_name = "user.$m"; recipe = $c.recipe; checkpoints = $c.checkpoints } } else { @{ model_name = $m } }
+    $req = if ($c) { @{ model_name = "user.$m"; recipe = $c.recipe; checkpoints = $c.checkpoints; labels = @($c.labels | Where-Object { $_ }) } } else { @{ model_name = $m } }
     $body = $req | ConvertTo-Json -Depth 4
     Invoke-RestMethod "$Url/pull" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 7200 | Out-Null
   }
