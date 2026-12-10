@@ -806,6 +806,7 @@ function setUrl() {
   if (state.session) url.searchParams.set("session", state.session.id);
   else url.searchParams.delete("session");
   history.replaceState(null, "", url);
+  $("#export-session").hidden = !state.session;
 }
 
 async function loadApps() {
@@ -921,6 +922,80 @@ $("#model-select").addEventListener("change", async (e) => {
   refreshSessions();
 });
 $("#new-session").addEventListener("click", newSession);
+
+// ---------- ⬇ export the open session as Markdown (everything stays in this browser) ----------
+function sessionMarkdown(s) {
+  const lines = [`# ${state.app.title}: ${s.title || "session"}`, "",
+    `Session \`${s.id}\` · model ${s.model || "profile default"} · ${new Date().toLocaleString()} · localhack-kit, on this machine`, ""];
+  for (const m of s.messages || []) {
+    const q = m.input || (m.had_image ? `📷 photo (${m.prompt})` : `(${m.prompt})`);
+    lines.push(`## ${q.replace(/\s+/g, " ").slice(0, 200)}`, "", m.text || "_(no text answer)_", "");
+    const steps = (m.data && Array.isArray(m.data.steps)) ? m.data.steps : [];
+    if (steps.length) {
+      lines.push("Tool calls:", "", ...steps.map((st) => `- \`${st.tool}(${JSON.stringify(st.args || {})})\` → ${String(st.result).replace(/\s+/g, " ").slice(0, 200)}`), "");
+    }
+    const tps = m.decode_tokens_per_s ?? m.tokens_per_s;
+    lines.push(`<sub>${[m.model, m.device, m.ms != null ? `${(m.ms / 1000).toFixed(1)} s` : null, tps != null ? `${tps} tok/s` : null].filter(Boolean).join(" · ")}</sub>`, "");
+  }
+  return `${lines.join("\n").trim()}\n`;
+}
+
+async function exportSession() {
+  if (!state.session) return;
+  const s = await api(appUrl(`/sessions/${encodeURIComponent(state.session.id)}`));
+  const name = `${state.app.name}-${s.id}.md`;
+  const a = el("a", { href: URL.createObjectURL(new Blob([sessionMarkdown(s)], { type: "text/markdown" })), download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+$("#export-session").addEventListener("click", () => exportSession().catch((e) => alert(`Export failed: ${e.message}`)));
+
+// ---------- ↻ the same question on another model, answered next to the first one ----------
+function addRetry(card, body, answeredBy) {
+  const options = [...$("#model-select").options].filter((o) => o.value && o.value !== answeredBy && !o.textContent.includes("not downloaded"));
+  if (!options.length) return;
+  const sel = el("select", { class: "retry", "aria-label": "Ask the same question with another model", title: "Same question, another model" },
+    el("option", { value: "" }, "↻ another model…"), ...options.map((o) => el("option", { value: o.value }, o.textContent)));
+  sel.addEventListener("change", async () => {
+    const model = sel.value;
+    sel.value = "";
+    if (!model) return;
+    const twin = addResultCard(`↻ ${card.querySelector(".question").textContent}`);
+    twin.classList.add("retried");
+    card.after(twin); // next to the first answer, not at the top
+    try {
+      const r = await api(appUrl("/run"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, model }) });
+      fillResult(twin, r);
+      addRetry(twin, body, r.model);
+      refreshSessions();
+    } catch (e) {
+      failResult(twin, e.message);
+    }
+  });
+  card.querySelector(".meta").append(sel);
+}
+
+// ---------- ⌘K palette (web/common.js): this page's commands ----------
+if (window.kitPalette) {
+  window.kitPalette.provide(() => {
+    if (!state.app) return [];
+    const out = [{ title: "New session", hint: `start fresh in ${state.app.title}`, group: "Session", run: newSession },
+      { title: "Focus the question box", hint: "/", group: "Page", run: () => $("#input").focus() }];
+    if (state.session) out.push({ title: "Export this session as Markdown", hint: "questions, answers, tool calls", group: "Session", run: () => exportSession() });
+    if (state.toolbox && state.toolbox.available) {
+      out.push({ title: toolsOn() ? "Turn 🛠 Tools off" : "Turn 🛠 Tools on", hint: "let the model call the toolbox", group: "Tools", run: () => $("#tools-btn").click() });
+    }
+    const pick = (sel, value) => { sel.value = value; sel.dispatchEvent(new Event("change")); };
+    for (const o of $("#model-select").options) {
+      out.push({ title: `Model: ${o.textContent}`, hint: "for this session", group: "Model", run: () => pick($("#model-select"), o.value) });
+    }
+    for (const o of $("#prompt-select").options) {
+      out.push({ title: `Prompt: ${o.value}`, hint: `apps/${state.app.name}/prompts/${o.value}.md`, group: "Prompt", run: () => pick($("#prompt-select"), o.value) });
+    }
+    return out;
+  });
+}
 
 // ---------- live captions: the microphone streamed to Lemonade's realtime Whisper through the kit (kit/realtime.py) ----------
 // Runs next to a MediaRecorder, never instead of it: if the socket can't open or fails, the recording is transcribed
@@ -1167,13 +1242,15 @@ async function send(ev) {
     const prompt = $("#prompt-select").value;
     const session = await ensureSession();
     const w = widget();
-    const r = (w.submit && (await w.submit({ input, prompt }))) ||
-      (await api(`/api/apps/${encodeURIComponent(state.app.name)}/run`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ input, prompt, session, ...extra, ...(toolsOn() ? { tools: true } : {}) }),
-      }));
+    const body = { input, prompt, session, ...extra, ...(toolsOn() ? { tools: true } : {}) };
+    const own = w.submit && (await w.submit({ input, prompt })); // e.g. a recording: its own endpoint, no ↻
+    const r = own || (await api(`/api/apps/${encodeURIComponent(state.app.name)}/run`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }));
     fillResult(card, r);
+    if (!own) addRetry(card, body, r.model);
     if (r.data && Array.isArray(r.data.steps) && r.data.steps.some((s) => s.tool === "remember")) loadToolbox();
     $("#input").value = "";
     if (state.speakNext && r.text && !r.audio_b64) speakText(r.text, card.querySelector("button.listen"));

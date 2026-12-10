@@ -17,7 +17,10 @@
     .side .out.error { color: var(--danger); font-weight: 600; }
     .side .out.pending { color: var(--muted); }
     .side .meta { font: .75rem var(--mono); margin-top: .6rem; }
-    .shared { display: grid; gap: .7rem; margin: 1rem 0; }
+    .shared { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin: 1rem 0; }
+    .shared textarea { box-sizing: border-box; }
+    .shared .pick { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+    .shared input[type="file"] { max-width: 100%; min-width: 0; }
     .shared .row { flex-wrap: wrap; }
     .log { margin-top: 2rem; }
     .log ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
@@ -93,6 +96,7 @@
     </section>
   </main>
 
+  <script src="common.js"></script>
   <script src="playground.js"></script>
 </body>
 </html>
