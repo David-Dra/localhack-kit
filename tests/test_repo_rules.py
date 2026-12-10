@@ -84,6 +84,19 @@ def test_no_crlf_except_ps1():
     assert not bad, "CRLF line endings (only *.ps1 may have them): " + ", ".join(bad)
 
 
+def test_docker_keeps_the_app_local_and_secrets_out():
+    import yaml
+
+    compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    kit = compose["services"]["kit"]
+    assert all(str(p).startswith("127.0.0.1:") for p in kit["ports"]), "publish the app on this machine only"
+    assert "host.docker.internal" in kit["environment"]["LOCALHACK_LEMONADE_URL"], "Lemonade runs on the host"
+    ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
+    for must in (".env", ".git", ".venv", "runs", ".board"):
+        assert must in ignored, f".dockerignore must exclude {must}"
+    assert "USER kit" in (ROOT / "Dockerfile").read_text(encoding="utf-8"), "the container must not run as root"
+
+
 def test_no_network_in_tests():
     import socket
 

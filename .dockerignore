@@ -1,0 +1,18 @@
+# Kept out of the image: secrets, local state, and anything big or machine-specific.
+.env
+.env.*
+!.env.example
+.git
+.venv
+.board
+runs
+uploads
+apps/*/sandbox/*
+!apps/*/sandbox/.gitkeep
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.DS_Store
+.idea
+.vscode
