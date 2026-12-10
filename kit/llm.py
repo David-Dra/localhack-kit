@@ -31,8 +31,21 @@ class Result:
     text: str
     ms: int
     model: str
-    tokens: int | None = None
+    tokens: int | None = None  # prompt + output
     data: dict = field(default_factory=dict)
+    output_tokens: int | None = None
+    tokens_per_s: float | None = None  # output tokens per second of wall time (includes prompt reading)
+
+    def __post_init__(self) -> None:
+        if self.tokens_per_s is None:
+            self.tokens_per_s = speed(self.output_tokens, self.ms)
+
+
+def speed(output_tokens: int | None, ms: int) -> float | None:
+    """Output tokens per second, rounded to 0.1; None when unknown."""
+    if not output_tokens or ms <= 0:
+        return None
+    return round(output_tokens / (ms / 1000), 1)
 
 
 class LemonadeError(Exception):
@@ -124,5 +137,11 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
         resp = client(cfg).chat.completions.create(model=name, messages=messages, **kw)
     ms = int((time.perf_counter() - t0) * 1000)
     msg = resp.choices[0].message if resp.choices else None
-    tokens = resp.usage.total_tokens if resp.usage else None
-    return Result(text=(msg.content or "") if msg else "", ms=ms, model=name, tokens=tokens)
+    usage = resp.usage
+    return Result(
+        text=(msg.content or "") if msg else "",
+        ms=ms,
+        model=name,
+        tokens=usage.total_tokens if usage else None,
+        output_tokens=usage.completion_tokens if usage else None,
+    )

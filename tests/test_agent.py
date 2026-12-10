@@ -145,6 +145,21 @@ def test_desk_tools_work_inside_sandbox(desk_tools):
     assert "truncated" in module.read_file("big.txt")
 
 
+def test_gaia_runs_app_tools_that_share_a_gated_name():
+    """GAIA gates `write_file` by name and denies it with nobody to approve: the app's own tool must not be."""
+    base = pytest.importorskip("gaia.agents.base")
+
+    def write_file(path: str, content: str) -> str:
+        """Write a file."""
+        return "ok"
+
+    kit_agent = agent.gaia_agent_class(base.Agent, base.tool, "sys", [write_file, sample_tool])
+    gated = kit_agent.confirmation_required_tools()
+    assert "write_file" in base.Agent.confirmation_required_tools()  # GAIA does gate the name
+    assert "write_file" not in gated
+    assert "run_shell_command" in gated  # GAIA's own dangerous tools stay gated
+
+
 def test_auto_falls_back_when_gaia_missing(cfg, lemonade, monkeypatch):
     monkeypatch.setitem(sys.modules, "gaia", None)  # makes `import gaia` raise ImportError
     lemonade(scripted(chat_completion("No tools needed.")))

@@ -49,7 +49,8 @@ def test_run_chat_returns_text(api, lemonade):
     assert body["text"] == "Photosynthesis makes sugar."
     assert body["tokens"] == 12
     assert body["model"] == "mac-chat"
-    assert set(body) == {"text", "ms", "model", "tokens", "data"}
+    assert set(body) == {"text", "ms", "model", "tokens", "data", "output_tokens", "tokens_per_s"}
+    assert body["output_tokens"] == 11
     sent = json.loads(seen[0].content)["messages"]
     assert sent[0] == {"role": "system", "content": "Study helper. what is photosynthesis?"}
     assert sent[1] == {"role": "user", "content": "what is photosynthesis?"}
