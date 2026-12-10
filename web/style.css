@@ -143,6 +143,16 @@ button.secondary { background: transparent; color: var(--text); border: 1px soli
 .data pre { font: .8rem var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .6rem; overflow: auto; }
 .data img { max-width: 100%; border-radius: 8px; }
 .data ol { padding-left: 1.3rem; margin: .3rem 0; }
+/* data (Data Desk): SQL, bar chart, wide tables scroll inside their box */
+.data .table-wrap { overflow-x: auto; margin-top: .6rem; }
+.data details.sql { margin-top: .5rem; }
+.data details.sql pre { white-space: pre-wrap; margin: .3rem 0 0; }
+.bars { display: grid; gap: .3rem; margin-top: .7rem; }
+.bar-row { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) auto; gap: .5rem; align-items: center; font-size: .85rem; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: .8rem; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.bar-value { font-variant-numeric: tabular-nums; color: var(--muted); }
 
 /* health banner */
 .banner { padding: .7rem 1.2rem; font-weight: 600; border-bottom: 1px solid var(--border); }
@@ -229,7 +239,8 @@ audio { width: 100%; margin-top: .4rem; }
 
 @media (max-width: 640px) {
   html { font-size: 16px; }
-  .links { margin-left: 0; }
+  .links { margin-left: 0; flex-wrap: wrap; gap: .5rem .9rem; }
+  .links > * { white-space: nowrap; }
   select { max-width: 100%; }
 }
 

@@ -1,0 +1,10 @@
+title: Data Desk
+description: >-
+  Ask questions about a spreadsheet in plain words. Drop a CSV (bank export, sales, survey): the local model writes
+  the SQL, a read-only guard (AMD GAIA) runs it, and you get the answer, the table, a chart and the SQL itself. The
+  file never leaves this machine, and nothing can change it.
+entry: data
+ui: table
+# Each CSV becomes a table in an in-memory SQLite database for the session (gone on restart). prompts/system.md
+# writes the SQL, prompts/_fix.md repairs it once if SQLite rejects it, prompts/_answer.md words the answer.
+# samples/*.csv are offered as one-click examples.
