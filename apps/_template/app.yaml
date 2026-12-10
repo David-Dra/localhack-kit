@@ -35,6 +35,9 @@ ui: text
 # hands_free: true         # send as soon as the dictation is transcribed, then read the answer aloud
 # voice: af_heart          # kokoro voice for 🔊 and spoken replies
 
+# 🛠 Tools switch (chat, docs, vision, voice, agent): which shared tools from kit/toolbox.py the model may call.
+# toolbox: all             # all (default) | none (no switch) | a list, e.g. [calculate, convert_units, recall]
+
 # Capability options (only the one matching `entry` is read):
 # agent_backend: auto      # agent: auto (GAIA, else plain loop) | gaia | openai
 # max_steps: 8             # agent: model turns before it stops

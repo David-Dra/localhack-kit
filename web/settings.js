@@ -126,6 +126,14 @@ function render() {
   $("#app").value = s.app;
   $("#app-note").textContent = pinnedNote("app", "The app the main page opens with.");
 
+  $("#tools").replaceChildren(...s.toolbox.map((t) => {
+    const box = el("input", { type: "checkbox", id: `tool-${t.name}` });
+    box.checked = t.on;
+    box.addEventListener("change", () => save("toolbox", { toolbox: { [t.name]: box.checked } }, box));
+    return el("label", { class: "switch tool", for: `tool-${t.name}` }, box,
+      el("span", {}, el("code", {}, t.name), el("br"), el("span", { class: "muted" }, t.about + (t.needs ? ` (needs ${t.needs})` : ""))));
+  }));
+
   const models = (m) => (Object.keys(m).length ? Object.entries(m).map(([k, v]) => `${k}: ${v}`).join(", ") : "—");
   $("#apps").replaceChildren(...s.apps.map((a) => el("tr", {},
     el("td", {}, el("a", { href: `./?app=${encodeURIComponent(a.name)}` }, a.title), el("br"), el("code", {}, a.name)),

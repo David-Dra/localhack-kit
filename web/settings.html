@@ -28,6 +28,10 @@
     .status.bad { color: var(--danger); }
     .switch { display: inline-flex; gap: .5rem; align-items: center; cursor: pointer; }
     .switch input { width: 1.1rem; height: 1.1rem; }
+    .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem 1rem; }
+    .switch.tool { align-items: flex-start; font-size: .85rem; }
+    .switch.tool input { margin-top: .15rem; flex: none; }
+    .switch.tool code { font-family: var(--mono); font-size: .8rem; }
     .settings table { width: 100%; border-collapse: collapse; font-size: .88rem; }
     .settings th, .settings td { text-align: left; padding: .35rem .5rem; border-top: 1px solid var(--border); vertical-align: top; }
     .settings td code, .field code { font-family: var(--mono); font-size: .8rem; }
@@ -137,6 +141,14 @@
         </div>
         <p class="note">Kept in this browser only.</p>
       </div>
+    </section>
+
+    <section class="card" id="tools-card">
+      <h2>Tools: what the 🛠 switch lets a model call</h2>
+      <p class="muted">With 🛠 Tools on, an app's model can call these (each call is listed under the answer). Tools
+        that need a photo or documents only appear when the request has them. An app can narrow the list with
+        <code>toolbox:</code> in its app.yaml. <span class="status" data-for="toolbox"></span></p>
+      <div id="tools" class="tool-grid"></div>
     </section>
 
     <section class="card">

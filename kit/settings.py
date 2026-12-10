@@ -6,6 +6,7 @@ Changeable (saved, and applied at once to the running server's Config, which eve
   models    a model per role on top of the profile; only models Lemonade has downloaded (no runtime downloads)
   thinking  let thinking models reason before answering
   voice     kokoro voice for apps without their own `voice:`
+  toolbox   which shared tools (kit/toolbox.py) the 🛠 switch offers; saved as the list that is off
 Shown but not changeable here: the Lemonade URL, the offline guard and LAN mode. They are fixed when the server starts
 (command line / env), and a web page must not be able to turn off the guard that keeps data on this machine.
 A --profile / --app flag or LOCALHACK_PROFILE / LOCALHACK_APP / LOCALHACK_THINKING still wins at the next start; the
@@ -19,7 +20,7 @@ import os
 import threading
 from pathlib import Path
 
-from kit import llm, offline
+from kit import llm, offline, toolbox
 from kit.apps import list_apps
 from kit.capabilities import voice
 from kit.config import ROLES, SETTINGS_FILE, Config, available_profiles, default_models, read_settings
@@ -102,6 +103,10 @@ def view(cfg: Config) -> dict:
         "thinking": llm.thinking_allowed(cfg),
         "voice": cfg.voice or voice.DEFAULT_VOICE,
         "voices": list(VOICES),
+        "toolbox": [
+            {"name": n, "about": about, "needs": toolbox.NEEDS.get(n), "on": n not in toolbox.disabled(cfg)}
+            for n, about in toolbox.CATALOG.items()
+        ],
         "pinned": cfg.pinned,
         "saved": saved,
         "file": str(path(cfg)),
@@ -113,7 +118,7 @@ def view(cfg: Config) -> dict:
 def update(cfg: Config, changes: dict) -> dict:
     """Check `changes`, save them to runs/settings.json and apply them to `cfg` in place. Raises ValueError with a
     message for the page when a value isn't allowed; nothing is saved then."""
-    unknown = set(changes) - {"profile", "app", "models", "thinking", "voice"}
+    unknown = set(changes) - {"profile", "app", "models", "thinking", "voice", "toolbox"}
     if unknown:
         raise ValueError(f"unknown setting(s): {', '.join(sorted(unknown))}")
     with _lock:
@@ -171,6 +176,18 @@ def update(cfg: Config, changes: dict) -> dict:
             if name and not voice.VOICE_NAME.match(name):
                 raise ValueError(f"'{name}' is not a kokoro voice name (like af_heart)")
             saved["voice"] = name
+
+        if "toolbox" in changes:  # {tool name: on?}; the ones off are saved, so new tools start on
+            picked = changes["toolbox"]
+            if not isinstance(picked, dict) or not all(isinstance(v, bool) for v in picked.values()):
+                raise ValueError("toolbox must map tool names to true or false")
+            unknown_tools = sorted(set(picked) - set(toolbox.CATALOG))
+            if unknown_tools:
+                raise ValueError(f"unknown tool(s): {', '.join(unknown_tools)}")
+            off = {str(n) for n in saved.get("toolbox_off") or []}
+            off |= {n for n, on in picked.items() if not on}
+            off -= {n for n, on in picked.items() if on}
+            saved["toolbox_off"] = sorted(off)
 
         file = path(cfg)
         file.parent.mkdir(parents=True, exist_ok=True)

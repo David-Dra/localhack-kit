@@ -146,6 +146,15 @@ transcription (`websocket_port` from `/health`, the profile's `stt` model, which
 `realtime-transcription` label). Only the kit's own pages may open that socket, and in LAN mode it needs the access
 token like everything else. If it can't start, the recording is transcribed after ■ as before (`GET /api/realtime`
 says why).
+**🛠 Tools in every app**: the 🛠 Tools switch next to Send (chat, docs, vision, voice and agent apps) lets the
+model call shared tools from `kit/toolbox.py`: `calculate` (exact math), `convert_units`, `current_time`,
+`days_until`, `add_days`, `remember` / `recall` (notes per app in `runs/memory/`), `make_image` (the image model),
+`look_at_image` (the vision model on the attached photo, so snap-sort can "split this receipt 3 ways") and
+`search_documents` (the session's uploaded documents). Every call and its result is listed under the answer. An
+agent app gets them next to its own `tools.py`. `toolbox: [calculate, recall]` or `toolbox: none` in an `app.yaml`
+narrows them; ⚙ Settings → Tools turns single tools off everywhere. The tool guide the model reads is
+`apps/_toolbox/prompts/tools.md`. A small model that writes a call as text (`make_image({...})`) instead of a real
+tool call still gets it run.
 **Sessions**: every question and answer is saved per app in `runs/sessions/<app>/` (git-ignored, stays on this
 machine). The left sidebar lists older sessions; click one to reopen it, `+ New session` to start fresh. Each
 session has its own **Model** (top bar): the list shows the downloaded models that fit the app (an agent needs
