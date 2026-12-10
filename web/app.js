@@ -567,6 +567,9 @@ function fillResult(card, r) {
   meta.replaceChildren(
     ...(r.device ? [el("span", { class: `device ${r.device.toLowerCase()}`, title: `Lemonade ran ${r.model} on the ${r.device}${r.backend ? ` with ${r.backend}` : ""}` },
       r.backend ? `${r.device} · ${r.backend}` : r.device), " "] : []),
+    // Lemonade's router picked the model: say which rule did (settings page → Router explains the rules).
+    ...(r.route ? [el("span", { class: "chip route", title: `Lemonade's router (${r.route.router}) sent this prompt to ${r.route.model}` },
+      `↪ ${r.route.rule}`), " "] : []),
     bits.join(" · "));
   if (r.text && !r.audio_b64) meta.append(listenButton(r.text));
   meta.title = r.decode_tokens_per_s != null

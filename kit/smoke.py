@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from kit import llm, offline
+from kit import llm, offline, router
 from kit.config import ROLES, load_config
 
 
@@ -87,9 +87,29 @@ def _checks(cfg, guarded: bool) -> int:
     else:
         s.check("embedding call", False, "skipped: embed model not downloaded")
 
+    _router(cfg, s)
     print(f"INFO hardware  {hardware_line(llm.hardware(cfg))}")
     print("all PASS" if not s.failed else f"FAIL: {s.failed} check(s) failed")
     return 1 if s.failed else 0
+
+
+def _router(cfg, s: Smoke) -> None:
+    """Lemonade's router is optional: INFO until it is registered, then one routed call must work."""
+    st = router.status(cfg)
+    if not st["configured"]:
+        return
+    if st.get("error") or not st["current"]:
+        why = st.get("error") or ("out of date" if st["registered"] else "not registered")
+        print(f"INFO router  {why}; register it with: python -m kit.router (downloads nothing)")
+        return
+    try:
+        r = llm.chat(
+            cfg, [{"role": "user", "content": "Reply with the single word: ok"}], model=router.NAME, max_tokens=10
+        )
+        rule = r.route["rule"] if r.route else "?"
+        s.check("router call", bool(r.route and r.text.strip()), f"{router.NAME}: rule {rule} -> {r.model} {r.ms} ms")
+    except llm.LemonadeError as e:
+        s.check("router call", False, str(e))
 
 
 def hardware_line(hw: dict) -> str:

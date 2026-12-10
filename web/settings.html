@@ -8,6 +8,12 @@
   <style>
     .settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
     .settings > * { min-width: 0; }
+    .routes { margin: 0; padding-left: 1.2rem; display: grid; gap: .25rem; }
+    .routes .model, .trace .model { font-weight: 600; }
+    #router-prompt { flex: 1 1 16rem; min-width: 0; }
+    .trace { margin: .4rem 0 0; padding: 0; list-style: none; display: grid; gap: .15rem; }
+    .trace .yes { color: var(--ok); }
+    .bar { display: inline-block; height: .5rem; border-radius: 3px; background: var(--accent); vertical-align: middle; margin-left: .3rem; }
     .settings h2 { font-size: 1.05rem; margin: 0 0 .2rem; }
     .settings .card > p.muted { margin: 0 0 .8rem; }
     .field { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: .4rem 1rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); }
@@ -64,6 +70,36 @@
         <p class="note" id="profile-note"></p>
       </div>
       <div id="roles"></div>
+    </section>
+
+    <section class="card" id="router-card">
+      <h2>Router: Lemonade picks the model for each prompt</h2>
+      <p class="muted">One model name, <code>user.Kit-Router</code>: Lemonade reads every prompt and sends it to the
+        downloaded model that fits (photos, medical, hard reasoning, everything else). The routes are the
+        <code>router:</code> block of <code>profiles/<span id="router-profile"></span>.yaml</code>.</p>
+      <div class="field">
+        <span class="name">State</span>
+        <div class="control">
+          <span id="router-state">…</span>
+          <button type="button" class="secondary" id="router-register" hidden>Register in Lemonade</button>
+          <button type="button" class="secondary" id="router-use" hidden>Use it for chat</button>
+          <span class="status" data-for="router"></span>
+        </div>
+        <p class="note" id="router-note"></p>
+      </div>
+      <div class="field">
+        <span class="name">Routes</span>
+        <div class="control"><ol class="routes" id="router-routes"></ol></div>
+      </div>
+      <div class="field">
+        <label for="router-prompt">Test a prompt</label>
+        <form class="control" id="router-test">
+          <input type="text" id="router-prompt" placeholder="I burned my hand on the stove, it's blistering">
+          <button type="submit" class="secondary">Which model?</button>
+          <span class="status" data-for="router-test"></span>
+        </form>
+        <div class="note" id="router-result"></div>
+      </div>
     </section>
 
     <section class="card">

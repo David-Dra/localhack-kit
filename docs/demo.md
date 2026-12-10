@@ -84,6 +84,19 @@ Measured (warm): answer 6.6 s, first spoken step 1.2–1.4 s after it. Typing th
 2. Point at the tool calls (`list_files`, `read_file`, `write_file`) and the 📄 `demo-plan.md` link: the file it wrote.
    It can't touch anything outside `apps/desk-agent/sandbox/`. 16 s.
 
+## 8. Lemonade's router: the right model for each prompt (AMD)
+"One model name, and Lemonade decides which local model answers."
+1. **⚙ Settings → Router**. Point at the routes: photos → vision model, medical → MedGemma, hard reasoning →
+   Qwen3-4B, anything else → the fast Qwen3-4B-Instruct. They are plain YAML in `profiles/mac.yaml`.
+2. **Test a prompt**: *"How many weekdays are between March 3 and April 9?"* → `Qwen3-4B · rule hard-to-reasoning`,
+   with the topic scores Lemonade computed (reasoning 0.60, medical 0.33). The embedding model scores every prompt
+   in about 0.2 s, on this machine.
+3. **Use it for chat**, then First Aid: *"I burned my hand on the stove and it's blistering. What do I do?"* The meta
+   line shows `↪ medical-to-medgemma` and MedGemma as the model. 33 s, because MedGemma had to load (11 s to the first
+   token); ask again for the warm time.
+4. On the Ryzen laptop the same routes keep everyday prompts on the **NPU** model and send hard ones to the **iGPU**
+   (`profiles/ryzen.yaml`). Afterwards set the chat model back to the profile default.
+
 ## If something goes wrong
 | You see | Do |
 |---------|----|

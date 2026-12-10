@@ -89,6 +89,13 @@ Per run: `python -m kit --profile cpu`. Per app: a `models:` block in `apps/<nam
 to `runs/settings.json` (git-ignored, this machine only). Order: profile < `config.yaml` < settings page < env vars and
 flags, so `--profile`/`--app`/`LOCALHACK_THINKING` still win at start and the page says so. The Lemonade URL, the
 offline guard and LAN mode are shown read-only: a web page can't turn off what keeps your data on this machine.
+
+**Lemonade's router** (`collection.router`): the `router:` block of a profile lists routes (photos → vision model,
+medical → MedGemma, hard reasoning → Qwen3-4B, everything else → the chat model) in Lemonade's own rule syntax,
+including topics that the embed model scores. `python -m kit.router` (run by the setup scripts, or the button in
+⚙ Settings → Router) registers them as one model, `user.Kit-Router`, from models already downloaded: it downloads
+nothing and leaves out an `optional` route whose model is missing. Pick it as the chat model and every answer shows
+the rule and the model that answered (`↪ medical-to-medgemma`); Settings → Router also explains any test prompt.
 Optional medical model: MedGemma 2 E4B (install, measurements and limits in [docs/medgemma.md](docs/medgemma.md)).
 
 ## Capabilities

@@ -124,20 +124,22 @@ def run_openai(
     messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": query}]
     steps: list[dict] = []
     tokens = output_tokens = 0
+    answered, route = name, None  # a Lemonade router may pick a different model for each step; report the last
     t0 = time.perf_counter()
 
     def result(text: str, **extra) -> llm.Result:
         ms = int((time.perf_counter() - t0) * 1000)
-        device, backend = llm.placement(cfg, name)
+        device, backend = llm.placement(cfg, answered)
         return llm.Result(
             text=text,
             ms=ms,
-            model=name,
+            model=answered,
             tokens=tokens or None,
             output_tokens=output_tokens or None,
             data={"steps": steps, "backend": "openai", **extra},
             device=device,
             backend=backend,
+            route=route,
         )
 
     for _ in range(max_steps):
@@ -145,6 +147,7 @@ def run_openai(
             resp = llm.client(cfg).chat.completions.create(
                 model=name, messages=messages, tools=schemas, tool_choice="auto"
             )
+        answered, route = llm.routed(name, resp)
         tokens += resp.usage.total_tokens if resp.usage else 0
         output_tokens += resp.usage.completion_tokens if resp.usage else 0
         msg = resp.choices[0].message
