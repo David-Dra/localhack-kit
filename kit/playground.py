@@ -47,7 +47,14 @@ def run_pair(cfg: Config, app: AppSpec, req: RunRequest, a: Variant, b: Variant,
         try:
             r = capabilities.run(cfg, app, replace(req, prompt=v.prompt, model=v.model or None))
             out[side] = asdict(r)
-            entry[side] = {"prompt": v.prompt, "model": r.model, "text": r.text, "ms": r.ms, "tokens": r.tokens}
+            entry[side] = {
+                "prompt": v.prompt,
+                "model": r.model,
+                "text": r.text,
+                "ms": r.ms,
+                "tokens": r.tokens,
+                "tokens_per_s": r.tokens_per_s,
+            }
         except Exception as e:  # noqa: BLE001 - one side's failure must not hide the other side's answer
             out[side] = {"error": _error_text(e)}
             entry[side] = {"prompt": v.prompt, "model": v.model, "error": _error_text(e)}

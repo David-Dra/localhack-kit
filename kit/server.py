@@ -6,10 +6,10 @@ from dataclasses import asdict, dataclass, field
 
 from fastapi import FastAPI, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, playground
+from kit import capabilities, llm, playground, sandbox
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import docs, voice
 from kit.config import ROOT, Config
@@ -116,6 +116,12 @@ def create_app(cfg: Config) -> FastAPI:
             prompt,
             model or None,
         )
+
+    @api.get("/api/apps/{name}/files/{path:path}")
+    def sandbox_file(name: str, path: str):
+        file = sandbox.resolve(load_app(cfg.root, name), path)
+        # The model wrote this file: if it is HTML, its scripts must not run with this page's origin.
+        return FileResponse(file, headers={"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"})
 
     @api.get("/api/apps/{name}/docs")
     def docs_list(name: str, session: str = "default"):
