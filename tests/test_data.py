@@ -144,6 +144,32 @@ def scripted(replies):
     return handler, seen
 
 
+@pytest.mark.parametrize(
+    "labels, kind",
+    [
+        (["2026-01", "2026-02", "2026-03"], "line"),
+        (["2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26"], "line"),
+        (["2024", "2025", "2026"], "line"),
+        (["January", "February", "March"], "line"),
+        (["2026-Q1", "2026-Q2", "2026-Q3"], "line"),
+        (["2026-01", "2026-02"], "bar"),  # two points: bars say more
+        (["groceries", "rent", "travel"], "bar"),
+        (["2026-01", "rent", "2026-03"], "bar"),  # not all times
+    ],
+)
+def test_chart_is_a_line_for_numbers_over_time(labels, kind):
+    rows = [{"month": m, "total": i * 10.5} for i, m in enumerate(labels)]
+    assert data.chart(["month", "total"], rows) == {"type": kind, "x": "month", "y": "total"}
+
+
+def test_no_chart_for_long_label_lists_or_text_values():
+    many = [{"name": f"shop {i}", "total": i} for i in range(41)]
+    assert data.chart(["name", "total"], many) is None
+    days = [{"day": f"2026-01-{i % 28 + 1:02d}", "total": i} for i in range(200)]
+    assert data.chart(["day", "total"], days)["type"] == "line"  # a line takes many more points than bars
+    assert data.chart(["a", "b"], [{"a": "x", "b": "y"}, {"a": "z", "b": "w"}]) is None
+
+
 def test_a_question_gets_sql_rows_chart_and_an_answer(app, root, lemonade):
     handler, seen = scripted(
         [

@@ -10,7 +10,8 @@ How each pin was checked: docs/dependencies.md. A file whose hash differs is del
 
 Bundles:
   pyodide   Python in the browser for ▶ Run under code answers (web/run.js): Pyodide's core release from GitHub,
-            plus numpy and pandas (+ their dependencies) checked against the hashes in Pyodide's own lock file.
+            plus numpy, pandas and matplotlib (+ their dependencies) checked against the hashes in Pyodide's own
+            lock file.
   vad       👂 hands-free: hears when you start and stop speaking, in the page (web/handsfree.js). Silero VAD via
             @ricky0123/vad-web and onnxruntime-web, from the npm registry (tarball hashes = npm's integrity).
   diagrams  ```mermaid blocks drawn as diagrams and $$…$$ / \\(…\\) as formulas in answers (web/diagrams.js):
@@ -40,7 +41,7 @@ PYODIDE_URL = (
 )
 PYODIDE_SHA256 = "ff3e5f9d9bc8e98ff30b99515535fc24d375994f47a978c61975d653e162ca37"
 PYODIDE_FILES = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
-PYODIDE_PACKAGES = ("numpy", "pandas")  # their dependencies come along (pyodide-lock.json "depends")
+PYODIDE_PACKAGES = ("numpy", "pandas", "matplotlib")  # their dependencies come along (pyodide-lock.json "depends")
 PACKAGE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/{{file}}"
 
 NPM = "https://registry.npmjs.org"

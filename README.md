@@ -156,7 +156,7 @@ into `apps/vault/sandbox/Inbox/` (a network share, AirDrop, a scanner, Docker's 
 them without the browser; refused ones go to `Inbox/failed/` with a note. **Injection scan**: every document goes
 through `kit/injection.py` (shared with sentinel); hits get **⚠ injection** and their passages are marked as
 untrusted data in the answer prompt. Files stay in `apps/vault/sandbox/` (git-ignored). Demo files are in `apps/vault/samples/`. Other tools file and search through the REST API (`/api/docs`, section *vault*); it's token-protected in LAN mode, so the vault is reachable from a phone. |
-| **data-desk** (`data`) | Questions about a spreadsheet in plain words. Drop a CSV (or click **Try the sample**: six months of personal expenses). It becomes a table in an in-memory SQLite database for the session. The model writes one SELECT from the schema and a few sample rows, and **AMD GAIA's read-only SQLite authorizer** runs it (`gaia.database.sql_safety.readonly`; the kit's own authorizer if GAIA is missing). A query that inserts, updates, deletes, drops or attaches is refused by SQLite itself, so "delete all the rows" shows **🛡 blocked**. Each answer shows the SQL, a bar chart for label-and-number results, and the rows. Queries have a row cap and a 5 s limit. If SQLite rejects a query, the model fixes it once. Cells that read like instructions to an AI are flagged on upload (the sample has one). |
+| **data-desk** (`data`) | Questions about a spreadsheet in plain words. Drop a CSV (or click **Try the sample**: six months of personal expenses). It becomes a table in an in-memory SQLite database for the session. The model writes one SELECT from the schema and a few sample rows, and **AMD GAIA's read-only SQLite authorizer** runs it (`gaia.database.sql_safety.readonly`; the kit's own authorizer if GAIA is missing). A query that inserts, updates, deletes, drops or attaches is refused by SQLite itself, so "delete all the rows" shows **🛡 blocked**. Each answer shows the SQL, a chart for label-and-number results (a line when the labels are dates or months, else bars), and the rows. Queries have a row cap and a 5 s limit. If SQLite rejects a query, the model fixes it once. Cells that read like instructions to an AI are flagged on upload (the sample has one). |
 
 Switch apps with the picker at the top of the page, or start with `python -m kit --app snap-sort`.
 **Voice in every app**: 🎙 next to Send dictates (Whisper), 🔊 Listen on an answer reads it aloud (kokoro, without
@@ -202,8 +202,9 @@ keeps only some. A server is a program that runs with your rights, so list only 
 calculate, units and date tools plus `ask_local_model` / `list_local_models` (Lemonade on this machine) for any MCP
 client: `claude mcp add localhack-kit -- "$PWD/.venv/bin/python" -m kit.mcp_tools` (run it from the repo root).
 **▶ Run** (`web/run.js`): an answer with a ```` ```python ```` block gets a ▶ Run button. The code runs in your
-browser with Pyodide (Python 3.14, numpy, pandas), offline, in a worker whose CSP lets it load only
-`web/vendor/pyodide`: it can't call the kit's API, read your files or reach the internet. ⏹ Stop (or 60 s) ends it.
+browser with Pyodide (Python 3.14, numpy, pandas, matplotlib: plots show under the code), offline, in a worker
+whose CSP lets it load only `web/vendor/pyodide`: it can't call the kit's API, read your files or reach the
+internet. ⏹ Stop (or 60 s) ends it.
 When it fails, 🩹 Fix it asks the model again with the error. The files come from setup
 (`scripts/fetch_vendor.py`, every file checked against a pinned SHA-256; `python -m kit.smoke` says if they're missing).
 **📊 Diagrams and formulas** (`web/diagrams.js`, app page and playground): a ```` ```mermaid ```` block in an answer
