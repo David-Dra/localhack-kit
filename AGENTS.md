@@ -12,6 +12,7 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
 
 ## Commands (run from the repo root; Windows: `.venv\Scripts\python`)
 - `.venv/bin/python -m kit [--app NAME] [--profile P]`: app at http://127.0.0.1:8000 (playground: `/playground.html`)
+  `--online` turns on the web tools (read_url, web_search, web-agent) and the offline guard off; off by default.
 - `.venv/bin/python -m kit.smoke`: proves this machine works. Must print all PASS before you say "done".
 - `.venv/bin/python -m pytest`: unit tests, parallel (Lemonade is faked; sockets to anything but localhost fail).
 - Docker (optional, Lemonade stays on the host): `docker compose up --build`, `docker compose run --rm kit python -m kit.smoke`.

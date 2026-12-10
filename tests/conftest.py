@@ -55,6 +55,8 @@ def _clean_env(monkeypatch):
         "LOCALHACK_TOKEN",
         "LOCALHACK_OFFLINE",
         "LOCALHACK_THINKING",
+        "LOCALHACK_WEB",
+        "LOCALHACK_SEARXNG_URL",
     ):
         monkeypatch.delenv(var, raising=False)
 

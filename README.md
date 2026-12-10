@@ -183,6 +183,13 @@ the session (sqlite-vec ranks them inside SQLite), so a restart keeps them; dele
 Search takes the closest passages by embedding, then the **reranker** (`rerank:` in the profile,
 bge-reranker-v2-m3) reads each one with the question and keeps the best: "Sources (reranked)" under the answer.
 grounded and vault apps use the same reranker. No rerank model downloaded: embedding order, as before.
+**🌐 Web tools (opt-in)**: the kit is offline by default. `python -m kit --online` (or `LOCALHACK_WEB=1`) turns the
+offline guard off and adds two tools: `read_url` (a public page's main text via trafilatura) and `web_search` (a
+private SearXNG on this machine: `docker compose --profile web up -d searxng`, pinned image, 127.0.0.1:8888). The
+header chip then says 🌐 Online. Models still run only in Lemonade. read_url refuses loopback, private and
+link-local addresses at every redirect and connects to the address it checked, so a page or a prompt can't make it
+reach Lemonade, the kit or your network. Page text reaches the model marked as untrusted, with prompt-injection
+findings on top.
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
