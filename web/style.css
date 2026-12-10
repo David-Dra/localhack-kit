@@ -176,6 +176,11 @@ blockquote.passage p { margin: .3rem 0 0; white-space: pre-wrap; font-size: .92r
 details.more { margin-top: .4rem; }
 details.more summary { cursor: pointer; }
 
+/* offline guard chip */
+.badge.offline { color: var(--ok); border-color: var(--ok); font-family: inherit; cursor: help; }
+.badge.offline.bad { color: var(--warn); border-color: var(--warn); }
+.badge.offline.off { color: var(--danger); border-color: var(--danger); }
+
 /* hardware: device badges and the panel */
 .device { display: inline-block; padding: 0 .45rem; border-radius: 999px; font-size: .78rem; font-weight: 700;
   letter-spacing: .02em; border: 1px solid var(--border); color: var(--muted); }

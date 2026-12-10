@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from kit import llm
+from kit import llm, offline
 from kit.config import ROLES, load_config
 
 
@@ -29,8 +29,24 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--profile")
     args = p.parse_args(argv)
     cfg = load_config(profile=args.profile)
+    # Every check below runs behind the offline guard, so a PASS means it works with no internet at all.
+    guarded = offline.wanted()
+    if guarded:
+        offline.install(cfg.lemonade_url)
+    try:
+        return _checks(cfg, guarded)
+    finally:
+        if guarded:
+            offline.uninstall()
+
+
+def _checks(cfg, guarded: bool) -> int:
     s = Smoke()
     print(f"profile={cfg.profile} lemonade={cfg.lemonade_url}")
+    if guarded:
+        s.check("offline guard", offline.probe(), "a connection to a public address was refused in-process")
+    else:
+        print("INFO offline guard  off (LOCALHACK_OFFLINE=0)")
 
     try:
         have = set(llm.downloaded_models(cfg))
