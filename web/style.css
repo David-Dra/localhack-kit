@@ -114,6 +114,17 @@ button.linkish { background: none; border: 0; padding: 0; font-weight: 400; colo
   background-size: 20px 20px;
 }
 
+/* 👥 transcript by speaker: the speaker's colour is a bar beside the name; the text stays in the text colour */
+.turns { margin-top: .6rem; }
+.turn { margin: .3rem 0; line-height: 1.5; }
+.chip.speaker { border-left: 4px solid var(--border); font-weight: 600; }
+.chip.speaker.s0 { border-left-color: #2f80ed; }
+.chip.speaker.s1 { border-left-color: #e8710a; }
+.chip.speaker.s2 { border-left-color: #1e9e6a; }
+.chip.speaker.s3 { border-left-color: #c2408c; }
+.chip.speaker.s4 { border-left-color: #8e6bd8; }
+.chip.speaker.s5 { border-left-color: #8a8f98; }
+
 /* layout */
 .layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
 .wrap { max-width: 900px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 1.5rem 1.2rem 4rem; }

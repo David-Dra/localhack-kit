@@ -27,6 +27,9 @@ Bundles:
   injection the prompt-injection classifier (kit/injection.py): ProtectAI's deberta-v3-base-prompt-injection-v2 ONNX
             export and its tokenizer.json from Hugging Face at a fixed commit (~740 MB), into
             models/prompt-injection/. Apache-2.0.
+  diarize   who spoke when (kit/diarize.py, with the sherpa-onnx package): pyannote segmentation-3.0 (MIT) and
+            3D-Speaker's ERes2Net English speaker embedding (Apache-2.0) ONNX models from Hugging Face at fixed
+            commits (~32 MB), into models/diarize/.
 """
 
 from __future__ import annotations
@@ -127,6 +130,19 @@ INJECTION_URL = (
     "https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2/resolve/"
     "90c9989b1a342275dd0d1a95aad283c04e075671/onnx/{file}"
 )
+# sherpa-onnx's maintainer's Hugging Face copies, at fixed commits; hashes = Hugging Face's LFS SHA-256.
+DIARIZE_FILES = {  # name in models/diarize: (url, sha256)
+    "pyannote-segmentation-3.0.onnx": (
+        "https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/"
+        "9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.onnx",
+        "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079",
+    ),
+    "3dspeaker-eres2net-en-voxceleb-16k.onnx": (
+        "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/"
+        "7829dca2f727a909e19d85983779c16db91a8f98/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx",
+        "c4947caf150b8502fdd75bbe4089b971ab1ec42e90ee3ba547faca2cde44d9ee",
+    ),
+}
 INJECTION_FILES = {
     "model.onnx": "f0ea7f239f765aedbde7c9e163a7cb38a79c5b8853d3f76db5152172047b228c",
     "tokenizer.json": "752fe5f0d5678ad563e1bd2ecc1ddf7a3ba7e2024d0ac1dba1a72975e26dff2f",
@@ -358,6 +374,21 @@ def fetch_injection() -> None:
     print(f"  ok   injection (deberta-v3-base-prompt-injection-v2) -> {injection_dir()}")
 
 
+# ---------- diarize ----------
+def diarize_dir() -> Path:
+    return MODELS / "diarize"
+
+
+def diarize_missing() -> list[str]:
+    return [n for n in DIARIZE_FILES if not (diarize_dir() / n).is_file()]
+
+
+def fetch_diarize() -> None:
+    for name, (url, want) in DIARIZE_FILES.items():
+        download(url, want, diarize_dir() / name)
+    print(f"  ok   diarize (pyannote segmentation-3.0 + 3D-Speaker ERes2Net) -> {diarize_dir()}")
+
+
 BUNDLES = {
     "pyodide": (fetch_pyodide, pyodide_missing),
     "vad": (fetch_vad, vad_missing),
@@ -367,6 +398,7 @@ BUNDLES = {
     "ocr": (fetch_ocr, ocr_missing),
     "faces": (fetch_faces, faces_missing),
     "injection": (fetch_injection, injection_missing),
+    "diarize": (fetch_diarize, diarize_missing),
 }
 
 

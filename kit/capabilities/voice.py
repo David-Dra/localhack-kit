@@ -1,5 +1,8 @@
 """voice: speech in (Whisper), the app's prompt over the transcript, speech out (kokoro).
 
+With `speakers: auto` (or a number) in app.yaml, the recording is first split by speaker on this machine
+(kit/diarize.py) and each turn transcribed on its own, so the prompt sees "Speaker 1 (0:05): ..." lines.
+
 Lemonade's whisper.cpp backend on macOS accepts WAV only (webm/m4a give HTTP 500), so the page records with
 MediaRecorder and converts to 16 kHz mono WAV in the browser before upload.
 """
@@ -12,7 +15,7 @@ import time
 
 import openai
 
-from kit import llm
+from kit import diarize, llm
 from kit.apps import AppSpec, NotFound, RunRequest
 from kit.capabilities.vision import with_summary
 from kit.config import Config
@@ -20,6 +23,7 @@ from kit.prompts import render, schema
 
 DEFAULT_VOICE = "af_heart"  # kokoro voice; an app can set `voice:` in app.yaml
 MAX_TTS_CHARS = 600  # long replies take long to speak; the full text is still on screen
+MIN_TURN_SECONDS = 0.5  # shorter speaker turns are not transcribed
 _CITES = re.compile(r"\s*\[S\d+[^\]]*\]")  # grounded answers cite [S3]; read aloud it is noise
 _LINKS = re.compile(r"https?://\S+")
 _MARKUP = re.compile(r"[*`#>|]+")
@@ -78,6 +82,56 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     return with_summary(llm.chat_json(cfg, messages, shape, role="chat", model=req.model), parsed=True)
 
 
+def samples(app: AppSpec) -> list[str]:
+    """apps/<name>/samples/*.wav: recordings the page offers as ▶ Try the sample."""
+    folder = app.dir / "samples"
+    return sorted(p.name for p in folder.glob("*.wav") if p.is_file()) if folder.is_dir() else []
+
+
+def sample_path(app: AppSpec, name: str):
+    if name not in samples(app):  # only listed names: no paths
+        raise NotFound(f"no sample recording '{name}' in app '{app.name}'")
+    return app.dir / "samples" / name
+
+
+def speakers_wanted(app: AppSpec) -> int | None:
+    """app.yaml `speakers:` → None (no diarization), 0 (find out how many: `auto` or `true`) or how many people."""
+    value = app.options.get("speakers")
+    if value in (None, False, "no", "off"):
+        return None
+    if value in (True, "auto"):
+        return 0
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{app.name}/app.yaml speakers: must be auto or a number of people") from None
+    if not 1 <= n <= 20:
+        raise ValueError(f"{app.name}/app.yaml speakers: {n} is not between 1 and 20")
+    return n
+
+
+def who_said_what(cfg: Config, audio: bytes, filename: str, speakers: int = 0) -> tuple[list[dict] | None, str | None]:
+    """([{speaker, start, end, text}], None), or (None, why) when there is nothing to split by speaker: the models
+    aren't installed, the audio isn't WAV, or one voice was heard. Each turn is transcribed on its own."""
+    if not diarize.available():
+        return None, diarize.MISSING
+    try:
+        samples = diarize.read_wav(audio)
+    except ValueError as e:
+        return None, f"no speaker labels: {e}"
+    found, ms = diarize.diarize(samples, speakers)
+    if len({t.speaker for t in found}) < 2 and speakers != 1:
+        return None, f"one voice heard ({ms} ms), so no speaker labels"
+    turns = []
+    for t in found:
+        if t.end - t.start < MIN_TURN_SECONDS:
+            continue  # Whisper makes up words ("Thank you.") for a blip this short
+        text = transcribe(cfg, diarize.to_wav(diarize.cut(samples, t)), f"turn-{len(turns) + 1}.wav")
+        if text:
+            turns.append({"speaker": t.speaker, "start": t.start, "end": t.end, "text": text})
+    return turns or None, None if turns else "no speech recognised in the speaker turns"
+
+
 def pipeline(
     cfg: Config, app: AppSpec, audio: bytes, filename: str, prompt: str = "system", model: str | None = None
 ) -> dict:
@@ -85,7 +139,13 @@ def pipeline(
     if prompt not in app.prompts:
         raise NotFound(f"prompt '{prompt}' not found in app '{app.name}' (prompts: {', '.join(app.prompts)})")
     t0 = time.perf_counter()
-    transcript = transcribe(cfg, audio, filename)
+    turns, diarize_note = None, None
+    if speakers_wanted(app) is not None:
+        turns, diarize_note = who_said_what(cfg, audio, filename, speakers_wanted(app))
+    if turns:
+        transcript = "\n".join(f"Speaker {t['speaker'] + 1} ({diarize.stamp(t['start'])}): {t['text']}" for t in turns)
+    else:
+        transcript = transcribe(cfg, audio, filename)
     if not transcript:
         raise ValueError("no speech recognised: try again, closer to the microphone")
     result = run(cfg, app, RunRequest(input=transcript, prompt=prompt, model=model))
@@ -98,6 +158,8 @@ def pipeline(
         tts_error = str(e)
     return {
         "transcript": transcript,
+        **({"turns": turns} if turns else {}),
+        **({"diarize_note": diarize_note} if diarize_note else {}),
         "text": result.text,
         "data": result.data,
         "audio_b64": audio_b64,

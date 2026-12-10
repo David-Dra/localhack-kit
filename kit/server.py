@@ -290,6 +290,15 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         sessions.append(cfg, app, session, {"input": "", "prompt": prompt, **result})
         return result
 
+    @api.get("/api/apps/{name}/audio-samples", tags=["voice"])
+    def audio_samples(name: str):
+        """The app's sample recordings (apps/<name>/samples/*.wav), offered as ▶ Try the sample."""
+        return {"samples": voice.samples(load_app(cfg.root, name))}
+
+    @api.get("/api/apps/{name}/audio-samples/{sample}", tags=["voice"])
+    def audio_sample(name: str, sample: str):
+        return FileResponse(voice.sample_path(load_app(cfg.root, name), sample), media_type="audio/wav")
+
     @api.post("/api/apps/{name}/transcribe")
     async def transcribe(name: str, file: UploadFile):
         """Speech to text for any app (the page's 🎙 button). WAV: the page converts recordings first."""
