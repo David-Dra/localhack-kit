@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "merchant": { "type": ["string", "null"] },
+    "date": { "type": ["string", "null"], "description": "YYYY-MM-DD" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "price": { "type": ["number", "null"] } },
+        "required": ["name", "price"],
+        "additionalProperties": false
+      }
+    },
+    "total": { "type": ["number", "null"] },
+    "currency": { "type": ["string", "null"] },
+    "summary": { "type": "string" }
+  },
+  "required": ["merchant", "date", "items", "total", "currency", "summary"],
+  "additionalProperties": false
+}

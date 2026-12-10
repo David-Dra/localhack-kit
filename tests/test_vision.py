@@ -66,3 +66,52 @@ def test_missing_image_400(cfg, app):
 def test_non_image_data_url_400(cfg, app):
     with pytest.raises(ValueError, match="image"):
         run_capability(cfg, app, RunRequest(image="data:text/plain;base64,aGk="))
+
+
+# ---------- prompts/<name>.schema.json: the answer is held to a JSON schema ----------
+SCHEMA = {
+    "type": "object",
+    "properties": {"total": {"type": "number"}, "summary": {"type": "string"}},
+    "required": ["total", "summary"],
+    "additionalProperties": False,
+}
+
+
+def test_schema_file_is_sent_as_response_format(cfg, app, lemonade):
+    (app.dir / "prompts" / "receipt.schema.json").write_text(json.dumps(SCHEMA), encoding="utf-8")
+    seen = lemonade(lambda req: httpx.Response(200, json=chat_completion('{"total": 3.7, "summary": "bread"}')))
+    r = run_capability(cfg, app, RunRequest(image=PNG, prompt="receipt"))
+    fmt = json.loads(seen[0].content)["response_format"]
+    assert fmt == {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": SCHEMA}}
+    assert r.schema == "enforced" and r.data == {"total": 3.7, "summary": "bread"} and r.text == "bread"
+
+
+def test_no_schema_file_no_response_format(cfg, app, lemonade):
+    seen = lemonade(lambda req: httpx.Response(200, json=chat_completion('{"summary": "x"}')))
+    r = run_capability(cfg, app, RunRequest(image=PNG))
+    assert "response_format" not in json.loads(seen[0].content) and r.schema is None
+
+
+def test_backend_refusing_the_schema_falls_back_to_plain(cfg, app, lemonade):
+    """A backend without grammar support (400) gets the plain request; the answer is parsed as before."""
+    (app.dir / "prompts" / "receipt.schema.json").write_text(json.dumps(SCHEMA), encoding="utf-8")
+
+    def handler(req):
+        if "response_format" in json.loads(req.content):
+            return httpx.Response(400, json={"error": {"message": "response_format not supported"}})
+        return httpx.Response(200, json=chat_completion('```json\n{"total": 1, "summary": "ok"}\n```'))
+
+    seen = lemonade(handler)
+    r = run_capability(cfg, app, RunRequest(image=PNG, prompt="receipt"))
+    assert len(seen) == 2 and r.schema == "unsupported" and r.data["total"] == 1
+
+
+def test_broken_schema_file_says_so(cfg, app):
+    (app.dir / "prompts" / "receipt.schema.json").write_text('{"type": "array"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="receipt.schema.json"):
+        run_capability(cfg, app, RunRequest(image=PNG, prompt="receipt"))
+
+
+def test_schema_files_are_not_prompts(cfg, app):
+    (app.dir / "prompts" / "receipt.schema.json").write_text(json.dumps(SCHEMA), encoding="utf-8")
+    assert load_app(cfg.root, "snap-sort").prompts == ["receipt", "system"]
