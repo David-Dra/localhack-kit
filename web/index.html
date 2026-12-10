@@ -46,8 +46,12 @@
       <div id="extra-inputs"></div>
       <textarea id="input" rows="3" placeholder="Type your question…" aria-label="Input"></textarea>
       <div class="row">
-        <span class="muted hint">⌘/Ctrl + Enter to send</span>
-        <button id="send" type="submit">Send</button>
+        <span id="hint" class="muted hint" aria-live="polite">⌘/Ctrl + Enter to send</span>
+        <span class="actions">
+          <button id="mic" type="button" class="secondary" title="Speak instead of typing (Whisper, on this machine)"
+            aria-label="Speak your question">🎙</button>
+          <button id="send" type="submit">Send</button>
+        </span>
       </div>
     </form>
 

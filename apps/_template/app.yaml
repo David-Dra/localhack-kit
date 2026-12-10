@@ -28,8 +28,11 @@ ui: text
 #   vision: Qwen3-VL-4B-Instruct-GGUF
 #   image: SD-Turbo-GGUF
 
+# Every text app has a 🎙 button (speak instead of typing) and 🔊 Listen on each answer, both local.
+# hands_free: true         # send as soon as the dictation is transcribed, then read the answer aloud
+# voice: af_heart          # kokoro voice for 🔊 and spoken replies
+
 # Capability options (only the one matching `entry` is read):
-# voice: af_heart          # voice: kokoro voice for the spoken reply
 # agent_backend: auto      # agent: auto (GAIA, else plain loop) | gaia | openai
 # max_steps: 8             # agent: model turns before it stops
 # image_size: 512x512      # imagegen: output size

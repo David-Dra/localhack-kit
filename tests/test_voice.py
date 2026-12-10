@@ -98,6 +98,49 @@ def test_text_run_works_without_audio(client, lemonade):
     assert [q.url.path.rsplit("/v1", 1)[1] for q in seen] == ["/chat/completions"]
 
 
+def test_any_app_can_transcribe(client, lemonade, cfg):
+    """The page's 🎙 button: speech to text for a text app, nothing else is called."""
+    make_app(cfg.root, "helper")
+    seen = lemonade(fake_voice())
+    r = client.post("/api/apps/helper/transcribe", files={"file": ("question.wav", WAV, "audio/wav")})
+    assert r.status_code == 200, r.text
+    assert r.json()["text"] == "Buy milk and call Anna on Friday."
+    assert [q.url.path.rsplit("/v1", 1)[1] for q in seen] == ["/audio/transcriptions"]
+
+
+def test_speak_reads_an_answer_without_citations_in_the_apps_voice(client, lemonade, cfg):
+    make_app(cfg.root, "aid", voice="am_michael")
+    seen = lemonade(fake_voice())
+    answer = "1. Keep the person **still**. [S23]\n2. Remove rings. [S23, S4]\nSee https://example.org/x"
+    r = client.post("/api/apps/aid/speak", json={"text": answer})
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "audio/wav" and r.content == SPOKEN
+    speech = json.loads(seen[0].content)
+    assert speech["input"] == "1. Keep the person still. 2. Remove rings. See"
+    assert speech["voice"] == "am_michael" and speech["model"] == "mac-tts"
+
+
+def test_speak_refuses_nothing_to_say(client, lemonade):
+    seen = lemonade(fake_voice())
+    r = client.post("/api/apps/voice-notes/speak", json={"text": " [S1] ** "})
+    assert r.status_code == 400 and seen == []
+
+
+@pytest.mark.parametrize(
+    "text, limit, expected",
+    [
+        ("Short. [S1]", 600, "Short."),
+        ("First sentence here. Second one is longer than the limit.", 30, "First sentence here."),
+        ("Tiny. Then a sentence far longer than the limit.", 30, "Tiny. Then a sentence far…"),  # no 3-word stub
+        ("no sentence end anywhere in this long text", 20, "no sentence end…"),
+    ],
+)
+def test_speakable(text, limit, expected):
+    from kit.capabilities.voice import speakable
+
+    assert speakable(text, limit) == expected
+
+
 @pytest.mark.parametrize(
     "text, expected",
     [
