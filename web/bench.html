@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="theme-color" content="#101317">
+  <meta name="theme-color" content="#020617">
   <meta name="apple-mobile-web-app-title" content="localhack">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -24,57 +24,57 @@
     .picks-head { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: baseline; margin: .2rem 0 .4rem; }
     .picks-head button.linkish { font-size: .85rem; }
     .run-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .8rem; }
-    .progress { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: .7rem; }
-    .progress > span { display: block; height: 100%; width: 0; background: var(--chart); border-radius: 999px; transition: width .2s; }
+    .progress { height: 6px; border-radius: 9999px; background: var(--raised); overflow: hidden; margin-top: .7rem; }
+    .progress > span { display: block; height: 100%; width: 0; background: var(--brand); border-radius: 9999px; transition: width .2s; }
     .table-wrap { overflow-x: auto; }
     .board { border-collapse: collapse; width: 100%; font-size: .86rem; }
-    .board th, .board td { text-align: left; padding: .4rem .5rem; border-top: 1px solid var(--border); vertical-align: middle; }
-    .board thead th { border-top: 0; font-size: .78rem; color: var(--muted); font-weight: 600; vertical-align: bottom; }
+    .board th, .board td { text-align: left; padding: .4rem .5rem; border-top: 1px solid var(--line); vertical-align: middle; }
+    .board thead th { border-top: 0; font-size: .78rem; color: var(--muted); font-weight: 500; vertical-align: bottom; }
     .board td.num, .board th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .board .rank { color: var(--muted); font-variant-numeric: tabular-nums; width: 1.5rem; }
     .board td.model { min-width: 10rem; }
-    .board .model button { background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
-    .board .model button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .board .model button { background: none; border: 0; border-radius: 0; padding: 0; color: var(--fg-strong); font: inherit; font-weight: 500; text-align: left; }
+    .board .model button:hover { color: var(--brand-fg-hi); }
     .board .model .sub { display: block; color: var(--muted); font-size: .75rem; font-weight: 400; }
     .meter { display: grid; gap: 3px; min-width: 3.6rem; }
     .meter .v { font-variant-numeric: tabular-nums; }
-    .meter .track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
-    .meter .fill { display: block; height: 100%; background: var(--chart); border-radius: 2px; }
+    .meter .track { height: 4px; background: var(--raised); border-radius: 2px; overflow: hidden; }
+    .meter .fill { display: block; height: 100%; background: var(--brand); border-radius: 2px; }
     .meter.big { min-width: 7rem; }
-    .meter.big .v { font-weight: 650; font-size: 1rem; }
+    .meter.big .v { font-weight: 500; font-size: 1rem; color: var(--fg-strong); }
     .meter.big .track { height: 8px; border-radius: 4px; }
     .meter.big .fill { border-radius: 4px; }
-    .detail td { background: var(--bg); }
+    .detail td { background: var(--canvas); }
     .task-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; }
     .task-list li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: .5rem; font-size: .82rem; }
-    .task-list .score { font-variant-numeric: tabular-nums; font-weight: 650; }
+    .task-list .score { font-variant-numeric: tabular-nums; font-weight: 600; }
     .task-list .score.zero { color: var(--danger); }
     .task-list code { font-size: .78rem; }
     .task-list .reply { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
     .chart-wrap { position: relative; }
     .scatter { width: 100%; height: auto; display: block; overflow: visible; }
-    .scatter .grid line { stroke: var(--border); stroke-width: 1; }
+    .scatter .grid line { stroke: var(--line); stroke-width: 1; }
     .scatter .axis text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
     .scatter .axis-title { fill: var(--muted); font-size: 11px; }
-    .scatter .frontier-line { fill: none; stroke: var(--chart); stroke-width: 2; stroke-dasharray: 4 3; }
+    .scatter .frontier-line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-dasharray: 4 3; }
     .scatter .dot { stroke: var(--surface); stroke-width: 2; }
-    .scatter .dot.front { fill: var(--chart); }
+    .scatter .dot.front { fill: var(--brand); }
     .scatter .dot.other { fill: var(--muted); }
-    .scatter .lbl { fill: var(--text); font-size: 11px; }
+    .scatter .lbl { fill: var(--fg); font-size: 11px; }
     .scatter .hit { fill: transparent; cursor: pointer; }
-    .scatter .hit:focus-visible { outline: none; stroke: var(--accent); stroke-width: 2; }
+    .scatter .hit:focus-visible { outline: none; stroke: var(--ring); stroke-width: 2; }
     .legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--muted); margin: .4rem 0 0; }
     .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
-    .tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px; padding: .45rem .6rem; font-size: .8rem; box-shadow: var(--shadow);
-      max-width: 18rem; }
+    .tip { position: fixed; z-index: 10; pointer-events: none; background: var(--raised); color: var(--fg);
+      border: 1px solid var(--line-hi); border-radius: .6rem; padding: .45rem .6rem; font-size: .8rem;
+      font-variant-numeric: tabular-nums; max-width: 18rem; }
     .tasks { display: grid; gap: .9rem; }
     .tasks h3 { font-size: .9rem; margin: 0 0 .3rem; }
     .tasks ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; font-size: .85rem; }
     .tasks .rule { display: block; color: var(--muted); font-size: .78rem; }
     .empty { color: var(--muted); font-size: .9rem; margin: .4rem 0; }
     .status { font-size: .85rem; color: var(--muted); }
-    .status.ok { color: var(--ok); }
+    .status.ok { color: var(--success); }
     .status.bad { color: var(--danger); }
   </style>
 </head>

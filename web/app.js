@@ -30,18 +30,6 @@ function store(key, value) {
   try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { return null; }
 }
 
-// ---------- theme ----------
-function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; }
-applyTheme(store("lk-theme"));
-$("#theme-toggle").addEventListener("click", () => {
-  const dark = document.documentElement.dataset.theme
-    ? document.documentElement.dataset.theme === "dark"
-    : matchMedia("(prefers-color-scheme: dark)").matches;
-  const next = dark ? "light" : "dark";
-  applyTheme(next);
-  store("lk-theme", next);
-});
-
 // The offline guard: the server process refuses connections that would leave this machine / network.
 function showOffline(o, online) {
   const chip = $("#offline-chip");
@@ -778,7 +766,7 @@ function renderData(container, data) {
 }
 
 // Data Desk: a number over time (rows in the query's order) as one line. Axis text stays in the text colours, the
-// line in --chart; hover a point (or focus it) for its exact value.
+// line in --brand; hover a point (or focus it) for its exact value.
 function lineChart(rows, x, y, fmt) {
   const NS = "http://www.w3.org/2000/svg";
   const svgEl = (tag, attrs, ...kids) => {

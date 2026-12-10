@@ -31,23 +31,11 @@ function store(key, value) {
   return null;
 }
 
-// ---------- theme (same key as the main page) ----------
-function applyTheme(t) {
-  if (t) document.documentElement.dataset.theme = t;
-  else delete document.documentElement.dataset.theme;
-}
-applyTheme(store("lk-theme"));
-$("#theme").value = store("lk-theme") || "";
-$("#theme").addEventListener("change", (e) => { store("lk-theme", e.target.value || null); applyTheme(e.target.value); });
-$("#theme-toggle").addEventListener("click", () => {
-  const dark = document.documentElement.dataset.theme
-    ? document.documentElement.dataset.theme === "dark"
-    : matchMedia("(prefers-color-scheme: dark)").matches;
-  const next = dark ? "light" : "dark";
-  applyTheme(next);
-  store("lk-theme", next);
-  $("#theme").value = next;
-});
+// ---------- theme (web/common.js keeps it; this select lists every theme in web/themes.css) ----------
+$("#theme").replaceChildren(...kitTheme.THEMES.map(([id, name]) => new Option(name, id)));
+$("#theme").value = kitTheme.current();
+$("#theme").addEventListener("change", (e) => kitTheme.set(e.target.value));
+document.addEventListener("kit-theme", () => { $("#theme").value = kitTheme.current(); });
 
 // ---------- saving ----------
 function status(key, text, cls = "") {

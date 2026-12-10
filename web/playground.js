@@ -30,18 +30,6 @@ function store(key, value) {
   try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { return null; }
 }
 
-// ---------- theme (shared key with the app page) ----------
-function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; }
-applyTheme(store("lk-theme"));
-$("#theme-toggle").addEventListener("click", () => {
-  const dark = document.documentElement.dataset.theme
-    ? document.documentElement.dataset.theme === "dark"
-    : matchMedia("(prefers-color-scheme: dark)").matches;
-  const next = dark ? "light" : "dark";
-  applyTheme(next);
-  store("lk-theme", next);
-});
-
 // ---------- health ----------
 async function checkHealth() {
   const banner = $("#health-banner");

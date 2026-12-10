@@ -201,5 +201,5 @@ Rules that bit before, enforced by code rather than memory, because 4 people and
 
 ## Left to the builder
 - Exact default model IDs per profile (pick from Lemonade's model list at build time; Mac ≤ 16 GB total).
-- Page styling (clean, dark/light, readable on a projector).
+- Page styling: `docs/design-guide.md` (design language and unslop checklist), theme tokens in `web/themes.css`.
 - How GAIA's agent loop is wrapped behind the HTTP endpoint (streaming or not).

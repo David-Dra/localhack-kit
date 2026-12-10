@@ -32,6 +32,8 @@ Bundles:
             commits (~32 MB), into models/diarize/.
   barcode   🔳 QR codes and barcodes in photos, read in the page (web/barcode.js): zxing-wasm 3.1.8's reader build
             (JS + .wasm, ~1 MB) from the npm registry, into web/vendor/barcode/. MIT.
+  font      the page font: Plus Jakarta Sans (variable weight, Latin + Latin Extended woff2, ~50 KB) from
+            @fontsource-variable/plus-jakarta-sans 5.3.0 on the npm registry, into web/vendor/font/. OFL-1.1.
 """
 
 from __future__ import annotations
@@ -71,6 +73,17 @@ BARCODE_ARCHIVES = (  # (url, sha256, {member: name in web/vendor/barcode})
         {
             "package/dist/iife/reader/index.js": "zxing-reader.js",
             "package/dist/reader/zxing_reader.wasm": "zxing_reader.wasm",
+        },
+    ),
+)
+FONT_ARCHIVES = (  # (url, sha256, {member: name in web/vendor/font}); web/style.css has the @font-face rules
+    (
+        f"{NPM}/@fontsource-variable/plus-jakarta-sans/-/plus-jakarta-sans-5.3.0.tgz",
+        "271d7863880f0de211d9d44534e16907fba50cf6d47245de1938ff392ab5a30a",
+        {
+            "package/files/plus-jakarta-sans-latin-wght-normal.woff2": "plus-jakarta-sans-latin.woff2",
+            "package/files/plus-jakarta-sans-latin-ext-wght-normal.woff2": "plus-jakarta-sans-latin-ext.woff2",
+            "package/LICENSE": "LICENSE-OFL.txt",
         },
     ),
 )
@@ -325,6 +338,20 @@ def fetch_barcode() -> None:
     print(f"  ok   barcode (zxing-wasm 3.1.8 reader) -> {barcode_dir()}")
 
 
+# ---------- font ----------
+def font_dir() -> Path:
+    return VENDOR / "font"
+
+
+def font_missing() -> list[str]:
+    return _archives_missing(font_dir(), FONT_ARCHIVES)
+
+
+def fetch_font() -> None:
+    _fetch_archives(font_dir(), FONT_ARCHIVES)
+    print(f"  ok   font (Plus Jakarta Sans, @fontsource-variable 5.3.0) -> {font_dir()}")
+
+
 # ---------- wakeword ----------
 def wakeword_dir() -> Path:
     return MODELS / "openwakeword"
@@ -426,6 +453,7 @@ BUNDLES = {
     "injection": (fetch_injection, injection_missing),
     "diarize": (fetch_diarize, diarize_missing),
     "barcode": (fetch_barcode, barcode_missing),
+    "font": (fetch_font, font_missing),
 }
 
 

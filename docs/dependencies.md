@@ -55,6 +55,7 @@ checked. To add or bump one, run the same checks first:
 | mermaid | 12.3.0 | diagrams in answers (#67) | MIT | github.com/mermaid-js/mermaid |
 | KaTeX | 0.19.1 | formulas in answers (#67) | MIT | github.com/KaTeX/KaTeX |
 | zxing-wasm (reader build: zxing-cpp compiled to WebAssembly) | 3.1.8 | 🔳 QR codes and barcodes (#73) | MIT (zxing-cpp Apache-2.0) | github.com/Sec-ant/zxing-wasm |
+| Plus Jakarta Sans (variable, Latin + Latin Extended woff2, via @fontsource-variable/plus-jakarta-sans) | 5.3.0 | the page font (`web/style.css`) | OFL-1.1 | npmjs.com/package/@fontsource-variable/plus-jakarta-sans |
 | PP-OCRv5 mobile det + latin rec (ONNX) | HF commits `e6f4fa85`, `89d3a50e` | 🔤 fast OCR (#69), models only | Apache-2.0 | huggingface.co/PaddlePaddle |
 | YuNet `face_detection_yunet_2023mar.onnx` (OpenCV Zoo) | HF commit `3cc26e7f` | 🙈 blur faces (#70), model only | MIT | huggingface.co/opencv/face_detection_yunet |
 | sherpa-onnx (+ sherpa-onnx-core) | 2.0.3 | who spoke when (#72): `kit/diarize.py` | Apache-2.0 | github.com/k2-fsa/sherpa-onnx |
@@ -103,6 +104,11 @@ zxing-wasm (#73): the npm tarball matched the registry's sha512 `integrity` and 
 days old. GuardDog's npm scan found nothing. Only two files are kept: the reader's IIFE script and its `.wasm`. By
 default the script would load the `.wasm` from jsDelivr; `web/barcode.js` overrides `locateFile` so it always comes
 from `web/vendor/barcode/`, and a test checks that override. It decodes in the page; no image leaves the browser.
+
+Plus Jakarta Sans (the page font): the npm tarball matched the registry's sha512 `integrity` and is pinned by SHA-256; 5.3.0
+was nearly five months old (5.3.1, 4 days old, was skipped). GuardDog's npm scan found nothing. The package is only
+CSS and font files; just the two `wght-normal` woff2 files (both checked to start with the `wOF2` signature) and the
+OFL licence text are kept. The `@font-face` rules are in `web/style.css`, so no package CSS is loaded.
 
 ## Rejected
 
