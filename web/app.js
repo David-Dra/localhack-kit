@@ -217,9 +217,13 @@ const UI = {
         title: "Pixelate every face in this photo before it is sent or saved (YuNet, on this machine)" }, "🙈 Blur faces");
       const blurNote = el("span", { class: "muted hint" });
       const codes = el("div"); // 🔳 QR codes and barcodes found in the photo (web/barcode.js)
-      const take = async (file) => {
+      // 🖥 one frame of a shared screen or window becomes the picture; sharing stops right after it.
+      const screen = el("button", { type: "button", class: "secondary", hidden: "",
+        title: "Share a screen or window: one still frame of it becomes the picture (nothing is recorded)" }, "🖥 Screen");
+      screen.hidden = !navigator.mediaDevices?.getDisplayMedia; // desktop browsers; phones can't share a screen
+      const take = async (file, maxSide) => {
         if (!file || !file.type.startsWith("image/")) return;
-        state.image = await downscale(file);
+        state.image = await downscale(file, maxSide);
         state.codes = [];
         codes.replaceChildren();
         preview.src = state.image;
@@ -249,6 +253,13 @@ const UI = {
           blurNote.textContent = ` ${e.message}`;
         }
       });
+      screen.addEventListener("click", async () => {
+        try {
+          await take(await grabScreen(), 1600); // screens are mostly text: keep more pixels than a photo
+        } catch (e) {
+          if (e.name !== "NotAllowedError") blurNote.textContent = ` ${e.message}`; // NotAllowed: picker cancelled
+        }
+      });
       state.image = null;
       zone.addEventListener("click", () => input.click());
       zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") input.click(); });
@@ -256,7 +267,7 @@ const UI = {
       zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
       zone.addEventListener("dragleave", () => zone.classList.remove("over"));
       zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); take(e.dataTransfer.files[0]); });
-      root.append(zone, preview, codes, el("div", { class: "pic-actions" }, blur, blurNote));
+      root.append(zone, preview, codes, el("div", { class: "pic-actions" }, screen, blur, blurNote));
       $("#input").placeholder = "Optional note, e.g. \"only the drinks\"";
     },
     collect() {
@@ -497,6 +508,30 @@ function encodeWav(samples, rate) {
     v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
   }
   return new Blob([buf], { type: "audio/wav" });
+}
+
+// 🖥 The browser asks which screen, window or tab to share; one frame is drawn to a PNG and every track is
+// stopped at once, so the "sharing" indicator goes away and nothing keeps watching the screen.
+async function grabScreen() {
+  const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+  try {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.srcObject = stream;
+    await video.play();
+    const frame = video.requestVideoFrameCallback ? new Promise((r) => video.requestVideoFrameCallback(r)) : null;
+    await Promise.race([frame, new Promise((r) => setTimeout(r, 500))].filter(Boolean));
+    if (!video.videoWidth) throw new Error("The shared screen sent no picture.");
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    return new File([blob], "screen.png", { type: "image/png" });
+  } finally {
+    stream.getTracks().forEach((t) => t.stop());
+  }
 }
 
 // Resize big photos before upload: a 12 MP phone photo is slow for a 4B vision model and adds nothing.

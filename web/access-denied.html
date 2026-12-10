@@ -7,5 +7,20 @@
 <h1>Access token needed</h1>
 <p>This kit only opens on this network with its access link. On the computer running it, click
 <b>📱 Phone</b> in the top bar and scan the QR code, or copy the link printed in its terminal.</p>
+<!-- An app added to an iPhone's home screen keeps its own cookies, so it signs in once more here. -->
+<form id="sign-in" style="display:flex;gap:.5rem;flex-wrap:wrap">
+  <input id="link" aria-label="Access link or token" placeholder="Paste the access link or token"
+    autocomplete="off" style="flex:1;min-width:12rem;font:inherit;padding:.4rem">
+  <button style="font:inherit;padding:.4rem .9rem">Sign in</button>
+</form>
+<script>
+  document.getElementById("sign-in").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = document.getElementById("link").value.trim();
+    let token = text;
+    try { token = new URL(text).searchParams.get("token") || text; } catch {}
+    if (token) location.href = `/?token=${encodeURIComponent(token)}`; // the server swaps it for a cookie
+  });
+</script>
 </body>
 </html>

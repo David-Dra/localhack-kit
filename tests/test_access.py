@@ -48,6 +48,25 @@ def test_token_link_becomes_a_cookie_and_leaves_the_url(cfg, gate):
     assert c.get("/api/health").status_code == 200  # the cookie now opens everything
 
 
+def test_the_app_manifest_and_icons_open_without_the_token_and_nothing_else_does(cfg, gate):
+    """A phone fetches the manifest without cookies when it adds the kit to its home screen."""
+    c = phone(cfg, gate)
+    r = c.get("/manifest.webmanifest")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/manifest+json")
+    assert "token" not in r.text  # no secret in what is public
+    for path in sorted(access.PUBLIC - {"/manifest.webmanifest"}):
+        assert c.get(path).status_code == 200, path
+    for path in ("/icons/../index.html", "/icons/", "/manifest.webmanifest/../app.js", "/app.js", "/style.css"):
+        assert c.get(path).status_code == 401, path
+    assert c.post("/manifest.webmanifest").status_code == 401
+
+
+def test_the_access_page_can_sign_in_an_installed_app(cfg, gate):
+    """An app on an iPhone's home screen keeps its own cookies, so the access page takes the link or token."""
+    page = phone(cfg, gate).get("/", headers={"accept": "text/html"}).text
+    assert 'id="sign-in"' in page and "/?token=${encodeURIComponent(token)}" in page
+
+
 def test_bearer_token_for_api_clients(cfg, gate):
     r = phone(cfg, gate).get("/api/health", headers={"authorization": f"Bearer {TOKEN}"})
     assert r.status_code == 200
