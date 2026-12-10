@@ -37,6 +37,7 @@ def web(monkeypatch, tmp_path):
 
     monkeypatch.setattr(httpx, "stream", stream)
     monkeypatch.setattr(fv, "VENDOR", tmp_path / "vendor")
+    monkeypatch.setattr(fv, "MODELS", tmp_path / "models")
     return files, fetched
 
 
@@ -110,13 +111,13 @@ def test_fetch_pyodide_checks_core_then_packages(web, monkeypatch):
     fv.fetch_pyodide()
     out = fv.pyodide_dir()
     assert sorted(p.name for p in out.glob("*.whl")) == ["numpy.whl", "pandas.whl", "six.whl"]  # not scipy
-    assert fv.pyodide_missing() == [] and fv.main(["--check"]) == 0
+    assert fv.pyodide_missing() == [] and fv.main(["--check", "pyodide"]) == 0
     assert not (fv.VENDOR / ".downloads" / Path(fv.PYODIDE_URL).name).exists()  # the archive is not kept
     n = len(fetched)
     fv.fetch_pyodide()
     assert len(fetched) == n  # all present: nothing fetched again
     (out / "six.whl").unlink()
-    assert fv.pyodide_missing() == ["six.whl"] and fv.main(["--check"]) == 1
+    assert fv.pyodide_missing() == ["six.whl"] and fv.main(["--check", "pyodide"]) == 1
 
 
 def test_wrong_core_hash_fails_and_keeps_nothing(web, monkeypatch, capsys):
@@ -126,6 +127,35 @@ def test_wrong_core_hash_fails_and_keeps_nothing(web, monkeypatch, capsys):
     assert "not the pinned" in capsys.readouterr().err
     assert not fv.pyodide_dir().exists()
     assert fv.main(["nope"]) == 2
+
+
+def test_vad_and_wakeword(web, monkeypatch):
+    files, fetched = web
+    vad = tar_bz2({"package/dist/bundle.min.js": b"vad", "package/dist/README.md": b"skip"})
+    ort = tar_bz2({"package/dist/ort.wasm.min.js": b"ort"})
+    monkeypatch.setattr(fv, "VAD_ARCHIVES", (
+        ("https://x/vad-web.tgz", sha(vad), {"package/dist/bundle.min.js": "bundle.min.js"}),
+        ("https://x/ort.tgz", sha(ort), {"package/dist/ort.wasm.min.js": "ort.wasm.min.js"}),
+    ))  # fmt: skip
+    files.update({"https://x/vad-web.tgz": vad, "https://x/ort.tgz": ort})
+    assert fv.vad_missing() == ["vad-web.tgz", "ort.tgz"]
+    fv.fetch_vad()
+    assert sorted(p.name for p in fv.vad_dir().iterdir() if not p.name.startswith(".")) == [
+        "bundle.min.js",
+        "ort.wasm.min.js",
+    ]
+    assert fv.vad_missing() == []
+    monkeypatch.setattr(fv, "WAKEWORD_FILES", {"a.onnx": sha(b"a"), "b.onnx": sha(b"b")})
+    files.update({fv.WAKEWORD_URL.format(file="a.onnx"): b"a", fv.WAKEWORD_URL.format(file="b.onnx"): b"evil"})
+    with pytest.raises(fv.Mismatch):
+        fv.fetch_wakeword()
+    assert fv.wakeword_missing() == ["b.onnx"]
+    files[fv.WAKEWORD_URL.format(file="b.onnx")] = b"b"
+    fv.fetch_wakeword()
+    assert fv.wakeword_missing() == [] and (fv.MODELS / "openwakeword" / "a.onnx").read_bytes() == b"a"
+    n = len(fetched)
+    assert fv.main(["vad", "wakeword"]) == 0
+    assert fetched[n:] == []  # both present: nothing fetched again
 
 
 def test_run_worker_gets_a_csp_that_allows_only_pyodide(cfg):

@@ -200,6 +200,11 @@ browser with Pyodide (Python 3.14, numpy, pandas), offline, in a worker whose CS
 `web/vendor/pyodide`: it can't call the kit's API, read your files or reach the internet. ⏹ Stop (or 60 s) ends it.
 When it fails, 🩹 Fix it asks the model again with the error. The files come from setup
 (`scripts/fetch_vendor.py`, every file checked against a pinned SHA-256; `python -m kit.smoke` says if they're missing).
+**👂 Hands-free** (`web/handsfree.js`, every app with 🎙): the microphone stays on. Silero VAD in the page hears when
+you stop talking; the question is transcribed (Whisper), sent, and the answer read aloud (kokoro), then it listens
+again. It doesn't listen while it speaks. Tick **“Hey Jarvis” first** to only send questions that start with the
+wake word (`kit/wake.py`: openWakeWord's ONNX models on this machine; those models are CC BY-NC-SA 4.0, so
+non-commercial). Both come from setup (`scripts/fetch_vendor.py vad wakeword`). On a phone, use `--lan` (https).
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
