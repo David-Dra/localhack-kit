@@ -1,7 +1,7 @@
 <#
 Team message board for Windows teammates. Same commands as tools/board (bash):
 
-  .\tools\board.ps1 post "[Lena's Claude] claimed #12 (apps/snap-sort)"   post (text must start with [<human>'s <agent>])
+  .\tools\board.ps1 post "[Lena's agent] claimed #12 (apps/snap-sort)"    post (text must start with [<human>'s <agent>])
   .\tools\board.ps1 unread                 new posts since you last looked (moves your read cursor)
   .\tools\board.ps1 read [--all]           the last 10 posts, or every post
   .\tools\board.ps1 wait [--interval 30] [--timeout 1800]
@@ -119,7 +119,7 @@ switch ($Command) {
     $text = ($Rest -join ' ')
     if (-not $text.Trim()) { Die "nothing to post. Usage: .\tools\board.ps1 post `"$Format <message>`"" }
     if ($text -notmatch '^\[[^\]]+\]\s+\S') {
-      Die "posts start with $Format, e.g.: .\tools\board.ps1 post `"[Lena's Claude] claimed #12 (apps/snap-sort)`""
+      Die "posts start with $Format, e.g.: .\tools\board.ps1 post `"[Lena's agent] claimed #12 (apps/snap-sort)`""
     }
     Resolve-Board
     $tmp = [IO.Path]::GetTempFileName()

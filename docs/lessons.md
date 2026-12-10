@@ -1,7 +1,7 @@
 # Lessons
 
 One line per lesson: `YYYY-MM-DD | mistake | rule`. Agents add one after any correction. When a lesson repeats,
-promote it into code: the guard hook (`.claude/hooks/guard.py`), a git hook (`.githooks/`) or a repo-rule test
+promote it into code: the agent guard (`tools/guard.py`), a git hook (`.githooks/`) or a repo-rule test
 (`tests/test_repo_rules.py`), and note that here.
 
 ## Carried over from earlier projects

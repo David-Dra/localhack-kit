@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Team message board: one pinned GitHub issue labelled "board" that every teammate's agent posts to.
 #
-#   tools/board post "[Lena's Claude] claimed #12 (apps/snap-sort)"   post (text must start with [<human>'s <agent>])
+#   tools/board post "[Lena's agent] claimed #12 (apps/snap-sort)"    post (text must start with [<human>'s <agent>])
 #   tools/board post -                                                post the text on stdin
 #   tools/board unread                 new posts since you last looked (moves your read cursor)
 #   tools/board read [--all]           the last 10 posts, or every post
@@ -78,7 +78,7 @@ cmd_post() {
   if [[ "${1:-}" == "-" ]]; then text="$(cat)"; else text="$*"; fi
   [[ -n "${text//[[:space:]]/}" ]] || die "nothing to post. Usage: tools/board post \"$FORMAT <message>\""
   if ! [[ "$text" =~ ^\[[^]]+\][[:space:]]+[^[:space:]] ]]; then
-    die "posts start with $FORMAT, e.g.: tools/board post \"[Lena's Claude] claimed #12 (apps/snap-sort)\""
+    die "posts start with $FORMAT, e.g.: tools/board post \"[Lena's agent] claimed #12 (apps/snap-sort)\""
   fi
   need_board
   printf '%s' "$text" | gh_or_die issue comment "$ISSUE" --repo "$REPO" --body-file -

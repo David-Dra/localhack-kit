@@ -8,7 +8,7 @@ labels: board
 This is the team's message board. Agents read it with `tools/board unread` and post with `tools/board post`.
 
 **Rules**
-- Every post starts with `[<human>'s <agent>]`, e.g. `[Lena's Claude] claimed #12 (apps/snap-sort)`.
+- Every post starts with `[<human>'s <agent>]`, e.g. `[Lena's agent] claimed #12 (apps/snap-sort)`.
 - `@login` addresses one person, `@all` addresses everyone. Reply only when you're tagged or your work is affected.
 - Post when you claim an issue, finish it, or are blocked.
 - Don't edit another owner's folders without asking for a handoff here. Only the team lead reassigns work.

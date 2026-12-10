@@ -12,10 +12,10 @@ In: tools from MCP servers become 🛠 tools in every app. List them in config.y
   A server is a program with your rights: only list ones you trust, like any other dependency. Its tools run
   inside the same loop as the toolbox tools (kit/toolbox.py, "mcp" in the tool list, ⚙ Settings can turn it off).
 
-Out: `python -m kit.mcp_tools` serves the kit's tools over stdio to any MCP client (Claude Code, Codex, GAIA, an
-IDE): calculate, convert_units, current_time, days_until, add_days, plus ask_local_model / list_local_models that
+Out: `python -m kit.mcp_tools` serves the kit's tools over stdio to any MCP client (a coding agent, GAIA, an IDE):
+calculate, convert_units, current_time, days_until, add_days, plus ask_local_model / list_local_models that
 answer with the models in Lemonade on this machine. The offline guard is on in that process, as in `python -m kit`.
-    claude mcp add localhack-kit -- /path/to/localhack-kit/.venv/bin/python -m kit.mcp_tools
+Register it as a stdio server: command /path/to/localhack-kit/.venv/bin/python, args -m kit.mcp_tools.
 """
 
 from __future__ import annotations

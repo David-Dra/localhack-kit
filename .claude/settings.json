@@ -11,7 +11,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/py.sh\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/tools/py.sh\" \"$CLAUDE_PROJECT_DIR/tools/guard.py\"",
             "timeout": 10
           }
         ]

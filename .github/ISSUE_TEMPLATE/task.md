@@ -15,7 +15,7 @@ labels: task
 <!-- How anyone can see it works: a command, a click path in the page, or a test name. `python -m kit.smoke` must still pass. -->
 
 **Suggested agent**
-<!-- Which coding agent should take it, e.g. Claude Code. -->
+<!-- Which person or coding agent should take it, and why (big and open, or small and exact). -->
 
 **Notes**
 <!-- Links, sample inputs, open questions. Claim it on the board: tools/board post "[<human>'s <agent>] claimed #<this issue>" -->

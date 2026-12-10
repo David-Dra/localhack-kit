@@ -38,8 +38,9 @@ Hackathon-day flow: `docs/hackathon-day.md`.
 - Run tests as their own command before committing, never piped (`pytest | tail` hides a failure).
 - Check `git diff --stat` before committing: a whole-file diff means broken line endings.
 - Edit code with your edit tool, not `sed -i` or scripted string replacement.
-- Enforced, not just written: `.claude/hooks/guard.py` blocks the above for Claude Code; `.githooks/` (turned on by
-  the setup scripts) runs ruff on staged Python and rejects co-author lines for everyone. Don't bypass them.
+- Enforced, not just written: `.githooks/` (turned on by the setup scripts) runs ruff on staged Python and rejects
+  co-author lines for everyone; `tools/guard.py` blocks the risky commands above before they run, in any harness that
+  calls it from a pre-exec hook (see "Agent harnesses"). Don't bypass them.
 
 ## Team flow
 - Owners by folder (filled in at kickoff). Don't edit another owner's folders without asking on the board.
@@ -56,7 +57,8 @@ Hackathon-day flow: `docs/hackathon-day.md`.
   `python -m kit.smoke` passes. Always `git fetch && git rebase origin/main` before pushing.
 - **Board** (one pinned issue labelled `board`):
   - run `tools/board unread` before each task;
-  - post when you claim, finish or are blocked: `tools/board post "[Lena's Claude] claimed #12 (apps/snap-sort)"`;
+  - post when you claim, finish or are blocked: `tools/board post "[Lena's agent] claimed #12 (apps/snap-sort)"`
+    (`[<human>'s <agent>]`: the person, and the agent or tool acting for them);
   - `@login` = one person, `@all` = everyone. Reply only when tagged or when your work is affected;
   - only the team lead reassigns work.
 
@@ -66,8 +68,16 @@ Hackathon-day flow: `docs/hackathon-day.md`.
 - Check `git diff --stat` before committing. Steps the human must do go last in your reply.
 - UI work follows docs/design-guide.md (design language section); run its unslop checklist before calling a page done.
 - **Lessons loop**: after any correction, add one line to `docs/lessons.md` (`YYYY-MM-DD | mistake | rule`).
-  A lesson that repeats becomes code: a guard-hook rule or a repo-rule test.
+  A lesson that repeats becomes code: a guard rule (`tools/guard.py`) or a repo-rule test.
 
-## T3 Code
-`t3.json` sets up each new worktree (venv + requirements) and adds scripts: run, smoke, test, playground.
-One T3 thread per task, each on its own worktree/branch; hand off between agents when the task changes type.
+## Agent harnesses
+These rules are for any coding agent, in any tool, on any model. `AGENTS.md` is the only rule file; tools that look
+for another name get a one-line pointer to it (`CLAUDE.md`). Rules and scripts live in the repo; a harness's own config
+may only call them.
+- One task per branch `<issue#>-<slug>`; parallel work goes in separate git worktrees.
+- A new worktree or checkout: `bash scripts/worktree-setup.sh` (venv, dev requirements, git hooks).
+- Guard your shell: have the harness run `sh tools/py.sh tools/guard.py --command "<cmd>"` before each command (exit 2
+  = blocked, the reason is on stderr), or pipe its tool-event JSON to `tools/guard.py` on stdin.
+- In the repo already: `.claude/settings.json` (runs the guard before tool calls, shows the board at start) and
+  `t3.json` (runs `scripts/worktree-setup.sh` for each new worktree, plus the commands above as buttons). Add one for
+  your tool the same way, if it supports hooks.

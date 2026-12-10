@@ -1,4 +1,4 @@
-"""The agent guard hook (.claude/hooks/guard.py): one blocked and one safe case per rule."""
+"""The agent guard (tools/guard.py): one blocked and one safe case per rule, and each way a harness can call it."""
 
 import importlib.util
 import json
@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "guard.py"
+ROOT = Path(__file__).resolve().parents[1]
+HOOK = ROOT / "tools" / "guard.py"
 
 
 def _load():
@@ -169,8 +170,8 @@ def test_unparseable_event_passes(event):
     assert guard.check(event) is None
 
 
-def run_hook(stdin):
-    return subprocess.run([sys.executable, str(HOOK)], input=stdin, capture_output=True, text=True, timeout=30)
+def run_hook(stdin, *args):
+    return subprocess.run([sys.executable, str(HOOK), *args], input=stdin, capture_output=True, text=True, timeout=30)
 
 
 def test_main_exit_codes():
@@ -179,3 +180,22 @@ def test_main_exit_codes():
     assert "by name" in r.stderr
     assert run_hook(json.dumps(bash("git status"))).returncode == 0
     assert run_hook("not json").returncode == 0
+
+
+def test_any_harness_can_call_it():
+    # a plain command, as an argument or as {"command": ...} on stdin: no harness-specific event shape needed
+    assert run_hook("", "--command", "git add -A").returncode == 2
+    assert run_hook("", "--command", "git status").returncode == 0
+    assert run_hook(json.dumps({"command": "git commit -a -m x", "cwd": "/repo"})).returncode == 2
+    assert run_hook(json.dumps({"command": "ls", "cwd": "/repo"})).returncode == 0
+
+
+def test_harness_adapters_only_call_repo_scripts():
+    # Rules and scripts live in the repo; a harness's own config may only point at them.
+    claude = json.loads((ROOT / ".claude" / "settings.json").read_text())
+    hook = claude["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    assert "tools/py.sh" in hook and "tools/guard.py" in hook
+    assert not list((ROOT / ".claude").glob("hooks/*"))  # no scripts inside a harness folder
+    t3 = json.loads((ROOT / "t3.json").read_text())
+    setup = next(s for s in t3["scripts"] if s["name"] == "setup")
+    assert setup["command"] == "bash scripts/worktree-setup.sh"
