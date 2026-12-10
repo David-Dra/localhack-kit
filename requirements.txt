@@ -8,6 +8,7 @@ pypdf>=5.0
 python-multipart>=0.0.17
 cryptography>=43  # LAN mode: self-signed HTTPS certificate
 segno>=1.6        # LAN mode: QR code to open the kit on a phone
+websockets>=13    # live captions: the page's socket (uvicorn) and the relay to Lemonade's realtime transcription
 
 # tests and lint: requirements-dev.txt (the setup scripts install both)
 # optional: agent backend

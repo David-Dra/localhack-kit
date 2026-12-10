@@ -140,6 +140,12 @@ Switch apps with the picker at the top of the page, or start with `python -m kit
 **Voice in every app**: 🎙 next to Send dictates (Whisper), 🔊 Listen on an answer reads it aloud (kokoro, without
 citations), both on this machine. `hands_free: true` in an `app.yaml` sends right after dictation and reads the
 answer aloud. API: `POST /api/apps/<name>/transcribe` (WAV), `POST /api/apps/<name>/speak` (`{"text"}` → WAV).
+**Live captions**: while you speak, the words appear in the box (and under Voice Notes' recorder). The page streams
+16 kHz audio to the kit's `/api/realtime` WebSocket and `kit/realtime.py` relays it to Lemonade's realtime
+transcription (`websocket_port` from `/health`, the profile's `stt` model, which must carry Lemonade's
+`realtime-transcription` label). Only the kit's own pages may open that socket, and in LAN mode it needs the access
+token like everything else. If it can't start, the recording is transcribed after ■ as before (`GET /api/realtime`
+says why).
 **Sessions**: every question and answer is saved per app in `runs/sessions/<app>/` (git-ignored, stays on this
 machine). The left sidebar lists older sessions; click one to reopen it, `+ New session` to start fresh. Each
 session has its own **Model** (top bar): the list shows the downloaded models that fit the app (an agent needs

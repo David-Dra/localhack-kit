@@ -231,6 +231,8 @@ a.chip.file:hover { border-color: currentColor; }
 .steps li.bad { color: var(--danger); }
 .recorder { flex-wrap: wrap; }
 button.record { min-width: 8.5rem; }
+.live-caption { margin: .6rem 0 0; padding: .5rem .7rem; border-left: 3px solid var(--accent); background: var(--accent-soft);
+  border-radius: 0 6px 6px 0; font-size: 1.05rem; }
 button.record.on { background: var(--danger); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { button.record.on, #mic.on { animation: none; } }

@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
 import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field, replace
 from typing import Annotated
 
-from fastapi import Body, FastAPI, Form, Request, UploadFile
+from fastapi import Body, FastAPI, Form, Request, UploadFile, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, offline, perf, playground, router, sandbox, sessions, settings
-from kit.access import Access, TokenGate, qr_svg
+from kit import capabilities, llm, offline, perf, playground, realtime, router, sandbox, sessions, settings
+from kit.access import Access, TokenGate, qr_svg, socket_refusal
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import data, docs, vault, voice
 from kit.config import ROOT, Config
@@ -359,6 +360,30 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def settings_put(changes: Annotated[dict, Body()]):
         """Change any of: profile, app, models {role: name or "" for the profile's}, thinking, voice."""
         return settings.update(cfg, changes)
+
+    # ---------- live captions (kit/realtime.py): the microphone relayed to Lemonade's realtime transcription ----------
+    @api.get("/api/realtime", tags=["voice"])
+    def realtime_status():
+        """Whether the 🎙 button can show words while you speak, and if not, why (it then records, then transcribes)."""
+        return realtime.status(cfg)
+
+    @api.websocket("/api/realtime")
+    async def realtime_socket(ws: WebSocket):
+        client = ws.client.host if ws.client else ""
+        refusal = socket_refusal(access, client, ws.headers, ws.cookies)
+        if refusal:
+            await ws.close(code=1008, reason=refusal[:120])
+            return
+        await ws.accept()
+        try:
+            url, model = await run_in_threadpool(realtime.upstream, cfg)
+        except (realtime.Unavailable, llm.LemonadeError) as e:
+            await ws.send_json({"type": "error", "message": str(e)})
+            await ws.close()
+            return
+        await realtime.relay(ws, url, model)
+        with contextlib.suppress(RuntimeError):  # the browser may already be gone
+            await ws.close()
 
     # ---------- performance page (web/performance.html, kit/perf.py) ----------
     @api.get("/api/perf", tags=["performance"])
