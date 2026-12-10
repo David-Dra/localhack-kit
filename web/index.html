@@ -20,6 +20,7 @@
     </label>
     <nav class="links">
       <span id="profile-badge" class="badge" title="Machine profile"></span>
+      <button id="phone-btn" class="ghost" type="button" title="Open this on your phone" hidden>📱 Phone</button>
       <a href="playground.html">Playground</a>
       <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
     </nav>
@@ -51,6 +52,15 @@
     <section id="results" aria-live="polite"></section>
   </main>
   </div>
+
+  <dialog id="phone-dialog" class="card">
+    <h2>Open on your phone</h2>
+    <p class="muted hint">Same Wi-Fi as this computer. Scan once: the link signs the phone in. It warns about the
+      self-signed certificate the first time: choose <b>Show details → visit this website</b> (iPhone) or
+      <b>Advanced → Proceed</b> (Android).</p>
+    <div id="phone-codes"></div>
+    <div class="row"><span></span><button type="button" class="secondary" id="phone-close">Close</button></div>
+  </dialog>
 
   <template id="result-tpl">
     <article class="card result">

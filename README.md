@@ -58,6 +58,21 @@ Inside the container the kit reaches Lemonade at `host.docker.internal:13305` (`
 Linux, Lemonade must listen on more than 127.0.0.1 for that to work. `WITH_GAIA=1 docker compose up --build` adds
 AMD GAIA for agent apps. The page is published on 127.0.0.1 only, like the native run.
 
+### On your phone (LAN mode)
+Open the kit from a phone or another computer on the same Wi-Fi. Models and files stay on this machine.
+```bash
+.venv/bin/python -m kit --lan                   # prints a QR code; or click 📱 Phone on the page
+LOCALHACK_BIND=0.0.0.0 LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) docker compose up --build   # same, in Docker
+```
+- **Access token.** Every device except this one needs it. The QR link carries it once; the kit swaps it for a
+  cookie and removes it from the address bar. Scripts send `Authorization: Bearer <token>`. It lives in
+  `runs/access-token`; set `LOCALHACK_TOKEN` to choose your own. Delete the file and restart to lock out every
+  phone. In Docker, this machine needs the link too (the terminal prints it).
+- **HTTPS, self-signed.** Phone browsers only allow the microphone on HTTPS. The certificate is made in
+  `runs/tls/`, and the phone warns about it once: *Show details → visit this website* (iPhone) or
+  *Advanced → Proceed* (Android).
+- The firewall (macOS asks once) must allow incoming connections for Python, or for Docker in Docker.
+
 ## Profiles: one file per kind of machine
 `config.yaml` picks the profile and the app the page opens first. A profile names one model per role.
 

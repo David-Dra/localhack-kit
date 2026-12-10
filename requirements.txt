@@ -6,6 +6,8 @@ PyYAML>=6.0
 numpy>=2.0
 pypdf>=5.0
 python-multipart>=0.0.17
+cryptography>=43  # LAN mode: self-signed HTTPS certificate
+segno>=1.6        # LAN mode: QR code to open the kit on a phone
 
 # tests and lint: requirements-dev.txt (the setup scripts install both)
 # optional: agent backend

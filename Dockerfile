@@ -26,5 +26,5 @@ USER kit
 ENV LOCALHACK_HOST=0.0.0.0
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"
+  CMD python -c "import os, ssl, urllib.request as u; lan = os.environ.get('LOCALHACK_LAN', '').lower() in ('1', 'true', 'yes'); u.urlopen(('https' if lan else 'http') + '://127.0.0.1:8000/api/health', timeout=4, context=ssl._create_unverified_context() if lan else None)"
 CMD ["python", "-m", "kit"]

@@ -160,8 +160,15 @@ def test_gaia_runs_app_tools_that_share_a_gated_name():
     assert "run_shell_command" in gated  # GAIA's own dangerous tools stay gated
 
 
+def hide_gaia(monkeypatch):
+    """Make `import gaia...` raise ImportError, even when another test in this worker already imported GAIA's
+    submodules (hiding only "gaia" leaves gaia.agents.base importable from the cache)."""
+    for name in [m for m in sys.modules if m == "gaia" or m.startswith("gaia.")] + ["gaia"]:
+        monkeypatch.setitem(sys.modules, name, None)
+
+
 def test_auto_falls_back_when_gaia_missing(cfg, lemonade, monkeypatch):
-    monkeypatch.setitem(sys.modules, "gaia", None)  # makes `import gaia` raise ImportError
+    hide_gaia(monkeypatch)
     lemonade(scripted(chat_completion("No tools needed.")))
     r = agent.run_agent(cfg, "sys", [sample_tool], "hi", backend="auto")
     assert r.data["backend"] == "openai"
@@ -180,6 +187,6 @@ def test_auto_falls_back_when_gaia_run_fails(cfg, lemonade, monkeypatch):
 
 
 def test_backend_gaia_does_not_fall_back(cfg, monkeypatch):
-    monkeypatch.setitem(sys.modules, "gaia", None)
+    hide_gaia(monkeypatch)
     with pytest.raises(ValueError, match="GAIA"):
         agent.run_agent(cfg, "sys", [sample_tool], "hi", backend="gaia")

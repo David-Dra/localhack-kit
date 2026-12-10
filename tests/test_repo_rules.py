@@ -89,7 +89,9 @@ def test_docker_keeps_the_app_local_and_secrets_out():
 
     compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
     kit = compose["services"]["kit"]
-    assert all(str(p).startswith("127.0.0.1:") for p in kit["ports"]), "publish the app on this machine only"
+    # This machine only by default; publishing it wider (LOCALHACK_BIND) must switch on LAN mode (token + HTTPS).
+    assert all(str(p).startswith("${LOCALHACK_BIND:-127.0.0.1}:") for p in kit["ports"]), kit["ports"]
+    assert kit["environment"]["LOCALHACK_LAN"] == "${LOCALHACK_BIND:+1}", "a LAN bind needs the token gate"
     assert "host.docker.internal" in kit["environment"]["LOCALHACK_LEMONADE_URL"], "Lemonade runs on the host"
     ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
     for must in (".env", ".git", ".venv", "runs", ".board"):

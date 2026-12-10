@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from kit import capabilities, llm, playground, sandbox, sessions
+from kit.access import Access, TokenGate, qr_svg
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import docs, voice
 from kit.config import ROOT, Config
@@ -29,9 +30,19 @@ class PlaygroundRequest:
     b: Variant = field(default_factory=Variant)
 
 
-def create_app(cfg: Config) -> FastAPI:
+def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     api = FastAPI(title="localhack-kit", docs_url="/api/docs", openapi_url="/api/openapi.json")
     api.state.cfg = cfg
+    if access:  # LAN mode: everyone but this machine needs the access token
+        api.add_middleware(TokenGate, access=access)
+
+    @api.get("/api/access")
+    def access_info():
+        """LAN mode links and QR codes for a phone. Anyone who can call this already holds the token."""
+        if not access:
+            return {"lan": False}
+        urls = access.urls()
+        return {"lan": True, "https": access.https, "urls": urls, "qr": [qr_svg(u) for u in urls]}
 
     @api.exception_handler(llm.LemonadeError)
     async def _lemonade(_: Request, e: llm.LemonadeError):

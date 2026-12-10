@@ -610,6 +610,27 @@ $("#input").addEventListener("keydown", (e) => {
 });
 $("#app-select").addEventListener("change", (e) => selectApp(e.target.value));
 
+// ---------- LAN mode: QR codes to open the kit on a phone ----------
+async function setupPhone() {
+  let info;
+  try { info = await api("/api/access"); } catch { return; }
+  if (!info.lan) return;
+  $("#phone-btn").hidden = false;
+  $("#phone-btn").addEventListener("click", () => {
+    const codes = info.urls.map((url, i) => {
+      const box = el("figure", { class: "qr" });
+      box.innerHTML = info.qr[i]; // SVG made by the server from its own URL, not user input
+      box.append(el("figcaption", {}, el("code", {}, new URL(url).host)));
+      return box;
+    });
+    $("#phone-codes").replaceChildren(...(codes.length ? codes
+      : [el("p", {}, "No network address found. Set LOCALHACK_LAN_HOSTS to this computer's IP.")]));
+    $("#phone-dialog").showModal();
+  });
+  $("#phone-close").addEventListener("click", () => $("#phone-dialog").close());
+}
+
 loadApps().catch((e) => failResult(addResultCard("Loading apps"), e.message));
+setupPhone();
 checkHealth();
 setInterval(checkHealth, 10000);
