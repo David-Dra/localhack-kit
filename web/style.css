@@ -301,5 +301,12 @@ audio { width: 100%; margin-top: .4rem; }
 .data pre.run-out { white-space: pre-wrap; overflow-wrap: anywhere; margin: .4rem 0 0; max-height: 24rem; }
 .run-out .run-err { color: var(--danger); }
 
+/* ```mermaid diagrams and $$ math in answers (web/diagrams.js) */
+figure.diagram { margin: .6rem 0 0; padding: .6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+.diagram-svg { overflow-x: auto; text-align: center; }
+.diagram-svg svg { max-width: 100%; height: auto; }
+figure.diagram details { margin-top: .4rem; }
+.answer .katex-display { overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
+
 /* imagegen result */
 .data .gen-image { display: block; width: 100%; max-width: 512px; height: auto; border-radius: var(--radius); margin-bottom: 8px; }

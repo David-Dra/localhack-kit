@@ -158,6 +158,27 @@ def test_vad_and_wakeword(web, monkeypatch):
     assert fetched[n:] == []  # both present: nothing fetched again
 
 
+def test_diagrams_bundle_keeps_fonts_in_their_folder(web, monkeypatch):
+    files, _ = web
+    katex = tar_bz2({"package/dist/katex.min.js": b"k", "package/dist/fonts/KaTeX_Main-Regular.woff2": b"f"})
+    keep = {"package/dist/katex.min.js": "katex.min.js", "package/dist/fonts/KaTeX_Main-Regular.woff2": "fonts/M.woff2"}
+    monkeypatch.setattr(fv, "DIAGRAM_ARCHIVES", (("https://x/katex.tgz", sha(katex), keep),))
+    files["https://x/katex.tgz"] = katex
+    assert fv.diagrams_missing() == ["katex.tgz"]
+    fv.fetch_diagrams()
+    assert (fv.diagrams_dir() / "fonts" / "M.woff2").read_bytes() == b"f" and fv.diagrams_missing() == []
+
+
+def test_pinned_diagram_files_cover_what_the_page_loads():
+    """web/diagrams.js loads these names from vendor/diagrams/; the KaTeX CSS needs every woff2 font."""
+    js = (ROOT / "web" / "diagrams.js").read_text(encoding="utf-8")
+    names = {n for _, _, keep in fv.DIAGRAM_ARCHIVES for n in keep.values()}
+    for file in ("mermaid.min.js", "katex.min.js", "katex.min.css", "auto-render.min.js"):
+        assert file in names and f'"{file}"' in js
+    assert len([n for n in names if n.startswith("fonts/")]) == 20
+    assert 'securityLevel: "strict"' in js and "trust: false" in js
+
+
 def test_run_worker_gets_a_csp_that_allows_only_pyodide(cfg):
     from kit.server import create_app
 
