@@ -11,6 +11,8 @@ description: One sentence on what it does for the user.
 #   voice     speech in (WAV), transcript + answer + spoken reply out
 #   agent     tool calling over the functions in tools.py (TOOLS = [...])
 #   imagegen  prompt in, one generated image out
+#   grounded  answers only from a reference you ship in knowledge/ (.md/.txt/.pdf), citing [S3]-style section ids;
+#             the prompt needs {{context}}. See apps/first-aid.
 entry: chat
 
 # ui: the input widget on the page.
@@ -28,3 +30,7 @@ ui: text
 # agent_backend: auto      # agent: auto (GAIA, else plain loop) | gaia | openai
 # max_steps: 8             # agent: model turns before it stops
 # image_size: 512x512      # imagegen: output size
+# grounding: auto          # grounded: auto (cag if it fits, else rag) | cag (whole reference, KV-cached) | rag
+# cag_max_tokens: 12000    # grounded: biggest reference (estimated tokens) that auto still puts in whole
+# top_k: 5                 # grounded: sections retrieved per question in rag mode
+# knowledge: knowledge     # grounded: folder of the reference, inside the app

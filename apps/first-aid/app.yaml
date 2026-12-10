@@ -1,0 +1,11 @@
+title: First Aid (offline)
+description: >-
+  First-aid guidance with no network: hiking, remote sites, disasters, off-world habitats. Answers come only from the
+  bundled reference in knowledge/ and cite its sections. Not a substitute for training or for emergency services.
+entry: grounded
+ui: text
+# auto: the whole reference fits, so it is put in every prompt (CAG) and Lemonade reuses its KV cache.
+# Add your own protocols as .md/.txt/.pdf in knowledge/; past cag_max_tokens it switches to retrieval (RAG).
+grounding: auto
+cag_max_tokens: 12000
+top_k: 5

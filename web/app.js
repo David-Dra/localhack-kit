@@ -288,12 +288,24 @@ const DATA_RENDERERS = [
       el("a", { class: "muted hint", href: src, download: "image.png" }, "Download PNG"));
     return true;
   },
-  // docs: list the excerpts the answer was built from.
+  // docs / grounded: the excerpts the answer was built from (grounded: how the reference reached the model).
   (root, data) => {
     if (!Array.isArray(data.sources)) return false;
+    const ref = data.reference;
+    const how = data.grounding === "cag"
+      ? el("span", { class: "chip", title: "Cache-augmented: the whole reference is in the prompt; Lemonade reuses its KV cache" },
+        `CAG · whole reference (${ref.sections} sections, ~${ref.tokens_estimate} tokens)`)
+      : data.grounding === "rag"
+        ? el("span", { class: "chip", title: "Retrieval-augmented: the most similar sections were looked up" },
+          `RAG · ${ref.used} of ${ref.sections} sections retrieved`)
+        : null;
+    const label = (s) => (s.page ? `${s.file} p.${s.page}` : s.file);
+    const tip = (s) => [s.source_file, s.score != null ? `similarity ${s.score}` : "", s.cited === false ? "not cited" : ""].filter(Boolean).join(" · ");
     root.append(el("div", { class: "chips" },
-      el("span", { class: "muted hint" }, "Sources:"),
-      ...data.sources.map((s) => el("span", { class: "chip", title: `similarity ${s.score}` }, s.page ? `${s.file} p.${s.page}` : s.file))));
+      how,
+      el("span", { class: "muted hint" }, data.grounding === "cag" ? "Cited:" : "Sources:"),
+      ...data.sources.map((s) => el("span", { class: `chip${s.cited === false ? " dim" : ""}`, title: tip(s) }, label(s))),
+      data.sources.length ? null : el("span", { class: "muted hint" }, "none")));
     return true;
   },
   // agent: the tool calls it made, in order, and which backend ran them.
@@ -398,6 +410,7 @@ function fillResult(card, r) {
   const bits = [r.model, `${(r.ms / 1000).toFixed(1)} s`];
   if (r.tokens != null) bits.push(`${r.tokens} tokens`);
   if (r.tokens_per_s != null) bits.push(`${r.tokens_per_s} tok/s`);
+  if (r.cached_tokens) bits.push(`${r.cached_tokens} prompt tokens cached`);
   card.querySelector(".meta").textContent = bits.join(" · ");
 }
 

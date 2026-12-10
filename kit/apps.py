@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-ENTRIES = ("chat", "docs", "vision", "voice", "agent", "imagegen")
+ENTRIES = ("chat", "docs", "vision", "voice", "agent", "imagegen", "grounded")
 UIS = ("text", "image", "audio", "docs")
 
 
