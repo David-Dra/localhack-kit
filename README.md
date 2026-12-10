@@ -145,6 +145,7 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | **snap-sort** (`vision`) | Photo of a receipt, whiteboard or fridge → structured JSON and a short summary. |
 | **voice-notes** (`voice`) | Record a thought → transcript, summary and action items, read back to you. |
 | **desk-agent** (`agent`) | Sorts, reads and writes files, but only inside `apps/desk-agent/sandbox/`. Uses AMD GAIA when installed (`pip install amd-gaia`), else a built-in tool-calling loop. |
+| **web-agent** (`agent`) | Browses public websites in a fenced headless Chrome: searches, clicks, reads, answers with the URL. Needs `python -m kit --online`. Never types passwords or buys anything. |
 | **first-aid** (`grounded`) | Offline first-aid guidance (trail, disaster, sea, off-world habitat) from a bundled reference in `knowledge/`: numbered steps, each citing its section, plus when to get help. CAG by default: after the first question the ~5k-token reference comes from the KV cache (the answer's meta line shows the cached tokens). **Hands-free**: press 🎙, say what happened; it
 sends and reads the steps aloud, the first one about a second after the answer arrives. Not a substitute for training; have a medical professional review the reference before relying on it. |
 | **sentinel** (`agent`) | Offline security triage for data that must not leave the device: phishing and prompt-injection checks (pasted text or `.eml`), SSH log triage, a local blocklist (`intel/blocklist.txt`), defanged reports. Deterministic detectors ground the model; tools only read evidence and write reports. Prompt `injection` checks text before it goes to another AI. |
@@ -190,6 +191,11 @@ header chip then says 🌐 Online. Models still run only in Lemonade. read_url r
 link-local addresses at every redirect and connects to the address it checked, so a page or a prompt can't make it
 reach Lemonade, the kit or your network. Page text reaches the model marked as untrusted, with prompt-injection
 findings on top.
+The **web-agent** app goes further: a real headless Google Chrome (your installed one, via Playwright) that the model
+drives with six fixed actions (open, read, click [n], type into [n], back, screenshot), so it can search a site
+and follow links. Chrome sends every connection through the kit's fence proxy (`kit/browser.py`): HTTPS tunnels on
+port 443 to public addresses only, plain http redirected to https, QUIC and WebRTC UDP off, no downloads. A page's
+own scripts can't reach this machine or your network either. Needs Google Chrome (not in the Docker image).
 **🔌 MCP** (`kit/mcp_tools.py`, official SDK): both ways. *In*: list MCP servers under `mcp_servers:` in
 `config.yaml` (example there, none by default) and their tools join the 🛠 tools as `<server>_<tool>`; `tools: [...]`
 keeps only some. A server is a program that runs with your rights, so list only ones you trust. *Out*: the kit's

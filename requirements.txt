@@ -18,6 +18,7 @@ pypdfium2==5.15.2                    # documents: render scanned PDF pages for t
 trafilatura==2.4.0                   # read_url: a web page's main text (only with python -m kit --online)
 onnxruntime==1.32.0                  # wake word (kit/wake.py), ✂ cut-out (kit/cutout.py); also pulled by markitdown
 mcp==2.3.0                           # MCP: servers' tools in the toolbox, and python -m kit.mcp_tools (official SDK)
+playwright==1.65.3                   # web-agent: drives the installed Google Chrome (kit/browser.py), only with --online
 
 # tests and lint: requirements-dev.txt (the setup scripts install both)
 # optional: agent backend
