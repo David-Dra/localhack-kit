@@ -1,0 +1,140 @@
+"""scripts/fetch_vendor.py: only files with the pinned hash are kept, archives are unpacked safely, nothing is
+fetched twice. The network is faked (httpx.stream)."""
+
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+import tarfile
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("fetch_vendor", ROOT / "scripts" / "fetch_vendor.py")
+fv = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fv)
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+@pytest.fixture
+def web(monkeypatch, tmp_path):
+    """Fake downloads: {url: bytes}. Returns the list of URLs fetched."""
+    files, fetched = {}, []
+
+    @contextlib.contextmanager
+    def stream(method, url, **kw):
+        fetched.append(url)
+        if url not in files:
+            raise httpx.HTTPStatusError("404", request=httpx.Request(method, url), response=httpx.Response(404))
+        yield httpx.Response(200, content=files[url], request=httpx.Request(method, url))
+
+    monkeypatch.setattr(httpx, "stream", stream)
+    monkeypatch.setattr(fv, "VENDOR", tmp_path / "vendor")
+    return files, fetched
+
+
+def tar_bz2(members: dict[str, bytes], link: str | None = None) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:bz2") as tar:
+        for name, data in members.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        if link:
+            info = tarfile.TarInfo(link)
+            info.type = tarfile.SYMTYPE
+            info.linkname = "/etc/passwd"
+            tar.addfile(info)
+    return buf.getvalue()
+
+
+def test_download_keeps_only_the_pinned_hash(web, tmp_path):
+    files, fetched = web
+    files["https://x/a.bin"] = b"good"
+    dest = tmp_path / "a.bin"
+    fv.download("https://x/a.bin", sha(b"good"), dest)
+    assert dest.read_bytes() == b"good"
+    fv.download("https://x/a.bin", sha(b"good"), dest)  # already there: not fetched again
+    assert fetched == ["https://x/a.bin"]
+    files["https://x/b.bin"] = b"evil"
+    with pytest.raises(fv.Mismatch, match="not the pinned"):
+        fv.download("https://x/b.bin", sha(b"good"), tmp_path / "b.bin")
+    assert not (tmp_path / "b.bin").exists() and not (tmp_path / "b.bin.part").exists()
+
+
+def test_extract_writes_only_listed_plain_files(tmp_path):
+    archive = tmp_path / "a.tar.bz2"
+    archive.write_bytes(tar_bz2({"pkg/a.js": b"a", "pkg/other.exe": b"x"}, link="pkg/link"))
+    fv.extract(archive, tmp_path / "out", {"pkg/a.js": "a.js"})
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["a.js"]
+    with pytest.raises(fv.Mismatch, match="not a plain file"):
+        fv.extract(archive, tmp_path / "out2", {"pkg/link": "link"})
+    with pytest.raises(fv.Mismatch, match="bad target"):
+        fv.extract(archive, tmp_path / "out3", {"pkg/a.js": "../escape.js"})
+    with pytest.raises(fv.Mismatch, match="lacks pkg/gone.js"):
+        fv.extract(archive, tmp_path / "out4", {"pkg/gone.js": "gone.js"})
+
+
+def test_fetch_pyodide_checks_core_then_packages(web, monkeypatch):
+    files, fetched = web
+    wheels = {"numpy": b"np", "pandas": b"pd", "six": b"six"}
+    lock = {
+        "packages": {
+            "numpy": {"name": "numpy", "version": "1", "file_name": "numpy.whl", "sha256": sha(b"np"), "depends": []},
+            "pandas": {
+                "name": "pandas",
+                "version": "2",
+                "file_name": "pandas.whl",
+                "sha256": sha(b"pd"),
+                "depends": ["numpy", "six"],
+            },  # fmt: skip
+            "six": {"name": "six", "version": "3", "file_name": "six.whl", "sha256": sha(b"six"), "depends": []},
+            "scipy": {"name": "scipy", "version": "4", "file_name": "scipy.whl", "sha256": "0", "depends": []},
+        }
+    }
+    core = {f"pyodide/{n}": b"core" for n in fv.PYODIDE_FILES}
+    core["pyodide/pyodide-lock.json"] = json.dumps(lock).encode()
+    archive = tar_bz2(core)
+    monkeypatch.setattr(fv, "PYODIDE_SHA256", sha(archive))
+    files[fv.PYODIDE_URL] = archive
+    for name, data in wheels.items():
+        files[fv.PACKAGE_URL.format(file=f"{name}.whl")] = data
+    assert fv.pyodide_missing() == [f"pyodide {fv.PYODIDE_VERSION}"]
+    fv.fetch_pyodide()
+    out = fv.pyodide_dir()
+    assert sorted(p.name for p in out.glob("*.whl")) == ["numpy.whl", "pandas.whl", "six.whl"]  # not scipy
+    assert fv.pyodide_missing() == [] and fv.main(["--check"]) == 0
+    assert not (fv.VENDOR / ".downloads" / Path(fv.PYODIDE_URL).name).exists()  # the archive is not kept
+    n = len(fetched)
+    fv.fetch_pyodide()
+    assert len(fetched) == n  # all present: nothing fetched again
+    (out / "six.whl").unlink()
+    assert fv.pyodide_missing() == ["six.whl"] and fv.main(["--check"]) == 1
+
+
+def test_wrong_core_hash_fails_and_keeps_nothing(web, monkeypatch, capsys):
+    files, _ = web
+    files[fv.PYODIDE_URL] = b"tampered"
+    assert fv.main(["pyodide"]) == 1
+    assert "not the pinned" in capsys.readouterr().err
+    assert not fv.pyodide_dir().exists()
+    assert fv.main(["nope"]) == 2
+
+
+def test_run_worker_gets_a_csp_that_allows_only_pyodide(cfg):
+    from kit.server import create_app
+
+    r = TestClient(create_app(cfg)).get("/run-worker.js")
+    assert r.status_code == 200
+    csp = r.headers["content-security-policy"]
+    assert "default-src 'none'" in csp
+    assert "connect-src http://testserver/vendor/pyodide/" in csp
+    assert "script-src http://testserver/vendor/pyodide/ 'wasm-unsafe-eval'" in csp
+    assert "content-security-policy" not in TestClient(create_app(cfg)).get("/run.js").headers

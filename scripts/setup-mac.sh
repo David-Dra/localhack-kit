@@ -88,6 +88,9 @@ fi
 .venv/bin/python -m pip install -q -r requirements-dev.txt
 ok "requirements (+ dev: pytest, ruff) installed in .venv"
 
+echo "== browser files (web/vendor, each checked against a pinned SHA-256)"
+.venv/bin/python scripts/fetch_vendor.py || fail "scripts/fetch_vendor.py failed (see above)"
+
 git config core.hooksPath .githooks
 ok "git hooks on (.githooks: ruff on commit, no co-author lines)"
 

@@ -9,6 +9,8 @@ __pycache__/
 runs/
 .board/
 uploads/
+# browser libraries fetched by setup (scripts/fetch_vendor.py), checked by hash
+web/vendor/
 apps/*/sandbox/*
 !apps/*/sandbox/.gitkeep
 

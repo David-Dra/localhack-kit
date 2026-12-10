@@ -114,6 +114,10 @@ if (-not (Test-Path $VenvPy)) {
 if ($LASTEXITCODE -ne 0) { Fail 'pip install -r requirements-dev.txt failed' }
 Ok 'requirements (+ dev: pytest, ruff) installed in .venv'
 
+Write-Host '== browser files (web\vendor, each checked against a pinned SHA-256)'
+& $VenvPy scripts\fetch_vendor.py
+if ($LASTEXITCODE -ne 0) { Fail 'scripts\fetch_vendor.py failed (see above)' }
+
 & git config core.hooksPath .githooks
 Ok 'git hooks on (.githooks: ruff on commit, no co-author lines)'
 

@@ -28,7 +28,9 @@ checked. To add or bump one, run the same checks first:
    (`skimage/data/motorcycle_disp.npz`, itself a zip), so it is not an attempt to hide files from scanners.
 5. **Known vulnerabilities.** [OSV](https://osv.dev) lists none for any of the 86 pinned versions.
 6. **Browser files.** npm tarballs matched the registry's `integrity` hash. The Pyodide release matched the SHA-256
-   that GitHub publishes for it. `@ricky0123/vad-web`'s own code was read: it only fetches its model and worklet
+   that GitHub publishes for it. `scripts/fetch_vendor.py` pins those hashes and refuses any other file. Pyodide's
+   numpy and pandas wheels (and their dependencies) are fetched from jsDelivr and checked against the SHA-256 in the
+   `pyodide-lock.json` that came out of the checked release, so a changed CDN file is refused too. `@ricky0123/vad-web`'s own code was read: it only fetches its model and worklet
    from its own folder.
 7. **Models.** These are ONNX and GGUF files, data formats that can't run code when loaded (unlike pickle files).
    rembg checks the md5 of its model itself. openWakeWord's release publishes no checksums, so their SHA-256 values
