@@ -243,6 +243,17 @@ def test_diarize_models_are_pinned_and_named_as_kit_diarize_loads_them(web, monk
     assert 'ROOT / "models" / "diarize"' in Path(diarize.__file__).read_text(encoding="utf-8")  # where it looks
 
 
+def test_barcode_reader_is_pinned_and_never_loads_its_wasm_from_a_cdn():
+    (url, want, keep), *rest = fv.BARCODE_ARCHIVES
+    assert not rest and url.endswith("/zxing-wasm-3.1.8.tgz") and len(want) == 64
+    assert set(keep.values()) == {"zxing-reader.js", "zxing_reader.wasm"}
+    js = (ROOT / "web" / "barcode.js").read_text(encoding="utf-8")
+    assert 'const DIR = "vendor/barcode/"' in js and "zxing-reader.js" in js
+    assert "locateFile: (path) => DIR + path" in js  # zxing-wasm's default is fastly.jsdelivr.net
+    assert "http" not in js.replace("https?:", "")  # no URL of its own; https? is the link check
+    assert '<script src="barcode.js"></script>' in (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+
 def test_pinned_diagram_files_cover_what_the_page_loads():
     """web/diagrams.js loads these names from vendor/diagrams/; the KaTeX CSS needs every woff2 font."""
     js = (ROOT / "web" / "diagrams.js").read_text(encoding="utf-8")

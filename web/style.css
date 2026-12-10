@@ -114,6 +114,10 @@ button.linkish { background: none; border: 0; padding: 0; font-weight: 400; colo
   background-size: 20px 20px;
 }
 
+/* 🔳 codes found in a photo: long links and Wi-Fi lines wrap instead of widening the page */
+.chips.codes { margin: .4rem 0; }
+.chip.code { white-space: normal; overflow-wrap: anywhere; user-select: text; max-width: 100%; }
+
 /* 👥 transcript by speaker: the speaker's colour is a bar beside the name; the text stays in the text colour */
 .turns { margin-top: .6rem; }
 .turn { margin: .3rem 0; line-height: 1.5; }
