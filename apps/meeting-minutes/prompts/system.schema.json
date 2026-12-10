@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string" },
+    "decisions": { "type": "array", "items": { "type": "string" } },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "who": { "type": "string" },
+          "what": { "type": "string" },
+          "due": { "type": "string" }
+        },
+        "required": ["who", "what", "due"],
+        "additionalProperties": false
+      }
+    },
+    "open_questions": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["summary", "decisions", "actions", "open_questions"],
+  "additionalProperties": false
+}

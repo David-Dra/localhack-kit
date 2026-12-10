@@ -19,6 +19,8 @@ trafilatura==2.4.0                   # read_url: a web page's main text (only wi
 onnxruntime==1.32.0                  # wake word (kit/wake.py), ✂ cut-out (kit/cutout.py); also pulled by markitdown
 mcp==2.3.0                           # MCP: servers' tools in the toolbox, and python -m kit.mcp_tools (official SDK)
 playwright==1.65.3                   # web-agent: drives the installed Google Chrome (kit/browser.py), only with --online
+sherpa-onnx==2.0.3                   # who spoke when (kit/diarize.py): pyannote segmentation + speaker embeddings
+sherpa-onnx-core==2.0.3              # its native library (pulled by sherpa-onnx; pinned so both move together)
 
 # tests and lint: requirements-dev.txt (the setup scripts install both)
 # optional: agent backend

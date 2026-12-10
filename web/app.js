@@ -318,7 +318,18 @@ UI.audio = {
     pick.addEventListener("click", () => file.click());
     file.addEventListener("change", () => file.files[0] && ready(file.files[0], file.files[0].name));
 
-    root.append(el("div", { class: "row recorder" }, el("div", { class: "row" }, btn, status), pick, file), caption, player);
+    // ▶ Try the sample: apps/<name>/samples/*.wav (meeting-minutes ships a two-voice stand-up).
+    const tries = el("span", { class: "row" });
+    const base = `/api/apps/${encodeURIComponent(state.app.name)}/audio-samples`;
+    api(base).then((r) => tries.append(...r.samples.map((s) => {
+      const b = el("button", { type: "button", class: "secondary" }, `▶ Try ${s.replace(/\.wav$/, "")}`);
+      b.addEventListener("click", async () => {
+        const res = await fetch(`${base}/${encodeURIComponent(s)}`);
+        if (res.ok) ready(await res.blob(), `Sample ${s}`);
+      });
+      return b;
+    }))).catch(() => {});
+    root.append(el("div", { class: "row recorder" }, el("div", { class: "row" }, btn, status), pick, tries, file), caption, player);
     $("#input").placeholder = "(Optional) or type a note instead of recording";
   },
   collect() {
@@ -769,11 +780,26 @@ function fixCode(code, error) {
   $("#run-form").requestSubmit();
 }
 
+// The transcript by speaker: one line per turn, each speaker in their own colour (and named, never colour alone).
+function turnsView(turns) {
+  const stamp = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  return el("details", { class: "turns", open: "" },
+    el("summary", { class: "muted hint" }, "Transcript by speaker"),
+    ...turns.map((t) => el("p", { class: "turn" },
+      el("span", { class: `chip speaker s${t.speaker % 6}` }, `Speaker ${t.speaker + 1}`),
+      el("span", { class: "muted hint" }, ` ${stamp(t.start)} `), t.text)));
+}
+
 function fillResult(card, r) {
   card.classList.remove("pending");
-  if (r.transcript) card.querySelector(".question").textContent = `🎙 “${r.transcript}”`;
+  if (r.turns) {
+    const people = new Set(r.turns.map((t) => t.speaker)).size;
+    card.querySelector(".question").textContent = `🎙 ${people} speakers, ${r.turns.length} turns`;
+  } else if (r.transcript) card.querySelector(".question").textContent = `🎙 “${r.transcript}”`;
   card.querySelector(".answer").textContent = r.text;
   renderData(card.querySelector(".data"), r.data);
+  if (r.turns) card.querySelector(".data").append(turnsView(r.turns)); // who said what (kit/diarize.py)
+  else if (r.diarize_note) card.querySelector(".data").append(el("p", { class: "muted hint" }, `👥 ${r.diarize_note}`));
   KitRun.attach(card.querySelector(".data"), r.text, fixCode); // ▶ Run under Python code (web/run.js)
   KitDiagrams.attach(card.querySelector(".answer"), card.querySelector(".data"), r.text); // ```mermaid, $$ math
   if (r.audio_b64) {

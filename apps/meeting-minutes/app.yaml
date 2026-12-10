@@ -1,0 +1,6 @@
+title: Meeting Minutes
+description: Record a meeting. Get who said what, the decisions and each person's action items, all on this machine.
+entry: voice
+ui: audio
+speakers: auto    # split the recording by speaker first (kit/diarize.py); or the number of people, if you know it
+voice: af_heart   # kokoro voice for the spoken summary
