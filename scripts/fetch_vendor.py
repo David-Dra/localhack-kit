@@ -13,6 +13,8 @@ Bundles:
             plus numpy and pandas (+ their dependencies) checked against the hashes in Pyodide's own lock file.
   vad       👂 hands-free: hears when you start and stop speaking, in the page (web/handsfree.js). Silero VAD via
             @ricky0123/vad-web and onnxruntime-web, from the npm registry (tarball hashes = npm's integrity).
+  diagrams  ```mermaid blocks drawn as diagrams and $$…$$ / \\(…\\) as formulas in answers (web/diagrams.js):
+            mermaid 12.3.0 and KaTeX 0.19.1 (+ its woff2 fonts) from the npm registry.
   wakeword  "Hey Jarvis" before a hands-free question (kit/wake.py): openWakeWord's v0.5.1 ONNX models, into
             models/openwakeword/ (git-ignored). The models are CC BY-NC-SA 4.0: not for commercial use.
   cutout    ✂ background removal (kit/cutout.py): IS-Net "isnet-general-use" from rembg's release (~180 MB),
@@ -42,6 +44,30 @@ PYODIDE_PACKAGES = ("numpy", "pandas")  # their dependencies come along (pyodide
 PACKAGE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/{{file}}"
 
 NPM = "https://registry.npmjs.org"
+# npm tarballs: SHA-256 recorded after the tarball matched the registry's sha512 `integrity`. Each picked version
+# was at least two weeks old when pinned (a fresh release has had no time to be noticed if it is bad).
+KATEX_FONTS = (
+    "AMS-Regular Caligraphic-Bold Caligraphic-Regular Fraktur-Bold Fraktur-Regular Main-Bold Main-BoldItalic "
+    "Main-Italic Main-Regular Math-BoldItalic Math-Italic SansSerif-Bold SansSerif-Italic SansSerif-Regular "
+    "Script-Regular Size1-Regular Size2-Regular Size3-Regular Size4-Regular Typewriter-Regular"
+).split()
+DIAGRAM_ARCHIVES = (  # (url, sha256, {member: name in web/vendor/diagrams})
+    (
+        f"{NPM}/mermaid/-/mermaid-12.3.0.tgz",
+        "be0684e8d20bfc874df12c0f04927a5c482f57f2200eec54cca52a4583fd4040",
+        {"package/dist/mermaid.min.js": "mermaid.min.js"},
+    ),
+    (
+        f"{NPM}/katex/-/katex-0.19.1.tgz",
+        "24da5a599eb2fcede2e270b99a6ff48bca816beecc95feeb84e8cccbd1bb34fd",
+        {
+            "package/dist/katex.min.js": "katex.min.js",
+            "package/dist/katex.min.css": "katex.min.css",
+            "package/dist/contrib/auto-render.min.js": "auto-render.min.js",
+            **{f"package/dist/fonts/KaTeX_{f}.woff2": f"fonts/KaTeX_{f}.woff2" for f in KATEX_FONTS},
+        },
+    ),
+)
 VAD_ARCHIVES = (  # (url, sha256, {member: name in web/vendor/vad})
     (
         f"{NPM}/@ricky0123/vad-web/-/vad-web-0.0.31.tgz",
@@ -172,30 +198,50 @@ def fetch_pyodide() -> None:
 
 
 # ---------- vad ----------
-def vad_dir() -> Path:
-    return VENDOR / "vad"
-
-
 def _archive_unpacked(out: Path, url: str, want: str, keep: dict[str, str]) -> bool:
     stamp = out / f"{STAMP}-{PurePosixPath(url).name}"
     return stamp.is_file() and stamp.read_text().strip() == want and all((out / n).is_file() for n in keep.values())
 
 
-def vad_missing() -> list[str]:
-    out = vad_dir()
-    return [PurePosixPath(u).name for u, want, keep in VAD_ARCHIVES if not _archive_unpacked(out, u, want, keep)]
+def _archives_missing(out: Path, archives) -> list[str]:
+    return [PurePosixPath(u).name for u, want, keep in archives if not _archive_unpacked(out, u, want, keep)]
 
 
-def fetch_vad() -> None:
-    out = vad_dir()
-    for url, want, keep in VAD_ARCHIVES:
+def _fetch_archives(out: Path, archives) -> None:
+    for url, want, keep in archives:
         if _archive_unpacked(out, url, want, keep):
             continue
         archive = download(url, want, VENDOR / ".downloads" / PurePosixPath(url).name)
         extract(archive, out, keep)
         (out / f"{STAMP}-{PurePosixPath(url).name}").write_text(want + "\n")
         archive.unlink()
-    print(f"  ok   vad (@ricky0123/vad-web 0.0.31, onnxruntime-web 1.31.1) -> {out}")
+
+
+def vad_dir() -> Path:
+    return VENDOR / "vad"
+
+
+def vad_missing() -> list[str]:
+    return _archives_missing(vad_dir(), VAD_ARCHIVES)
+
+
+def fetch_vad() -> None:
+    _fetch_archives(vad_dir(), VAD_ARCHIVES)
+    print(f"  ok   vad (@ricky0123/vad-web 0.0.31, onnxruntime-web 1.31.1) -> {vad_dir()}")
+
+
+# ---------- diagrams ----------
+def diagrams_dir() -> Path:
+    return VENDOR / "diagrams"
+
+
+def diagrams_missing() -> list[str]:
+    return _archives_missing(diagrams_dir(), DIAGRAM_ARCHIVES)
+
+
+def fetch_diagrams() -> None:
+    _fetch_archives(diagrams_dir(), DIAGRAM_ARCHIVES)
+    print(f"  ok   diagrams (mermaid 12.3.0, KaTeX 0.19.1) -> {diagrams_dir()}")
 
 
 # ---------- wakeword ----------
@@ -232,6 +278,7 @@ def fetch_cutout() -> None:
 BUNDLES = {
     "pyodide": (fetch_pyodide, pyodide_missing),
     "vad": (fetch_vad, vad_missing),
+    "diagrams": (fetch_diagrams, diagrams_missing),
     "wakeword": (fetch_wakeword, wakeword_missing),
     "cutout": (fetch_cutout, cutout_missing),
 }
