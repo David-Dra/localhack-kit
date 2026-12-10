@@ -33,6 +33,12 @@ def _no_network(monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
+    yield
+    # main() (tests/test_main.py) turns the offline guard on for the whole process; left on, it sits under the next
+    # test's wrapper and that test's guard checks never run. Runs before monkeypatch restores the real sockets.
+    from kit import offline
+
+    offline.uninstall()
 
 
 @pytest.fixture(autouse=True)
@@ -48,6 +54,7 @@ def _clean_env(monkeypatch):
         "LOCALHACK_PUBLIC_PORT",
         "LOCALHACK_TOKEN",
         "LOCALHACK_OFFLINE",
+        "LOCALHACK_THINKING",
     ):
         monkeypatch.delenv(var, raising=False)
 
