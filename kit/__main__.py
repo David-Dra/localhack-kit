@@ -1,4 +1,4 @@
-"""python -m kit [--profile P] [--app A] [--host H] [--port 8000] [--lan]  ->  http://127.0.0.1:8000"""
+"""python -m kit [--profile P] [--app A] [--host H] [--port 8000] [--lan] [--online]  ->  http://127.0.0.1:8000"""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import os
 
 import uvicorn
 
-from kit import access, offline
+from kit import access, offline, web
 from kit.config import load_config
 from kit.server import create_app
 
@@ -30,6 +30,13 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         default=os.environ.get("LOCALHACK_LAN", "").strip().lower() in TRUE,
         help="open it to phones on this network: access token + self-signed HTTPS (env LOCALHACK_LAN=1)",
+    )
+    p.add_argument(
+        "--online",
+        action="store_true",
+        default=web.enabled(),
+        help="let tools read web pages and search the web (read_url, web_search, the web-agent app); turns the "
+        "offline guard off. Model calls still go only to Lemonade (env LOCALHACK_WEB=1)",
     )
     args = p.parse_args(argv)
     args.host = args.host or ("0.0.0.0" if args.lan else "127.0.0.1")
@@ -65,7 +72,10 @@ def main(argv: list[str] | None = None) -> None:
         if args.host not in LOOPBACK and not access.in_docker():
             print(f"warning: listening on {args.host} without a token: use --lan to protect it")
         print(f"open http://127.0.0.1:{args.port}")
-    if offline.wanted():
+    if args.online:
+        os.environ["LOCALHACK_WEB"] = "1"  # kit/web.py reads it; the page shows 🌐 online
+        print("online: web tools on (read_url, web_search, web-agent); offline guard OFF. Models still run locally.")
+    elif offline.wanted():
         offline.install(cfg.lemonade_url)
         print("offline guard: on (connections leave neither this machine nor the local network; LOCALHACK_OFFLINE=0)")
     else:

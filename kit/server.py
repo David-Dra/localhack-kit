@@ -26,6 +26,7 @@ from kit import (
     sessions,
     settings,
     toolbox,
+    web,
 )
 from kit.access import Access, TokenGate, qr_svg, socket_refusal
 from kit.apps import NotFound, RunRequest, list_apps, load_app
@@ -110,6 +111,7 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             "models": cfg.models,
             "models_missing": [],
             "offline": offline.status(),
+            "web": web.enabled(),  # python -m kit --online: read_url / web_search / web-agent may reach the internet
         }
         try:
             have = set(llm.downloaded_models(cfg))

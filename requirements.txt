@@ -15,6 +15,7 @@ websockets>=13    # live captions: the page's socket (uvicorn) and the relay to 
 sqlite-vec==0.1.9                    # documents: vector search inside SQLite (runs/docs.sqlite)
 markitdown[docx,pptx,xlsx]==0.1.10   # documents: Word, PowerPoint, Excel, HTML -> text (Microsoft)
 pypdfium2==5.15.2                    # documents: render scanned PDF pages for the vision model
+trafilatura==2.4.0                   # read_url: a web page's main text (only with python -m kit --online)
 
 # tests and lint: requirements-dev.txt (the setup scripts install both)
 # optional: agent backend
