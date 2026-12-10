@@ -82,12 +82,17 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         api.add_middleware(TokenGate, access=access)
 
     @api.middleware("http")
-    async def _run_worker_csp(request: Request, call_next):
+    async def _static_headers(request: Request, call_next):
         """▶ Run (web/run.js) runs Python in web/run-worker.js. A worker obeys the CSP its own script is sent with:
-        this one may load web/vendor/pyodide and nothing else, so the code cannot call the kit's API or the internet."""
+        this one may load web/vendor/pyodide and nothing else, so the code cannot call the kit's API or the internet.
+        The page's files get Cache-Control: no-cache, so after an update the browser checks the ETag (a cheap 304)
+        instead of running yesterday's JavaScript from its heuristic cache."""
         resp = await call_next(request)
-        if request.url.path == "/run-worker.js":
+        path = request.url.path
+        if path == "/run-worker.js":
             resp.headers["Content-Security-Policy"] = run_worker_csp(f"{request.url.scheme}://{request.url.netloc}")
+        if not path.startswith("/api/") and "cache-control" not in resp.headers:
+            resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     @api.get("/api/access")

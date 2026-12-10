@@ -63,6 +63,8 @@ const KitRun = (() => {
     const out = document.createElement("pre");
     out.className = "run-out";
     out.hidden = true;
+    const figs = document.createElement("div");
+    figs.className = "run-figures";
     const status = document.createElement("span");
     status.className = "muted hint";
     const runBtn = document.createElement("button");
@@ -90,6 +92,7 @@ const KitRun = (() => {
       }
       out.hidden = false;
       out.replaceChildren();
+      figs.replaceChildren();
       errors = "";
       fixBtn.hidden = true;
       runBtn.disabled = true;
@@ -101,12 +104,16 @@ const KitRun = (() => {
           if (m.type === "err") { span.className = "run-err"; errors += m.text; }
           span.textContent = m.text;
           out.append(span);
+        } else if (m.type === "figure") { // a matplotlib figure, PNG drawn in the worker
+          figs.append(Object.assign(document.createElement("img"), {
+            src: `data:image/png;base64,${m.png}`, alt: `Figure ${figs.children.length + 1} from the code` }));
         }
       });
       runBtn.disabled = false;
       stopBtn.hidden = true;
       status.textContent = ok ? "✓ done" : "✗ failed";
-      if (!out.textContent) out.textContent = ok ? "(no output: print() what you want to see)" : "";
+      if (!out.textContent && figs.children.length) out.hidden = true;
+      else if (!out.textContent) out.textContent = ok ? "(no output: print() what you want to see)" : "";
       fixBtn.hidden = ok || !onFix;
     });
     stopBtn.addEventListener("click", () => stop("Stopped."));
@@ -123,7 +130,7 @@ const KitRun = (() => {
     bar.append(runBtn, stopBtn, fixBtn, status);
     const box = document.createElement("div");
     box.className = "run-panel";
-    box.append(bar, out);
+    box.append(bar, out, figs);
     return box;
   }
 

@@ -284,14 +284,24 @@ def _as_text(columns: list[str], rows: list[dict]) -> str:
     return "\n".join(out)
 
 
+_TIME = re.compile(
+    r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?)?)?$|^\d{4}-W\d{2}$|^\d{4}-Q[1-4]$"
+    r"|^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*( \d{4})?$",
+    re.IGNORECASE,
+)
+
+
 def chart(columns: list[str], rows: list[dict]) -> dict | None:
-    """A bar chart when the result is a label and a number for 2 to 40 rows."""
-    if len(columns) != 2 or not 2 <= len(rows) <= 40:
+    """A label and a number: a line chart when the labels are times (2026, 2026-03, 2026-03-14, 2026-Q1, March…)
+    for 3 to 400 rows, else a bar chart for 2 to 40 rows."""
+    if len(columns) != 2 or len(rows) < 2:
         return None
     x, y = columns
     if not all(isinstance(r[y], int | float) or r[y] is None for r in rows):
         return None
-    return {"type": "bar", "x": x, "y": y}
+    if 3 <= len(rows) <= 400 and all(r[x] is not None and _TIME.match(str(r[x]).strip()) for r in rows):
+        return {"type": "line", "x": x, "y": y}
+    return {"type": "bar", "x": x, "y": y} if len(rows) <= 40 else None
 
 
 def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
