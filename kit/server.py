@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from kit import capabilities, llm, offline, playground, router, sandbox, sessions, settings
 from kit.access import Access, TokenGate, qr_svg
 from kit.apps import NotFound, RunRequest, list_apps, load_app
-from kit.capabilities import docs, vault, voice
+from kit.capabilities import data, docs, vault, voice
 from kit.config import ROOT, Config
 from kit.playground import Variant
 
@@ -156,7 +156,8 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def sessions_delete(name: str, sid: str):
         app = load_app(cfg.root, name)
         sessions.delete(cfg, app, sid)
-        docs.clear(app, sid)  # documents uploaded in that session go with it
+        docs.clear(app, sid)  # documents and tables uploaded in that session go with it
+        data.clear(app, sid)
         return {"deleted": sid}
 
     @api.get("/api/apps/{name}/models")
@@ -188,6 +189,34 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             except (ValueError, llm.LemonadeError) as e:
                 errors[f.filename] = str(e)
         return {"added": added, "errors": errors}
+
+    # ---------- data (Data Desk): CSV tables per session, questions answered with read-only SQL ----------
+    @api.post("/api/apps/{name}/tables", tags=["data"])
+    async def tables_add(name: str, files: list[UploadFile], session: str = Form("default")):
+        app = load_app(cfg.root, name)
+        added, errors = {}, {}
+        for f in files:
+            raw = await f.read()
+            try:
+                added[f.filename] = await run_in_threadpool(data.add_table, app, session, f.filename, raw)
+            except ValueError as e:
+                errors[f.filename] = str(e)
+        return {"added": added, "errors": errors}
+
+    @api.post("/api/apps/{name}/tables/sample", tags=["data"])
+    def tables_sample(name: str, sample: Annotated[str, Body()], session: Annotated[str, Body()] = "default"):
+        """Load one of apps/<name>/samples/*.csv into the session."""
+        return data.add_sample(load_app(cfg.root, name), session, sample)
+
+    @api.get("/api/apps/{name}/tables", tags=["data"])
+    def tables_list(name: str, session: str = "default"):
+        app = load_app(cfg.root, name)
+        _, engine = data.guard()
+        return {"tables": data.tables(app, session), "samples": data.samples(app), "engine": engine}
+
+    @api.delete("/api/apps/{name}/tables", tags=["data"])
+    def tables_clear(name: str, session: str = "default"):
+        return {"cleared": data.clear(load_app(cfg.root, name), session)}
 
     @api.post("/api/apps/{name}/audio")
     async def audio(

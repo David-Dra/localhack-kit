@@ -14,10 +14,13 @@ description: One sentence on what it does for the user.
 #   grounded  answers only from a reference you ship in knowledge/ (.md/.txt/.pdf), citing [S3]-style section ids;
 #             the prompt needs {{context}}. See apps/first-aid.
 #   vault     files dropped documents into named folders and finds them again (see apps/vault); ui: vault
+#   data      questions about dropped CSV tables: the model writes SQL, a read-only guard (GAIA) runs it;
+#             prompts need {{schema}}, plus _fix.md and _answer.md (see apps/data-desk); ui: table
 entry: chat
 
 # ui: the input widget on the page.
 #   text | docs (file upload + question) | image (photo/upload) | audio (record/upload) | vault (filing + library)
+#   | table (CSV upload + samples/*.csv buttons)
 ui: text
 # Prompts named prompts/_something.md are steps the capability runs itself (the vault's _classify): they are not
 # offered in the page's prompt picker.
