@@ -11,3 +11,10 @@ app: study-buddy
 # lemonade_url: http://localhost:13305/api/v1
 # models:
 #   chat: Qwen3-4B-GGUF
+
+# MCP servers whose tools the 🛠 toolbox may call (kit/mcp_tools.py). A server runs with your rights: trusted only.
+# mcp_servers:
+#   kit:                              # its tools reach the model as kit_<tool>
+#     command: .venv/bin/python       # Windows: .venv\Scripts\python.exe
+#     args: [-m, kit.mcp_tools]
+#     tools: [calculate, days_until]  # optional: only these

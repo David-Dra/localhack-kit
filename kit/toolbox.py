@@ -27,9 +27,10 @@ import re
 import threading
 import time
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
-from kit import llm, sandbox, web
+from kit import llm, mcp_tools, sandbox, web
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config, read_settings
 from kit.prompts import render
@@ -479,12 +480,14 @@ CATALOG = {
     "search_documents": "Search this session's uploaded documents",
     "read_url": "Read a web page's main text",
     "web_search": "Search the web (local SearXNG)",
+    "mcp": "Tools from MCP servers (config.yaml mcp_servers)",
 }
 NEEDS = {
     "look_at_image": "a photo on the request",
     "search_documents": "documents uploaded to the session",
     "read_url": "the kit started with --online",
     "web_search": "--online and SearXNG running (docker compose --profile web up -d searxng)",
+    "mcp": "servers listed under mcp_servers in config.yaml",
 }
 
 
@@ -523,9 +526,26 @@ def info(cfg: Config, app: AppSpec) -> dict:
     names = wanted(cfg, app)
     return {
         "available": bool(names),
-        "tools": [{"name": n, "about": CATALOG[n], "needs": NEEDS.get(n)} for n in names],
+        "tools": [_describe(cfg, n) for n in names],
         "own_tools": app.entry == "agent",
     }
+
+
+def _describe(cfg: Config, name: str) -> dict:
+    """One line of the page's tool list. `needs` is None when the tool is ready to use right now."""
+    about, needs = CATALOG[name], NEEDS.get(name)
+    if name == "read_url" and web.enabled():
+        needs = None
+    elif name == "web_search" and web.enabled() and web.searxng_up(cfg):
+        needs = None
+    elif name == "mcp":
+        try:
+            found = mcp_tools.servers(cfg)
+        except ValueError as e:
+            about = f"MCP: {e}"
+        else:
+            about, needs = (f"MCP servers: {', '.join(found)}", None) if found else (about, needs)
+    return {"name": name, "about": about, "needs": needs}
 
 
 # ---------- run ----------
@@ -561,18 +581,24 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     backend = (
         str(app.options.get("agent_backend", "openai")) if own else str(app.options.get("toolbox_backend", "openai"))
     )
+    use_mcp = "mcp" in wanted(cfg, app)
     t0 = time.perf_counter()
-    result = agent.run_agent(
-        cfg,
-        system,
-        tools,
-        req.input.strip() or "What is in the photo?",
-        max_steps=int(app.options.get("max_steps", MAX_STEPS)) if own else MAX_STEPS,
-        backend=backend,
-        model=model,
-    )
+    with mcp_tools.connected(cfg) if use_mcp else nullcontext(([], {})) as (extra, mcp_errors):
+        taken = {fn.__name__ for fn in tools}
+        tools = tools + [fn for fn in extra if fn.__name__ not in taken]
+        result = agent.run_agent(
+            cfg,
+            system,
+            tools,
+            req.input.strip() or "What is in the photo?",
+            max_steps=int(app.options.get("max_steps", MAX_STEPS)) if own else MAX_STEPS,
+            backend="openai" if extra else backend,  # MCP tools carry JSON schemas; the plain loop sends them as-is
+            model=model,
+        )
     result.ms = result.ms or int((time.perf_counter() - t0) * 1000)
     result.data["toolbox"] = [fn.__name__ for fn in tools]
+    if mcp_errors:
+        result.data["mcp_errors"] = mcp_errors
     if ctx.images:
         result.data["images"] = ctx.images
     if before is not None:
