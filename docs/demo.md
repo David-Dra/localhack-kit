@@ -123,6 +123,14 @@ Measured (warm): answer 6.6 s, first spoken step 1.2–1.4 s after it. Typing th
    AMD: what a Ryzen AI PC adds (Ryzen AI NPU through FastFlowLM and ryzenai-llm, Radeon through ROCm). On the Ryzen
    laptop those move up into "Runs on this machine". Re-time steps 1–2 there before the demo.
 
+## 11. 🛠 Tools in any app: one model calls the others
+"Every app can hand the model a toolbox. It decides what to call; you see every call."
+1. Study Buddy, press **🛠 Tools**: "What is 15% tip on 84.50, split 4 ways? And remember that Lena pays next time."
+   → `calculate` and `remember`, on the Mac in about 5 s. Ask later "who pays next time?" → `recall`.
+2. Snap Sort, 🛠 on, the receipt photo (`apps/vault/samples/IMG_4471.png`): "Split this receipt 3 ways." The chat
+   model asks the vision model (`look_at_image`), then `calculate`: 36.49 each, about 28 s on the Mac.
+3. "Draw a small robot reading a book" → `make_image` runs SD-Turbo, the picture appears under the answer (~10 s).
+
 ## If something goes wrong
 | You see | Do |
 |---------|----|

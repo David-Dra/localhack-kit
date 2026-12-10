@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, offline, perf, playground, realtime, router, sandbox, sessions, settings
+from kit import capabilities, llm, offline, perf, playground, realtime, router, sandbox, sessions, settings, toolbox
 from kit.access import Access, TokenGate, qr_svg, socket_refusal
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import data, docs, vault, voice
@@ -176,6 +176,18 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         label = sessions.LABEL.get(app.entry, "chat")
         out["models"] = sorted(m["id"] for m in info if m["labels"] is None or label in m["labels"])
         return out
+
+    # ---------- toolbox (kit/toolbox.py): tools any app can call when the page's 🛠 switch is on ----------
+    @api.get("/api/apps/{name}/toolbox", tags=["toolbox"])
+    def toolbox_info(name: str):
+        app = load_app(cfg.root, name)
+        ctx = toolbox.Context(cfg, app, RunRequest())
+        return {**toolbox.info(cfg, app), "notes": [n["note"] for n in toolbox.read_notes(ctx)]}
+
+    @api.delete("/api/apps/{name}/memory", tags=["toolbox"])
+    def toolbox_forget(name: str):
+        """Delete the notes the remember tool saved for this app."""
+        return {"deleted": toolbox.forget(toolbox.Context(cfg, load_app(cfg.root, name), RunRequest()))}
 
     @api.post("/api/apps/{name}/docs")
     async def docs_add(name: str, files: list[UploadFile], session: str = Form("default")):

@@ -44,6 +44,7 @@ class RunRequest:
     model: str | None = None
     image: str | None = None  # data URL
     session: str = "default"
+    tools: bool = False  # the page's 🛠 switch: run through the tool-calling loop with the toolbox (kit/toolbox.py)
 
 
 def apps_dir(root: Path) -> Path:

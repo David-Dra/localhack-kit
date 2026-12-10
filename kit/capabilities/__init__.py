@@ -35,6 +35,10 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> Result:
         raise NotFound(
             f"prompt '{req.prompt}' not found in app '{app.name}' (prompts: {', '.join(app.prompts) or 'none'})"
         )
+    if req.tools:
+        from kit import toolbox  # imports this package's agent module
+
+        return toolbox.run(app_config(cfg, app), app, req)
     fn = CAPABILITIES.get(app.entry)
     if fn is None:
         raise ValueError(f"capability '{app.entry}' is not available")
