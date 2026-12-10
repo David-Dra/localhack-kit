@@ -43,6 +43,25 @@ def test_answer_says_where_it_ran_and_how_fast(cfg, lemonade):
     assert (r.device, r.backend, r.ttft_s, r.decode_tokens_per_s) == ("NPU", "ryzenai-llm", 0.421, 31.3)
 
 
+def test_custom_user_models_are_found_without_their_prefix(cfg, lemonade):
+    health = {"all_models_loaded": [{"model_name": "MedGemma-2-E4B-it-GGUF", "device": "gpu", "recipe": "llamacpp"}]}
+    lemonade(ok, info={"health": health})
+    r = llm.chat(cfg, [{"role": "user", "content": "hi"}], model="user.MedGemma-2-E4B-it-GGUF")
+    assert (r.device, r.backend) == ("GPU", "llamacpp")
+
+
+def test_thinking_is_off_unless_allowed(cfg, lemonade, monkeypatch):
+    import json
+
+    seen = lemonade(ok)
+    llm.chat(cfg, [{"role": "user", "content": "hi"}], extra_body={"top_k": 64})
+    body = json.loads(seen[-1].content)
+    assert body["chat_template_kwargs"] == {"enable_thinking": False} and body["top_k"] == 64
+    monkeypatch.setenv("LOCALHACK_THINKING", "1")
+    llm.chat(cfg, [{"role": "user", "content": "hi"}])
+    assert "chat_template_kwargs" not in json.loads(seen[-1].content)
+
+
 def test_no_hardware_info_never_breaks_an_answer(cfg, lemonade):
     lemonade(ok)  # Lemonade answers 404 for health / stats
     r = llm.chat(cfg, [{"role": "user", "content": "hi"}])

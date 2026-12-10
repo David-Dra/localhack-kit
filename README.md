@@ -83,6 +83,7 @@ LOCALHACK_BIND=0.0.0.0 LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) docker comp
 | `cpu` | anything else | Qwen3.5-2B (one model for both) | nomic-embed-text-v1 | Whisper-Base / kokoro | SD-Turbo (slow) |
 
 Per run: `python -m kit --profile cpu`. Per app: a `models:` block in `apps/<name>/app.yaml` overrides single roles.
+Optional medical model: MedGemma 2 E4B (install, measurements and limits in [docs/medgemma.md](docs/medgemma.md)).
 
 ## Capabilities
 An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`.
@@ -170,6 +171,7 @@ bash tests/test_githooks.sh       # the commit hooks (ruff, no co-author lines)
 | A model downloads when you first use it | Lemonade fetches unknown-but-listed models on first request. That's why setup pulls them all; after editing a profile, run `lemonade pull <model>` before the event. |
 | Voice: "Lemonade's Whisper could not read … Send WAV audio" | Lemonade's Whisper accepts only WAV (webm/m4a give an error). The page converts recordings and uploads to 16 kHz WAV in the browser, so this only happens when calling `/api/apps/<name>/audio` directly or with a file the browser can't decode. Convert with `ffmpeg -i in.m4a -ar 16000 -ac 1 out.wav`. |
 | Mic button does nothing | The page must be opened as `http://127.0.0.1:8000` or `localhost` (browsers only allow the mic there or on https), and the browser needs mic permission. |
+| "request (N tokens) exceeds the available context size" | Lemonade's automatic context size was too small for that model. `lemonade load <model> --ctx-size 16384 --save-options` |
 | First answer takes 10–30 s | The model is loading. Later calls are fast. Warm up before a demo. |
 | desk-agent claims it did something it didn't | Small models sometimes do. Its steps list shows the real tool calls; tighten `prompts/system.md` or raise `max_steps`. |
 | `smoke` FAIL on one role | The line names the model and the fix. Other roles still work. |

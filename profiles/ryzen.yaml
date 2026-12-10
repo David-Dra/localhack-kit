@@ -9,3 +9,4 @@ models:
   stt: Whisper-Small                   # verify on the Ryzen laptop
   tts: kokoro-v1                       # verify on the Ryzen laptop
   image: SD-Turbo-GGUF                 # verify on the Ryzen laptop
+# Optional, not pulled by setup: user.MedGemma-2-E4B-it-GGUF (5.7 GB, medical, iGPU only). See docs/medgemma.md.

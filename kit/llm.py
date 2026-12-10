@@ -143,8 +143,19 @@ def embed(cfg: Config, texts: list[str], role: str = "embed", model: str | None 
     return [d.embedding for d in sorted(resp.data, key=lambda d: d.index)]
 
 
+def thinking_allowed() -> bool:
+    return os.environ.get("LOCALHACK_THINKING", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | None = None, **kw) -> Result:
     name = model_for(cfg, role, model)
+    if not thinking_allowed():
+        # Thinking models (MedGemma 2, Gemma 4, Qwen3 hybrids) otherwise spend most of an answer's time on hidden
+        # reasoning: MedGemma 2 E4B took 30 s for a 4-line answer with it, 2.5 s without. Non-thinking chat
+        # templates ignore the flag. LOCALHACK_THINKING=1 lets models think.
+        extra = dict(kw.pop("extra_body", None) or {})
+        extra["chat_template_kwargs"] = {"enable_thinking": False, **extra.get("chat_template_kwargs", {})}
+        kw["extra_body"] = extra
     t0 = time.perf_counter()
     with calling(cfg, name):
         resp = client(cfg).chat.completions.create(model=name, messages=messages, **kw)
@@ -208,7 +219,9 @@ def placement(cfg: Config, model: str) -> tuple[str | None, str | None]:
     hit = _placement.get(model)
     if hit and time.monotonic() - hit[0] < PLACEMENT_TTL_S:
         return hit[1], hit[2]
-    found = next((m for m in loaded_models(cfg) if m["model"] == model), None)
+    # Lemonade lists a custom "user.X" model as "X".
+    names = {model, model.removeprefix("user.")}
+    found = next((m for m in loaded_models(cfg) if m["model"] in names), None)
     device, backend = (found["device"], found["backend"]) if found else (None, None)
     if found:
         _placement[model] = (time.monotonic(), device, backend)

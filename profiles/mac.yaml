@@ -9,3 +9,4 @@ models:
   stt: Whisper-Small                   # 0.5 GB
   tts: kokoro-v1                       # 0.35 GB
   image: SD-Turbo-GGUF                 # 2.0 GB, 4 steps at 512x512
+# Optional, not pulled by setup: user.MedGemma-2-E4B-it-GGUF (5.7 GB, medical). See docs/medgemma.md.
