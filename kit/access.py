@@ -21,7 +21,7 @@ import secrets
 import socket
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -188,13 +188,35 @@ def qr_terminal(text: str) -> str:
 DENIED_PAGE = Path(__file__).resolve().parent.parent / "web" / "access-denied.html"
 
 
+def token_ok(access: Access, value: str | None) -> bool:
+    return bool(value) and secrets.compare_digest(value.encode(), access.token.encode())
+
+
+def socket_refusal(access: Access | None, client: str, headers, cookies) -> str | None:
+    """Why a WebSocket handshake is refused, or None to accept. TokenGate is HTTP middleware and never sees
+    WebSockets, so the socket endpoints call this themselves:
+    - a browser always sends Origin, and a WebSocket ignores CORS: only the kit's own pages may open one, or any
+      web page you visit could stream to the kit on localhost;
+    - in LAN mode, everyone but this machine needs the access cookie (or a Bearer token), like every HTTP call."""
+    origin = headers.get("origin")
+    if origin and urlparse(origin).netloc != headers.get("host"):
+        return f"WebSocket from another site ({origin}) refused"
+    if access is None or client in LOOPBACK:
+        return None
+    auth = headers.get("authorization", "")
+    bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else None
+    if token_ok(access, cookies.get(COOKIE)) or token_ok(access, bearer):
+        return None
+    return "access token needed (LAN mode): open the kit with its access link"
+
+
 class TokenGate(BaseHTTPMiddleware):
     def __init__(self, app, access: Access):
         super().__init__(app)
         self.access = access
 
     def _ok(self, value: str | None) -> bool:
-        return bool(value) and secrets.compare_digest(value.encode(), self.access.token.encode())
+        return token_ok(self.access, value)
 
     async def dispatch(self, request: Request, call_next):
         client = request.client.host if request.client else ""

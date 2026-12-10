@@ -36,6 +36,7 @@ that run. **On the Ryzen AI laptop, run the whole script once and write its time
 "Hands are busy in an emergency."
 1. App **First Aid (offline)**. Press **🎙**, say: *"My friend was stung by a bee, her lips are swelling and she is
    wheezing."* Press **■**.
+   The words appear in the box **while you speak** (Lemonade's realtime Whisper, streamed through the kit).
 2. It sends by itself; the steps are read aloud, one step at a time.
 3. Point at: the first line is "Call emergency services…", every step cites **[S9] Anaphylaxis**, the chip
    **CAG · whole reference (28 sections)**: the bundled reference is in every prompt and comes from the KV cache
@@ -78,6 +79,7 @@ Measured (warm): answer 6.6 s, first spoken step 1.2–1.4 s after it. Typing th
 ## 6. Voice Notes
 1. App **Voice Notes**. Record: *"Remind me to call the dentist on Friday, and buy oat milk and coffee on the way
    home."*
+   The caption under the recorder fills in as you talk; on the Mac the last sentence lands about 0.6 s after ■.
 2. Transcript (Whisper), summary and the two action items, read back (kokoro). 4.2 s for the reply.
 
 ## 7. Desk Agent: an agent with a sandbox

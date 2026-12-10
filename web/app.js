@@ -243,6 +243,7 @@ UI.audio = {
     const player = el("audio", { controls: "", hidden: "" });
     const file = el("input", { type: "file", accept: "audio/*", hidden: "" });
     const pick = el("button", { type: "button", class: "secondary" }, "Upload audio");
+    const caption = el("p", { class: "live-caption", "aria-live": "polite", hidden: "" });
     let recorder = null;
     let timer = null;
 
@@ -269,11 +270,17 @@ UI.audio = {
       const chunks = [];
       recorder = new MediaRecorder(stream);
       recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-      recorder.onstop = () => {
+      // The words show up while you speak; the WAV still goes through the app's own transcribe -> prompt -> speak.
+      caption.textContent = "";
+      caption.hidden = true;
+      const starting = liveCaptions(stream, (t) => { caption.textContent = t; caption.hidden = !t; }).catch(() => null);
+      recorder.onstop = async () => {
         clearInterval(timer);
-        stream.getTracks().forEach((t) => t.stop());
         btn.textContent = "● Record";
         btn.classList.remove("on");
+        const live = await starting;
+        if (live) await live.stop();
+        stream.getTracks().forEach((t) => t.stop());
         ready(new Blob(chunks, { type: recorder.mimeType }), "Recording");
       };
       recorder.start();
@@ -285,7 +292,7 @@ UI.audio = {
     pick.addEventListener("click", () => file.click());
     file.addEventListener("change", () => file.files[0] && ready(file.files[0], file.files[0].name));
 
-    root.append(el("div", { class: "row recorder" }, el("div", { class: "row" }, btn, status), pick, file), player);
+    root.append(el("div", { class: "row recorder" }, el("div", { class: "row" }, btn, status), pick, file), caption, player);
     $("#input").placeholder = "(Optional) or type a note instead of recording";
   },
   collect() {
@@ -862,6 +869,86 @@ $("#model-select").addEventListener("change", async (e) => {
 });
 $("#new-session").addEventListener("click", newSession);
 
+// ---------- live captions: the microphone streamed to Lemonade's realtime Whisper through the kit (kit/realtime.py) ----------
+// Runs next to a MediaRecorder, never instead of it: if the socket can't open or fails, the recording is transcribed
+// the old way, so nothing said is lost.
+let realtimeInfo = null; // GET /api/realtime, asked once per page
+
+function realtimeStatus() {
+  realtimeInfo ||= api("/api/realtime").catch((e) => ({ available: false, reason: e.message }));
+  return realtimeInfo;
+}
+
+// onText(textSoFar) is called on every partial and final sentence. Returns null when live captions can't start, else
+// { model, stop() -> Promise<{ text, failed }> }.
+async function liveCaptions(stream, onText) {
+  const info = await realtimeStatus();
+  if (!info.available || !window.AudioWorkletNode || !window.WebSocket) return null;
+  let ctx;
+  let ws;
+  const queue = []; // audio captured before the socket is open: the first word is not lost
+  try {
+    ctx = new AudioContext();
+    await ctx.audioWorklet.addModule("pcm16-worklet.js");
+  } catch {
+    ctx?.close();
+    return null;
+  }
+  const src = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "pcm16");
+  const mute = ctx.createGain();
+  mute.gain.value = 0; // the graph must reach the speakers to run; silent so you don't hear yourself
+  src.connect(node).connect(mute).connect(ctx.destination);
+  node.port.onmessage = (e) => {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(e.data);
+    else if (queue.length < 50) queue.push(e.data);
+  };
+  const finals = [];
+  let partial = "";
+  let failed = null;
+  const text = () => [...finals, partial].filter(Boolean).join(" ");
+  let finish;
+  const done = new Promise((resolve) => { finish = resolve; });
+  try {
+    ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/realtime`);
+    ws.binaryType = "arraybuffer";
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve;
+      ws.onerror = () => reject(new Error("socket"));
+      setTimeout(() => reject(new Error("timeout")), 4000);
+    });
+  } catch {
+    ws?.close();
+    src.disconnect();
+    ctx.close();
+    return null;
+  }
+  for (const frame of queue.splice(0)) ws.send(frame);
+  ws.onmessage = (e) => {
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === "partial") partial = m.text;
+    else if (m.type === "final") { if (m.text) finals.push(m.text); partial = ""; }
+    else if (m.type === "error") { failed = m.message; finish(); return; }
+    else if (m.type === "done") { finish(); return; }
+    else return;
+    onText(text());
+  };
+  ws.onclose = () => finish();
+  return {
+    model: info.model,
+    async stop() {
+      src.disconnect();
+      node.port.onmessage = null;
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "stop" }));
+      await Promise.race([done, new Promise((r) => setTimeout(r, 10000))]);
+      ws.close();
+      ctx.close();
+      return { text: text(), failed };
+    },
+  };
+}
+
 // ---------- voice in every app: 🎙 dictate (Whisper) and 🔊 read answers aloud (kokoro), both on this machine ----------
 // An app with `hands_free: true` (first-aid) sends as soon as the dictation is transcribed and reads the answer aloud.
 const HINT = "⌘/Ctrl + Enter to send";
@@ -891,17 +978,40 @@ async function dictate() {
   catch (e) { hint.textContent = `Microphone blocked (${e.name}). Allow it in the browser.`; return; }
   const chunks = [];
   const recorder = new MediaRecorder(stream);
+  const box = $("#input");
+  const before = box.value.trim(); // dictation is added after what was already typed
+  const join = (t) => (before && t ? `${before} ${t}` : before || t);
   const t0 = Date.now();
-  const tick = () => { hint.textContent = `● Listening ${((Date.now() - t0) / 1000).toFixed(0)} s · press ■ when done`; };
+  let live = null;
+  const tick = () => {
+    const how = live ? `words appear live (${live.model}, on this machine)` : "press ■ when done";
+    hint.textContent = `● Listening ${((Date.now() - t0) / 1000).toFixed(0)} s · ${how}`;
+  };
   dictation = { recorder, timer: setInterval(tick, 250) };
   tick();
   recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const starting = liveCaptions(stream, (t) => { box.value = join(t); })
+    .then((l) => { live = l; return l; }).catch(() => null);
   recorder.onstop = async () => {
     clearInterval(dictation.timer);
     dictation = null;
-    stream.getTracks().forEach((t) => t.stop());
     btn.textContent = "🎙";
     btn.classList.remove("on");
+    const caption = await starting;
+    if (caption) {
+      hint.textContent = "Finishing the last words…";
+      const t1 = Date.now();
+      const r = await caption.stop();
+      stream.getTracks().forEach((t) => t.stop());
+      if (r.text && !r.failed) {
+        box.value = join(r.text);
+        hint.textContent = `🎙 live captions · last words ${((Date.now() - t1) / 1000).toFixed(1)} s after stop · ${HINT}`;
+        if (handsFree()) { state.speakNext = true; $("#run-form").requestSubmit(); }
+        return;
+      }
+      box.value = before; // live captions failed or heard nothing: transcribe the whole recording instead
+    }
+    stream.getTracks().forEach((t) => t.stop());
     const blob = new Blob(chunks, { type: recorder.mimeType });
     if (blob.size < 1000) { hint.textContent = "Nothing was recorded. Check the microphone."; return; }
     hint.textContent = "Transcribing on this machine…";
@@ -910,8 +1020,7 @@ async function dictate() {
       form.append("file", await toWav(blob), "question.wav");
       const r = await api(appUrl("/transcribe"), { method: "POST", body: form });
       if (!r.text) { hint.textContent = "No speech recognised. Try again, closer to the microphone."; return; }
-      const box = $("#input");
-      box.value = box.value.trim() ? `${box.value.trim()} ${r.text}` : r.text;
+      box.value = join(r.text);
       hint.textContent = `🎙 transcribed in ${(r.ms / 1000).toFixed(1)} s · ${HINT}`;
       if (handsFree()) { state.speakNext = true; $("#run-form").requestSubmit(); }
     } catch (e) {
