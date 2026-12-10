@@ -44,6 +44,9 @@ class Result:
     # Set when a Lemonade router (kit/router.py) picked the model: {"router", "rule", "model"}; `model` above is then
     # the model that answered, not the router's name.
     route: dict | None = None
+    # "enforced" when the answer was held to the prompt's JSON schema (chat_json), "unsupported" when the backend
+    # refused it and the plain request ran instead; None without a schema.
+    schema: str | None = None
 
     def __post_init__(self) -> None:
         if self.tokens_per_s is None:
@@ -189,6 +192,27 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
         data={"tool_calls": calls} if calls else {},  # only when `tools=` was passed and the model called one
         **performance(cfg, answered),
     )
+
+
+def chat_json(
+    cfg: Config, messages: list[dict], schema: dict | None, role: str = "chat", model: str | None = None, **kw
+) -> Result:
+    """chat() whose answer is parsed into result.data. With a schema, Lemonade holds the model to it while it
+    generates (response_format json_schema, strict), so the JSON always parses and has the required fields.
+    A backend that refuses response_format (400) gets the plain request; result.schema says which one ran."""
+    if schema:
+        fmt = {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}
+        try:
+            result = chat(cfg, messages, role=role, model=model, response_format=fmt, **kw)
+            result.data, result.schema = parse_json(result.text), "enforced"
+            return result
+        except LemonadeError as e:
+            if not isinstance(e.__cause__, openai.BadRequestError):
+                raise
+    result = chat(cfg, messages, role=role, model=model, **kw)
+    result.data = parse_json(result.text)
+    result.schema = "unsupported" if schema else None
+    return result
 
 
 def routed(name: str, resp) -> tuple[str, dict | None]:

@@ -256,7 +256,9 @@ cp -r apps/_template apps/my-app       # the folder name is the app name
 ```
 1. `apps/my-app/app.yaml`: set `title`, `description`, `entry`, `ui` (every key is explained in the template).
 2. `apps/my-app/prompts/system.md`: write the prompt. `{{input}}` is what the user typed. Add more `*.md` files
-   for more prompts; they appear in the page's Prompt picker.
+   for more prompts; they appear in the page's Prompt picker. For JSON answers (`vision`, `voice` apps), put a
+   JSON schema next to the prompt (`prompts/receipt.schema.json` for `receipt.md`): Lemonade then holds the model
+   to it while it writes, so the answer always parses (a `{ } schema` chip shows it; see `apps/snap-sort`).
 3. `python -m kit --app my-app`.
 
 **Add a tool to an agent app**: put a typed, documented function in `apps/<name>/tools.py` and list it in

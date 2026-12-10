@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from kit import prompts
 from kit.apps import ENTRIES, UIS, _load
 from kit.capabilities import CAPABILITIES
 
@@ -33,6 +34,32 @@ def test_every_app_loads_with_known_entry_ui_and_prompts(app_dir):
     assert "system" in app.prompts, f"{app_dir.name} needs prompts/system.md (the default prompt)"
     if app.entry == "agent":
         assert (app_dir / "tools.py").is_file(), f"{app_dir.name} is an agent app without tools.py"
+
+
+def _strict_problems(node: dict, where: str) -> list[str]:
+    """Strict json_schema rules: every object lists all its properties as required and allows no others."""
+    problems = []
+    if node.get("type") == "object" or "properties" in node:
+        props = node.get("properties", {})
+        if set(node.get("required", [])) != set(props):
+            problems.append(f"{where}: required must list every property")
+        if node.get("additionalProperties") is not False:
+            problems.append(f"{where}: needs additionalProperties: false")
+        for name, sub in props.items():
+            problems += _strict_problems(sub, f"{where}.{name}")
+    if isinstance(node.get("items"), dict):
+        problems += _strict_problems(node["items"], f"{where}[]")
+    return problems
+
+
+SCHEMAS = sorted((ROOT / "apps").glob("*/prompts/*.schema.json"))
+
+
+@pytest.mark.parametrize("path", SCHEMAS, ids=lambda p: f"{p.parts[-3]}/{p.name}")
+def test_every_schema_is_strict_and_belongs_to_a_prompt(path):
+    schema = prompts.schema(path.parent.parent, path.name.removesuffix(".schema.json"))
+    assert (path.parent / path.name.replace(".schema.json", ".md")).is_file(), f"{path.name} has no prompt"
+    assert not _strict_problems(schema, path.name)
 
 
 def _docstrings(tree: ast.AST) -> set[int]:

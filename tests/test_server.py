@@ -63,8 +63,10 @@ def test_run_chat_returns_text(api, lemonade):
         "ttft_s",
         "decode_tokens_per_s",
         "route",
+        "schema",
     }
     assert body["route"] is None  # set only when Lemonade's router picked the model
+    assert body["schema"] is None  # set only when the prompt has a prompts/<name>.schema.json
     assert body["output_tokens"] == 11
     sent = json.loads(seen[0].content)["messages"]
     assert sent[0] == {"role": "system", "content": "Study helper. what is photosynthesis?"}

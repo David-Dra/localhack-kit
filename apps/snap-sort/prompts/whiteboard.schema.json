@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "points": { "type": "array", "items": { "type": "string" } },
+    "action_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "task": { "type": "string" },
+          "owner": { "type": ["string", "null"] },
+          "due": { "type": ["string", "null"] }
+        },
+        "required": ["task", "owner", "due"],
+        "additionalProperties": false
+      }
+    },
+    "summary": { "type": "string" }
+  },
+  "required": ["title", "points", "action_items", "summary"],
+  "additionalProperties": false
+}
