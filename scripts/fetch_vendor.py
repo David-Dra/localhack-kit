@@ -9,8 +9,12 @@ feature says "run setup" instead. A bundle that is already present with the pinn
 How each pin was checked: docs/dependencies.md. A file whose hash differs is deleted and the script fails.
 
 Bundles:
-  pyodide  Python in the browser for ▶ Run under code answers (web/run.js): Pyodide's core release from GitHub,
-           plus numpy and pandas (+ their dependencies) checked against the hashes in Pyodide's own lock file.
+  pyodide   Python in the browser for ▶ Run under code answers (web/run.js): Pyodide's core release from GitHub,
+            plus numpy and pandas (+ their dependencies) checked against the hashes in Pyodide's own lock file.
+  vad       👂 hands-free: hears when you start and stop speaking, in the page (web/handsfree.js). Silero VAD via
+            @ricky0123/vad-web and onnxruntime-web, from the npm registry (tarball hashes = npm's integrity).
+  wakeword  "Hey Jarvis" before a hands-free question (kit/wake.py): openWakeWord's v0.5.1 ONNX models, into
+            models/openwakeword/ (git-ignored). The models are CC BY-NC-SA 4.0: not for commercial use.
 """
 
 from __future__ import annotations
@@ -34,6 +38,31 @@ PYODIDE_SHA256 = "ff3e5f9d9bc8e98ff30b99515535fc24d375994f47a978c61975d653e162ca
 PYODIDE_FILES = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 PYODIDE_PACKAGES = ("numpy", "pandas")  # their dependencies come along (pyodide-lock.json "depends")
 PACKAGE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/{{file}}"
+
+NPM = "https://registry.npmjs.org"
+VAD_ARCHIVES = (  # (url, sha256, {member: name in web/vendor/vad})
+    (
+        f"{NPM}/@ricky0123/vad-web/-/vad-web-0.0.31.tgz",
+        "d1a211cf1a2ed26297da52cc08de79e75d79838a274bfc6de546feb1f828c940",
+        {f"package/dist/{n}": n for n in ("bundle.min.js", "vad.worklet.bundle.min.js", "silero_vad_v5.onnx")},
+    ),
+    (
+        f"{NPM}/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz",
+        "bdccdb9fbb9ab537247c0c734e9b1d2b1b338b4f2a09faa58f0dc1cfa27c312c",
+        {
+            f"package/dist/{n}": n
+            for n in ("ort.wasm.min.js", "ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.mjs")
+        },  # fmt: skip  # noqa: E501
+    ),
+)
+
+MODELS = ROOT / "models"
+WAKEWORD_URL = "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/{file}"
+WAKEWORD_FILES = {  # SHA-256 of the first download (the release publishes none), 2026-12-10
+    "melspectrogram.onnx": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+    "embedding_model.onnx": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f",
+    "hey_jarvis_v0.1.onnx": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb",
+}
 
 
 class Mismatch(Exception):
@@ -135,7 +164,55 @@ def fetch_pyodide() -> None:
     print(f"  ok   pyodide {PYODIDE_VERSION} with {names} -> {out}")
 
 
-BUNDLES = {"pyodide": (fetch_pyodide, pyodide_missing)}
+# ---------- vad ----------
+def vad_dir() -> Path:
+    return VENDOR / "vad"
+
+
+def _archive_unpacked(out: Path, url: str, want: str, keep: dict[str, str]) -> bool:
+    stamp = out / f"{STAMP}-{PurePosixPath(url).name}"
+    return stamp.is_file() and stamp.read_text().strip() == want and all((out / n).is_file() for n in keep.values())
+
+
+def vad_missing() -> list[str]:
+    out = vad_dir()
+    return [PurePosixPath(u).name for u, want, keep in VAD_ARCHIVES if not _archive_unpacked(out, u, want, keep)]
+
+
+def fetch_vad() -> None:
+    out = vad_dir()
+    for url, want, keep in VAD_ARCHIVES:
+        if _archive_unpacked(out, url, want, keep):
+            continue
+        archive = download(url, want, VENDOR / ".downloads" / PurePosixPath(url).name)
+        extract(archive, out, keep)
+        (out / f"{STAMP}-{PurePosixPath(url).name}").write_text(want + "\n")
+        archive.unlink()
+    print(f"  ok   vad (@ricky0123/vad-web 0.0.31, onnxruntime-web 1.31.1) -> {out}")
+
+
+# ---------- wakeword ----------
+def wakeword_dir() -> Path:
+    return MODELS / "openwakeword"
+
+
+def wakeword_missing() -> list[str]:
+    out = wakeword_dir()
+    return [n for n, want in WAKEWORD_FILES.items() if not (out / n).is_file()]
+
+
+def fetch_wakeword() -> None:
+    out = wakeword_dir()
+    for name, want in WAKEWORD_FILES.items():
+        download(WAKEWORD_URL.format(file=name), want, out / name)
+    print(f"  ok   wakeword (openWakeWord v0.5.1: hey_jarvis) -> {out}")
+
+
+BUNDLES = {
+    "pyodide": (fetch_pyodide, pyodide_missing),
+    "vad": (fetch_vad, vad_missing),
+    "wakeword": (fetch_wakeword, wakeword_missing),
+}
 
 
 def main(argv: list[str] | None = None) -> int:

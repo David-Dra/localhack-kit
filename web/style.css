@@ -241,7 +241,9 @@ button.record.on { background: var(--danger); color: #fff; animation: pulse 1.2s
 @keyframes pulse { 50% { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { button.record.on, #mic.on { animation: none; } }
 .actions { display: flex; gap: .5rem; flex-shrink: 0; }
-#mic { padding: .5rem .8rem; }
+#mic, #ears { padding: .5rem .8rem; }
+#ears.on { background: var(--accent-soft); border-color: var(--accent); }
+.actions .wake { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
 #mic.on { background: var(--danger); color: #fff; border-color: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
 button.listen { font: .75rem var(--mono); padding: .1rem .5rem; margin-left: .5rem; }
 button.listen.on { border-color: var(--accent); color: var(--accent); }

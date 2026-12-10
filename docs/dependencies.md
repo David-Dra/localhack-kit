@@ -46,14 +46,19 @@ checked. To add or bump one, run the same checks first:
 | mcp | 2.3.0 | MCP tools in and out (#50) | MIT | github.com/modelcontextprotocol/python-sdk |
 | trafilatura | 2.4.0 | read_url (#51) | Apache-2.0 | github.com/adbar/trafilatura |
 | rembg | 2.0.91 | ✂ cut-out (#56) | MIT | github.com/danielgatis/rembg |
-| onnxruntime | 1.32.0 | rembg, openWakeWord | MIT | github.com/microsoft/onnxruntime |
-| openwakeword | 0.6.0 | wake word (#55) | Apache-2.0 | github.com/dscripka/openWakeWord |
+| onnxruntime | 1.32.0 | rembg, the wake word (`kit/wake.py`) | MIT | github.com/microsoft/onnxruntime |
+| openWakeWord models (v0.5.1) | hey_jarvis_v0.1 | wake word (#55), models only | code Apache-2.0, **models CC BY-NC-SA 4.0** | github.com/dscripka/openWakeWord |
 | playwright | 1.65.3 | web-agent app (#57) | Apache-2.0 | github.com/microsoft/playwright-python |
 | Pyodide | 314.0.8 | ▶ Run in the browser (#54) | MPL-2.0 | github.com/pyodide/pyodide |
 | @ricky0123/vad-web | 0.0.31 | hands-free 🎙 (#55) | ISC | github.com/ricky0123/vad |
 | onnxruntime-web | 1.31.1 | runs the VAD model in the page | MIT | github.com/microsoft/onnxruntime |
 
 ## Rejected
+
+- **The `openwakeword` package** (#55; vetted clean, then not used). On Linux, so in the Docker image, it requires
+  `tflite-runtime`, which has no wheels for current Python. It also imports scipy and scikit-learn when loaded.
+  `kit/wake.py` runs the same three ONNX models with onnxruntime, following its streaming feature code (~60 lines).
+  The pre-trained wake-word models are CC BY-NC-SA 4.0: fine for a hackathon or a demo, not for a product you sell.
 
 - **browser-use** (#57). Version 1 has the model write Python that runs on this machine, so a web page could talk
   a small model into running anything. Its README also asks AI coding agents to send the company a report every
