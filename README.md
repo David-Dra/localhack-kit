@@ -4,11 +4,21 @@ A starter kit for building **AI apps that run entirely on your own laptop**. A s
 plain web page, with every model call going to [Lemonade](https://lemonade-server.ai), AMD's local model server.
 No cloud APIs, no accounts, no build step.
 
-Clone it, run one setup script, and you have four working example apps, a prompt playground, and building
-blocks (chat, documents, vision, voice, agents with tools, image generation) to make your own app by copying a
-folder and editing a prompt.
+Clone it, run one setup script, and you have ten working example apps, a prompt playground, a model benchmark and
+building blocks to make your own app by copying a folder and editing a prompt:
+- chat and documents with cited answers;
+- photos, OCR, QR codes and screen capture;
+- voice in and out, with live captions;
+- agents with tools, and MCP;
+- picture generation, cut-outs and blurred faces.
 
-> Agents and teammates: the rules are in [AGENTS.md](AGENTS.md).
+Everything runs offline by default, and the page also works from a phone on the same Wi-Fi.
+
+**Contents:** [Setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event) ·
+[Profiles](#profiles-one-file-per-kind-of-machine) · [Capabilities](#capabilities) · [Example apps](#example-apps) ·
+[Make your own app](#make-your-own-app) · [Tests](#tests) · [Troubleshooting](#troubleshooting)
+
+> Teammates and coding agents: the rules are in [AGENTS.md](AGENTS.md).
 > On the day: [docs/hackathon-day.md](docs/hackathon-day.md). Showing the kit to judges: [docs/demo.md](docs/demo.md).
 
 ## Setup (about 15 minutes plus model downloads; do it before the event)
