@@ -209,6 +209,7 @@ const UI = {
       const screen = el("button", { type: "button", class: "secondary", hidden: "",
         title: "Share a screen or window: one still frame of it becomes the picture (nothing is recorded)" }, "🖥 Screen");
       screen.hidden = !navigator.mediaDevices?.getDisplayMedia; // desktop browsers; phones can't share a screen
+      let showEdit = () => {}; // set below, once the ✏️ button exists
       const take = async (file, maxSide) => {
         if (!file || !file.type.startsWith("image/")) return;
         state.image = await downscale(file, maxSide);
@@ -223,6 +224,7 @@ const UI = {
         }).catch(() => {}); // no reader installed: photos still work
         blur.disabled = false;
         blurNote.textContent = "";
+        showEdit();
         actionReady["/api/faces"] ||= api("/api/faces").then((s) => s.available).catch(() => false);
         blur.hidden = !(await actionReady["/api/faces"]);
       };
@@ -255,7 +257,30 @@ const UI = {
       zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
       zone.addEventListener("dragleave", () => zone.classList.remove("over"));
       zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); take(e.dataTransfer.files[0]); });
-      root.append(zone, preview, codes, el("div", { class: "pic-actions" }, screen, blur, blurNote));
+      // ✏️ before sending: the photo is replaced by the edited one (the edit model, on this machine).
+      const editBtn = el("button", { type: "button", class: "secondary cut-btn", hidden: "",
+        title: "Change this photo as you say before it is sent (the edit model, on this machine)" }, "✏️ Edit");
+      const actions = el("div", { class: "pic-actions" }, screen, blur, editBtn, blurNote);
+      editBtn.addEventListener("click", async () => {
+        editBtn.disabled = true;
+        const prompt = await askInline(actions, "What should change? e.g. make the sky purple");
+        if (!prompt) { editBtn.disabled = false; return; }
+        blurNote.textContent = " ✏️ editing… (about a minute)";
+        try {
+          const r = await postImage("/api/edit", state.image, { prompt });
+          state.image = `data:image/png;base64,${r.image_b64}`;
+          preview.src = state.image;
+          blurNote.textContent = ` ✏️ “${prompt}” done in ${Math.round(r.ms / 1000)} s`;
+        } catch (e) {
+          blurNote.textContent = ` ${e.message}`;
+        }
+        editBtn.disabled = false;
+      });
+      showEdit = async () => {
+        actionReady["/api/edit"] ||= api("/api/edit").then((s) => s.available).catch(() => false);
+        editBtn.hidden = !(await actionReady["/api/edit"]);
+      };
+      root.append(zone, preview, codes, actions);
       $("#input").placeholder = "Optional note, e.g. \"only the drinks\"";
     },
     collect() {
@@ -544,7 +569,8 @@ const SESSION_WIDGETS = new Set(["docs", "table"]); // widgets that list what wa
 
 // ---------- result rendering ----------
 // Buttons under a picture, each run on this machine and shown as a new picture below it:
-// ✂ Cut out (kit/cutout.py, on a checkerboard) and 🙈 Blur faces (kit/faces.py).
+// ✂ Cut out (kit/cutout.py, on a checkerboard), 🙈 Blur faces (kit/faces.py) and ✏️ Edit (kit/edit.py), which first
+// asks what to change.
 const PICTURE_ACTIONS = [
   { path: "/api/cutout", label: "✂ Cut out", busy: "✂ Cutting…", title: "Remove the background (IS-Net, on this machine)",
     suffix: "cutout", alt: "background removed", cls: "cutout", done: (r) => `✂ done in ${(r.ms / 1000).toFixed(1)} s` },
@@ -552,11 +578,29 @@ const PICTURE_ACTIONS = [
     suffix: "faces-blurred", alt: "faces pixelated", cls: "",
     done: (r) => (r.faces ? `🙈 ${r.faces} face${r.faces === 1 ? "" : "s"} blurred` : "🙈 no faces found"),
     keep: (r) => r.faces > 0 },
+  { path: "/api/edit", label: "✏️ Edit", busy: "✏️ Editing… (about a minute)", title: "Change the picture as you say (the edit model, on this machine)",
+    suffix: "edited", alt: "edited", cls: "", ask: "What should change? e.g. make the sky purple",
+    done: (r) => `✏️ done in ${Math.round(r.ms / 1000)} s` },
 ];
 const actionReady = {}; // path -> promise: is its model installed? (asked once)
-const postImage = (path, image) => api(path, {
-  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image }),
+const postImage = (path, image, extra = {}) => api(path, {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, ...extra }),
 });
+// A one-line question under the buttons (✏️ Edit: what to change). Resolves with the text, or null when cancelled.
+function askInline(where, placeholder) {
+  return new Promise((resolve) => {
+    const input = el("input", { type: "text", placeholder, "aria-label": placeholder, maxlength: "500" });
+    const go = el("button", { type: "submit" }, "Go");
+    const cancel = el("button", { type: "button", class: "ghost" }, "Cancel");
+    const form = el("form", { class: "ask-inline" }, input, go, cancel);
+    const finish = (value) => { form.remove(); resolve(value); };
+    form.addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) finish(input.value.trim()); });
+    cancel.addEventListener("click", () => finish(null));
+    input.addEventListener("keydown", (e) => { if (e.key === "Escape") finish(null); });
+    where.append(form);
+    input.focus();
+  });
+}
 function pictureFigure(b64, name, alt) {
   const src = `data:image/png;base64,${b64}`;
   const links = el("div", { class: "pic-actions" },
@@ -569,15 +613,19 @@ function pictureFigure(b64, name, alt) {
     actionReady[a.path].then((ok) => { btn.hidden = !ok; });
     btn.addEventListener("click", async () => {
       btn.disabled = true;
+      const prompt = a.ask ? await askInline(links, a.ask) : null;
+      if (a.ask && !prompt) { btn.disabled = false; return; }
       btn.textContent = a.busy;
       try {
-        const r = await postImage(a.path, src);
+        const r = await postImage(a.path, src, prompt ? { prompt } : {});
         if (!a.keep || a.keep(r)) {
           const out = pictureFigure(r.image_b64, `${name}-${a.suffix}`, `${alt}, ${a.alt}`);
           if (a.cls) out.classList.add(a.cls);
+          if (prompt) out.querySelector(".pic-actions").prepend(el("span", { class: "muted hint" }, `${a.done(r)}: “${prompt}” · `));
           fig.after(out);
         }
-        btn.textContent = a.done(r);
+        btn.textContent = a.ask ? "✏️ Edit again" : a.done(r);
+        btn.disabled = Boolean(!a.ask);
       } catch (e) {
         btn.disabled = false;
         btn.textContent = a.label;

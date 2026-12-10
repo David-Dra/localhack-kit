@@ -17,6 +17,7 @@ from kit import (
     bench,
     capabilities,
     cutout,
+    edit,
     faces,
     llm,
     offline,
@@ -476,6 +477,20 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             raise ValueError(faces.MISSING)
         b64, n, ms = faces.blur_faces_b64(image if image.startswith("data:") else f"data:image/png;base64,{image}")
         return {"image_b64": b64, "faces": n, "ms": ms}
+
+    # ---------- ✏️ edit a picture (kit/edit.py): the profile's edit model, through Lemonade ----------
+    @api.get("/api/edit", tags=["images"])
+    def edit_status():
+        """Whether ✏️ can edit pictures here (an edit model is set and downloaded), and if not, why."""
+        ok, why = edit.available(cfg)
+        return {"available": ok, "model": cfg.models.get("edit", "")} if ok else {"available": False, "reason": why}
+
+    @api.post("/api/edit", tags=["images"])
+    def edit_run(image: Annotated[str, Body()], prompt: Annotated[str, Body()]):
+        """A picture (data:image/... URL) and what to change ("make the sky purple") -> the edited picture (base64
+        PNG). About 50 s on a MacBook Air M4."""
+        b64, ms, name = edit.edit_b64(cfg, image, prompt)
+        return {"image_b64": b64, "ms": ms, "model": name}
 
     # ---------- 👂 hands-free: the wake word (kit/wake.py), heard on this machine ----------
     @api.get("/api/wake", tags=["voice"])

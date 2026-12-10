@@ -111,6 +111,10 @@ button.linkish:hover { color: var(--brand-fg-hi); }
 .gen-figure { margin: 0 0 .5rem; }
 .pic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .pic-actions .cut-btn { padding: .2rem .7rem; font-size: .85rem; }
+/* ✏️ Edit: what to change, asked in one line under the picture */
+.ask-inline { display: flex; flex-wrap: wrap; gap: .5rem; flex-basis: 100%; }
+.ask-inline input { flex: 1 1 14rem; min-width: 0; }
+.ask-inline button { padding: .3rem .8rem; }
 /* a cut-out: transparency shown as a checkerboard (it says "transparent", it is not decoration) */
 .gen-figure.cutout .gen-image {
   background-color: var(--surface);

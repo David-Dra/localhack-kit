@@ -292,6 +292,72 @@ def lemonade_post(cfg: Config, path: str, body: dict, timeout: float = 120.0) ->
     return data if isinstance(data, dict) else {}
 
 
+def _auth() -> dict:
+    key = os.environ.get("LEMONADE_API_KEY")
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
+def unload(cfg: Config, model: str) -> None:
+    """Ask Lemonade to free a loaded model's memory (it loads again on its next call). Best effort."""
+    url = f"{cfg.lemonade_url.rstrip('/')}/unload"
+    try:
+        if http_client is not None:
+            http_client.post(url, json={"model_name": model}, headers=_auth(), timeout=30.0)
+        else:
+            with httpx.Client(timeout=30.0) as c:
+                c.post(url, json={"model_name": model}, headers=_auth())
+    except httpx.HTTPError:
+        pass
+
+
+# Loaded model types an image edit pushes out first: on a 16 GB laptop a chat LLM next to the edit model makes the
+# system swap (a 50 s edit took 224 s). They load again on their next call, in a few seconds.
+EDIT_EVICTS = ("llm", "vlm", "chat")
+
+
+def edit_image(cfg: Config, png: bytes, prompt: str, size: str, model: str | None = None) -> tuple[str, int, str]:
+    """(edited picture as base64 PNG, ms, model) from Lemonade's /images/edits: the picture changed as `prompt` says."""
+    name = model_for(cfg, "edit", model)
+    try:
+        for m in loaded_models(cfg):
+            if m["model"] != name and str(m.get("type") or "").lower() in EDIT_EVICTS:
+                unload(cfg, m["model"])
+    except LemonadeError:
+        pass  # can't see what's loaded: edit anyway
+    fields = {"model": name, "prompt": prompt, "size": size, "response_format": "b64_json"}
+    fields.update({k: str(v) for k, v in cfg.options_for(name).items()})
+    files = {"image": ("picture.png", png, "image/png")}
+    url = f"{cfg.lemonade_url.rstrip('/')}/images/edits"
+    t0 = time.perf_counter()
+    try:
+        if http_client is not None:
+            r = http_client.post(url, data=fields, files=files, headers=_auth(), timeout=TIMEOUT_S)
+        else:
+            with httpx.Client(timeout=TIMEOUT_S) as c:
+                r = c.post(url, data=fields, files=files, headers=_auth())
+    except httpx.HTTPError as e:
+        raise LemonadeError(
+            f"Lemonade is not reachable at {cfg.lemonade_url}. Start the Lemonade app (check with `lemonade status`), "
+            f"then retry."
+        ) from e
+    ms = int((time.perf_counter() - t0) * 1000)
+    try:
+        data = r.json()
+    except ValueError:
+        data = {}
+    if r.status_code >= 400:
+        err = data.get("error", data) if isinstance(data, dict) else {}
+        detail = err.get("message") if isinstance(err, dict) else str(err)
+        if r.status_code == 404:
+            raise LemonadeError(f"Model '{name}' is not available in Lemonade. Run the setup script to pull it.")
+        raise LemonadeError(f"Lemonade returned HTTP {r.status_code} for model '{name}': {detail or r.text[:300]}")
+    items = data.get("data") if isinstance(data, dict) else None
+    b64 = items[0].get("b64_json") if items and isinstance(items[0], dict) else None
+    if not b64:
+        raise LemonadeError(f"Lemonade returned no picture for model '{name}'. Check `lemonade status` and retry.")
+    return b64, ms, name
+
+
 def loaded_models(cfg: Config) -> list[dict]:
     """[{model, device, backend, type}] for every model Lemonade has in memory. device: NPU | GPU | CPU."""
     return [

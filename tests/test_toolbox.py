@@ -79,6 +79,7 @@ def test_every_tool_has_a_schema_the_model_can_read(cfg, monkeypatch):
     monkeypatch.setattr(toolbox.cutout, "available", lambda: True)  # the model is fetched by setup
     monkeypatch.setattr(toolbox.ocr, "available", lambda: True)
     monkeypatch.setattr(toolbox.faces, "available", lambda: True)
+    cfg.models["edit"] = "an-edit-model"  # edit_image exists only with an edit model in the profile
     make_app(cfg.root, "alpha")
     ctx = toolbox.Context(cfg, load_app(cfg.root, "alpha"), RunRequest(image="data:image/png;base64,AA"))
     tools = toolbox.BASIC + toolbox.memory_tools(ctx) + toolbox.model_tools(ctx)

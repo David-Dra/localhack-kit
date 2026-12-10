@@ -24,7 +24,9 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     size = str(app.options.get("image_size", DEFAULT_SIZE))
     t0 = time.perf_counter()
     with llm.calling(cfg, name):
-        resp = llm.client(cfg).images.generate(model=name, prompt=prompt, size=size, response_format="b64_json")
+        resp = llm.client(cfg).images.generate(
+            model=name, prompt=prompt, size=size, response_format="b64_json", extra_body=cfg.options_for(name) or None
+        )
     ms = int((time.perf_counter() - t0) * 1000)
     b64 = resp.data[0].b64_json if resp.data else None
     if not b64:

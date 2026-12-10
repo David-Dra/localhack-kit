@@ -1,12 +1,15 @@
 <#
 localhack-kit Windows setup. Mirrors scripts/setup-mac.sh. Safe to run again: every step checks before it acts.
 
-  powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1 [-Profile ryzen|cpu|mac] [-Yes] [-Bench]
+  powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1 [-Profile ryzen|cpu|mac] [-Yes] [-Bench] [-Big]
 
 -Profile  which profiles\<name>.yaml to pull models for (default: ryzen; use cpu on a laptop without a Ryzen AI NPU)
 -Yes      answer "y" to install prompts (git, Python, gh, Lemonade via winget)
 -Bench    also pull the profile's `bench:` models (extra chat models for the benchmark page); ones this Lemonade
           doesn't list are skipped
+-Big      also pull `big:` and `extra:` (bigger chat models, better speech and image models), skipped the same way
+
+Profile `custom:` models (ones Lemonade doesn't list here) are registered as user.<name> from their checkpoints.
 
 Needs: Windows 10/11 with winget. No admin rights needed (Lemonade installs per user).
 Works in Windows PowerShell 5.1 and PowerShell 7.
@@ -14,7 +17,8 @@ Works in Windows PowerShell 5.1 and PowerShell 7.
 param(
   [Alias('Profile')][ValidateSet('ryzen', 'cpu', 'mac')][string]$MachineProfile = 'ryzen',
   [switch]$Yes,
-  [switch]$Bench
+  [switch]$Bench,
+  [switch]$Big
 )
 # 'Continue', not 'Stop': in Windows PowerShell 5.1, 'Stop' turns any stderr line of a native command (git, py, gh)
 # into a terminating error. Native exit codes are checked by hand; web calls use -ErrorAction Stop.
@@ -126,6 +130,10 @@ $ProfileFile = "profiles\$MachineProfile.yaml"
 if (-not (Test-Path $ProfileFile)) { Fail "no such profile: $ProfileFile" }
 $Url = (& $VenvPy -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))[''lemonade_url''].rstrip(''/''))' $ProfileFile).Trim()
 $Models = @(& $VenvPy -c 'import sys, yaml; print(chr(10).join(dict.fromkeys(yaml.safe_load(open(sys.argv[1]))[''models''].values())))' $ProfileFile | Where-Object { $_ })
+# name -> {recipe, checkpoints}: models setup registers as user.<name> (see `custom:` in the profile)
+$CustomJson = (& $VenvPy -c 'import json, sys, yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1])).get(''custom'') or {}))' $ProfileFile) -join ''
+$Custom = $CustomJson | ConvertFrom-Json
+$CustomNames = @($Custom.PSObject.Properties | ForEach-Object { $_.Name })
 
 Write-Host "== Lemonade server ($Url)"
 function Test-Health { try { Invoke-RestMethod "$Url/health" -TimeoutSec 3 | Out-Null; return $true } catch { return $false } }
@@ -156,13 +164,16 @@ if ($Lemonade) {
 Write-Host "== models for profile '$MachineProfile' (pulled now so the event needs no internet)"
 $known = @($all | ForEach-Object { $_.id })
 foreach ($m in $Models) {
-  if ($known -notcontains $m) { Fail "model '$m' from $ProfileFile is not in Lemonade's model list. Fix the profile (see: lemonade list)." }
+  if ($known -notcontains $m -and $CustomNames -notcontains $m) { Fail "model '$m' from $ProfileFile is not in Lemonade's model list. Fix the profile (see: lemonade list)." }
 }
-if ($Bench) {
-  $extra = @(& $VenvPy -c 'import sys, yaml; print(chr(10).join(yaml.safe_load(open(sys.argv[1])).get(''bench'') or []))' $ProfileFile | Where-Object { $_ })
+$lists = @()
+if ($Bench) { $lists += 'bench' }
+if ($Big) { $lists += 'big', 'extra' }
+foreach ($list in $lists) {
+  $extra = @(& $VenvPy -c 'import sys, yaml; print(chr(10).join(yaml.safe_load(open(sys.argv[1])).get(sys.argv[2]) or []))' $ProfileFile $list | Where-Object { $_ })
   foreach ($m in $extra) {
     if ($Models -contains $m) { continue }
-    if ($known -notcontains $m) { Info "bench model '$m' is not in this Lemonade's list, skipped"; continue }
+    if ($known -notcontains $m) { Info "$list model '$m' is not in this Lemonade's list, skipped"; continue }
     $Models += $m
   }
 }
@@ -170,11 +181,19 @@ $downloaded = @((Invoke-RestMethod "$Url/models").data | ForEach-Object { $_.id 
 foreach ($m in $Models) {
   if ($downloaded -contains $m) { Ok "$m (already downloaded)"; continue }
   Info "pulling $m"
+  $c = if ($CustomNames -contains $m) { $Custom.$m } else { $null }
   if ($Lemonade) {
-    & $Lemonade pull $m
+    if ($c) {
+      $pullArgs = @("user.$m", '--recipe', $c.recipe)
+      foreach ($p in $c.checkpoints.PSObject.Properties) { $pullArgs += '--checkpoint', $p.Name, $p.Value }
+      & $Lemonade pull @pullArgs
+    } else {
+      & $Lemonade pull $m
+    }
     if ($LASTEXITCODE -ne 0) { Fail "lemonade pull $m failed" }
   } else {
-    $body = @{ model_name = $m } | ConvertTo-Json
+    $req = if ($c) { @{ model_name = "user.$m"; recipe = $c.recipe; checkpoints = $c.checkpoints } } else { @{ model_name = $m } }
+    $body = $req | ConvertTo-Json -Depth 4
     Invoke-RestMethod "$Url/pull" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 7200 | Out-Null
   }
   Ok $m

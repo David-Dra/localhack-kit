@@ -12,7 +12,12 @@ import sys
 from kit import llm, offline, router
 from kit.config import ROLES, load_config
 
-OPTIONAL = {"rerank": "document search then uses embedding order alone"}
+OPTIONAL = {
+    "rerank": "document search then uses embedding order alone",
+    "edit": "pictures then have no ✏️ Edit button and no edit_image tool",
+}
+# Optional roles whose model may be set but not pulled yet (a big download): INFO, not FAIL.
+INFO_WHEN_MISSING = ("edit",)
 
 
 class Smoke:
@@ -66,6 +71,9 @@ def _checks(cfg, guarded: bool) -> int:
             present[role] = False
         elif not model:
             present[role] = s.check(f"model {role}", False, f"no model set in profiles/{cfg.profile}.yaml")
+        elif role in INFO_WHEN_MISSING and model not in have:
+            print(f"INFO model {role}  {model} not downloaded (optional: {OPTIONAL[role]}; the setup script pulls it)")
+            present[role] = False
         else:
             present[role] = s.check(
                 f"model {role}",

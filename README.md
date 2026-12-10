@@ -13,7 +13,7 @@ folder and editing a prompt.
 
 ## Setup (about 15 minutes plus model downloads; do it before the event)
 
-You need: [`gh`](https://cli.github.com) logged in (`gh auth login`) with access to this repo, about 10 GB free
+You need: [`gh`](https://cli.github.com) logged in (`gh auth login`) with access to this repo, about 16 GB free
 disk for models, and your git identity set (commits must carry your own name):
 ```bash
 git config --global user.name "Your Name"
@@ -81,11 +81,11 @@ LOCALHACK_BIND=0.0.0.0 LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) docker comp
 ## Profiles: one file per kind of machine
 `config.yaml` picks the profile and the app the page opens first. A profile names one model per role.
 
-| Profile | Machine | chat / vision | embed | speech in / out | images |
-|---------|---------|---------------|-------|-----------------|--------|
-| `mac` | Apple Silicon, 16 GB | Qwen3-4B-Instruct-2507 / Qwen3-VL-4B (GGUF, Metal) | Qwen3-Embedding-0.6B | Whisper-Small / kokoro | SD-Turbo |
-| `ryzen` | AMD Ryzen AI laptop | the same Qwen3 models on the **NPU** | Qwen3-Embedding-0.6B | Whisper-Small / kokoro | SD-Turbo |
-| `cpu` | anything else | Qwen3.5-2B (one model for both) | nomic-embed-text-v1 | Whisper-Base / kokoro | SD-Turbo (slow) |
+| Profile | Machine | chat / vision | embed | speech in / out | images / ✏️ edits |
+|---------|---------|---------------|-------|-----------------|-------------------|
+| `mac` | Apple Silicon, 16 GB | Qwen3-4B-Instruct-2507 / Qwen3-VL-4B (GGUF, Metal) | Qwen3-Embedding-0.6B | Whisper-Small / kokoro | SD-Turbo / Flux.2 Klein 4B |
+| `ryzen` | AMD Ryzen AI laptop | the same Qwen3 models on the **NPU** | Qwen3-Embedding-0.6B | Whisper-Small / kokoro | SD-Turbo / none |
+| `cpu` | anything else | Qwen3.5-2B (one model for both) | nomic-embed-text-v1 | Whisper-Base / kokoro | SD-Turbo (slow) / none |
 
 Per run: `python -m kit --profile cpu`. Per app: a `models:` block in `apps/<name>/app.yaml` overrides single roles.
 
@@ -93,6 +93,14 @@ Per run: `python -m kit --profile cpu`. Per app: a `models:` block in `apps/<nam
 families and sizes: Qwen3.5 0.8B and 4B, K2-Horizon 0.9B, LFM3 1.7B, Llama 3.2 3B, Phi-4-mini, Gemma 4 E2B and
 granite-4.0-h-tiny, about 19 GB. `bash scripts/setup-mac.sh --bench` (Windows: `-Bench`) pulls them; the default setup
 stays small. Once downloaded they show up in every model picker and on the 🏁 Benchmark page.
+
+**Bigger models** (`big:` and `extra:` on `mac`, about 39 GB, `setup-mac.sh --big`, Windows `-Big`): chat models up
+to 8.5 GB that still run in 16 GB (Qwen3.5 9B, Qwen3-VL 8B, Gemma 4 12B, Qwen3 14B), plus Whisper Large v3 Turbo,
+live Moonshine captions, SDXL-Turbo and a 4x upscaler. Pick them in ⚙ Settings when an answer matters more than
+speed. Lemonade lists only models that fit this machine's memory; to run a model it hides, register a smaller
+quantization as a `custom:` model (see the edit model in `profiles/mac.yaml`). macOS lets the GPU use about two
+thirds of the memory, so a model over ~10 GB fails with "Compute error" unless that limit is raised (see the note
+in `profiles/mac.yaml`).
 
 **⚙ Settings** (`/settings.html`, linked from the page and the playground) changes the profile, the model per role
 (downloaded models only), thinking, the voice and the start page while the kit runs, with no restart. Choices are saved
@@ -243,6 +251,14 @@ gets one before it is sent: every face is pixelated on this machine (OpenCV Zoo'
 faces in a group photo are found in enlarged tiles). The result is re-encoded, so the photo's GPS and camera metadata
 are gone too. With 🛠 on, "blur the faces so I can share it" calls the `blur_faces` tool. Setup fetches the model
 (`scripts/fetch_vendor.py faces`).
+**✏️ Edit a picture** (`kit/edit.py`): every picture the kit shows, and an attached photo before it is sent, gets a
+✏️ Edit button. Type what should change ("make the sky purple", "add a red hat", "turn it into a pencil sketch") and
+the edit model (profile role `edit`, Flux.2 Klein 4B through Lemonade's `/images/edits`) changes only that, on this
+machine, at 512x512 in about 50 s on a MacBook Air M4. Before an edit the kit unloads the chat model, because both in
+16 GB make the Mac swap (the same edit then takes ~4 minutes); it loads again on the next question. With 🛠 on,
+"make the sky in my photo purple" calls the `edit_image` tool. Lemonade's own Flux.2 Klein download is 16 GB and
+hidden on a 16 GB machine, so the profile registers a quantized copy (5.5 GB, `custom:` in `profiles/mac.yaml`);
+setup pulls it.
 **🔳 QR codes and barcodes** (`web/barcode.js`): an attached photo is scanned in the browser (zxing-wasm, ~1 MB, no
 server round trip) for QR codes, EAN/UPC, Code 128, Data Matrix, PDF417 and more. Each code shows as a chip under
 the photo (a Wi-Fi QR as network and password), and the exact text goes along with the question, so the model never
