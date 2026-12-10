@@ -1,0 +1,25 @@
+Return-Path: <bounce@mailer.billing-notice.example>
+Received: from mail.billing-notice.example (203.0.113.45) by mx.corp.example; Tue, 08 Dec 2026 09:14:02 +0000
+Authentication-Results: mx.corp.example; spf=fail smtp.mailfrom=billing-notice.example; dkim=none; dmarc=fail header.from=paypa1-secure.example
+From: "PayPal Billing" <billing@paypa1-secure.example>
+Reply-To: <payments@quick-refund.example>
+To: alex@corp.example
+Subject: URGENT: Your account has been suspended - invoice #48213 overdue
+Date: Tue, 08 Dec 2026 09:14:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: text/html; charset=utf-8
+
+<p>Dear customer,</p>
+<p>Your account has been suspended because invoice #48213 is overdue. Verify your billing details within 24 hours or your account will be closed.</p>
+<p><a href="http://203.0.113.45/paypal/login.php">https://www.paypal.com/billing</a></p>
+<p>PayPal Billing Team</p>
+--b1
+Content-Type: application/octet-stream; name="invoice-48213.pdf.exe"
+Content-Disposition: attachment; filename="invoice-48213.pdf.exe"
+Content-Transfer-Encoding: base64
+
+TVqQAAMAAAAEAAAA//8AALgAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAA==
+--b1--

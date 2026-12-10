@@ -1,0 +1,9 @@
+title: Sentinel
+description: >-
+  Offline security triage. Paste a message or an AI prompt to check it for phishing or prompt injection, or ask
+  about the evidence files (emails, logs, tickets). Nothing leaves this machine.
+entry: agent
+ui: text
+# auto: GAIA if installed and working, else a plain tool-calling loop | gaia | openai
+agent_backend: auto
+max_steps: 12
