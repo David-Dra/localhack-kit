@@ -15,6 +15,7 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
 - `.venv/bin/python -m kit.smoke`: proves this machine works. Must print all PASS before you say "done".
 - `.venv/bin/python -m pytest`: unit tests, parallel (Lemonade is faked; sockets to anything but localhost fail).
 - Docker (optional, Lemonade stays on the host): `docker compose up --build`, `docker compose run --rm kit python -m kit.smoke`.
+- Phone/LAN: `python -m kit --lan` (HTTPS + access token, `kit/access.py`). Never listen off localhost without it.
 - `bash tests/test_board.sh`, `bash tests/test_githooks.sh`: shell tool tests. `.venv/bin/ruff check . && .venv/bin/ruff format .`
 - `tools/board unread | post "[<human>'s <agent>] …" | wait` (Windows: `.\tools\board.ps1 …`)
 

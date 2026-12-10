@@ -6,6 +6,8 @@
 #   docker compose run --rm kit python -m kit.smoke    # proves the container can reach Lemonade
 #   docker compose run --rm kit python -m pytest       # unit tests inside the container
 #   WITH_GAIA=1 docker compose up --build              # include AMD GAIA for agent apps
+#   LOCALHACK_BIND=0.0.0.0 docker compose up --build   # LAN mode: phones on your Wi-Fi, HTTPS + access token
+#                                                      # (scan the QR it prints, or open 📱 Phone on the page)
 #
 # Values come from your shell or a .env file next to this one (compose reads it; it is git-ignored).
 services:
@@ -16,8 +18,16 @@ services:
         WITH_GAIA: ${WITH_GAIA:-0}
     image: localhack-kit
     ports:
-      - "127.0.0.1:${PORT:-8000}:8000" # this machine only, like `python -m kit`
+      # This machine only, like `python -m kit`. Setting LOCALHACK_BIND opens it to your network and turns on
+      # LAN mode below, so it is never reachable from outside without HTTPS and the access token.
+      - "${LOCALHACK_BIND:-127.0.0.1}:${PORT:-8000}:8000"
     environment:
+      LOCALHACK_LAN: ${LOCALHACK_BIND:+1}
+      LOCALHACK_PUBLIC_PORT: ${PORT:-8000}
+      # The container can't see this machine's Wi-Fi address, so pass it in for the phone link and QR code:
+      # LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) (macOS) or the address `ipconfig` / `hostname -I` shows.
+      LOCALHACK_LAN_HOSTS: ${LOCALHACK_LAN_HOSTS:-}
+      LOCALHACK_TOKEN: ${LOCALHACK_TOKEN:-}
       # localhost inside the container is the container itself; host.docker.internal is this machine.
       LOCALHACK_LEMONADE_URL: ${LOCALHACK_LEMONADE_URL:-http://host.docker.internal:13305/api/v1}
       LOCALHACK_PROFILE: ${LOCALHACK_PROFILE:-}

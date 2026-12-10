@@ -38,7 +38,16 @@ def _no_network(monkeypatch):
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
     """Tests must not depend on the developer's shell."""
-    for var in ("LOCALHACK_PROFILE", "LOCALHACK_APP", "LOCALHACK_LEMONADE_URL", "LOCALHACK_HOST"):
+    for var in (
+        "LOCALHACK_PROFILE",
+        "LOCALHACK_APP",
+        "LOCALHACK_LEMONADE_URL",
+        "LOCALHACK_HOST",
+        "LOCALHACK_LAN",
+        "LOCALHACK_LAN_HOSTS",
+        "LOCALHACK_PUBLIC_PORT",
+        "LOCALHACK_TOKEN",
+    ):
         monkeypatch.delenv(var, raising=False)
 
 
