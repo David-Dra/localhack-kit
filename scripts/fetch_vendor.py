@@ -20,6 +20,8 @@ Bundles:
             models/openwakeword/ (git-ignored). The models are CC BY-NC-SA 4.0: not for commercial use.
   cutout    ✂ background removal (kit/cutout.py): IS-Net "isnet-general-use" from rembg's release (~180 MB),
             into models/rembg/.
+  ocr       fast OCR (kit/ocr.py): PaddlePaddle's PP-OCRv5 mobile detection + Latin recognition ONNX models from
+            Hugging Face at a fixed commit (~13 MB), into models/ppocr/. Apache-2.0.
 """
 
 from __future__ import annotations
@@ -93,6 +95,22 @@ WAKEWORD_FILES = {  # SHA-256 of the first download (the release publishes none)
     "hey_jarvis_v0.1.onnx": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb",
 }
 
+# PaddlePaddle's own ONNX exports, at a fixed commit; .onnx hashes = Hugging Face's LFS SHA-256, .yml recorded.
+OCR_HF = "https://huggingface.co/PaddlePaddle/{repo}/resolve/{rev}/{file}"
+OCR_FILES = {  # name in models/ppocr: (repo, commit, file in the repo, sha256)
+    "PP-OCRv5_mobile_det.onnx": (
+        "PP-OCRv5_mobile_det_onnx", "e6f4fa85f00e168c862bc462aebca69eef9b3d3d", "inference.onnx",
+        "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d",
+    ),
+    "latin_PP-OCRv5_mobile_rec.onnx": (
+        "latin_PP-OCRv5_mobile_rec_onnx", "89d3a50e2c27e2e7cceeab0e944c25c807d5db4f", "inference.onnx",
+        "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498",
+    ),
+    "latin_PP-OCRv5_mobile_rec.yml": (
+        "latin_PP-OCRv5_mobile_rec_onnx", "89d3a50e2c27e2e7cceeab0e944c25c807d5db4f", "inference.yml",
+        "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84",
+    ),
+}  # fmt: skip
 CUTOUT_FILE = "isnet-general-use.onnx"
 CUTOUT_URL = f"https://github.com/danielgatis/rembg/releases/download/v0.0.0/{CUTOUT_FILE}"
 # rembg 2.0.91 pins md5 fc16ebd8b0c10d971d3513d564d01e29 for this file; the download matched it, 2026-12-10.
@@ -276,12 +294,28 @@ def fetch_cutout() -> None:
     print(f"  ok   cutout (IS-Net, isnet-general-use) -> {cutout_path()}")
 
 
+# ---------- ocr ----------
+def ocr_dir() -> Path:
+    return MODELS / "ppocr"
+
+
+def ocr_missing() -> list[str]:
+    return [n for n in OCR_FILES if not (ocr_dir() / n).is_file()]
+
+
+def fetch_ocr() -> None:
+    for name, (repo, rev, file, want) in OCR_FILES.items():
+        download(OCR_HF.format(repo=repo, rev=rev, file=file), want, ocr_dir() / name)
+    print(f"  ok   ocr (PP-OCRv5 mobile det + latin rec) -> {ocr_dir()}")
+
+
 BUNDLES = {
     "pyodide": (fetch_pyodide, pyodide_missing),
     "vad": (fetch_vad, vad_missing),
     "diagrams": (fetch_diagrams, diagrams_missing),
     "wakeword": (fetch_wakeword, wakeword_missing),
     "cutout": (fetch_cutout, cutout_missing),
+    "ocr": (fetch_ocr, ocr_missing),
 }
 
 

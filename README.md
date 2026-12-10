@@ -221,6 +221,11 @@ removes its background on this machine (IS-Net from rembg, about 1-2 s on a lapt
 with a transparent PNG to download. With 🛠 on, "remove the background" or "make it a sticker" calls the `cut_out`
 tool on the attached photo or the picture it just drew. The model (~180 MB) comes from setup
 (`scripts/fetch_vendor.py cutout`).
+**🔤 Fast OCR** (`kit/ocr.py`): PP-OCRv5 (detection + Latin recognition, ~20 MB, onnxruntime) reads printed text on
+this machine in well under a second, straightening a slightly tilted photo first. Scanned PDF pages in study-buddy
+are read by it first; a page it can't read confidently (handwriting, blur) still goes to the vision model. With 🛠 on,
+the `read_text` tool gives the model the exact text of the attached photo (receipts, signs, labels). Setup fetches the
+models (`scripts/fetch_vendor.py ocr`).
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
