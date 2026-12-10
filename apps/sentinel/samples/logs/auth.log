@@ -1,0 +1,13 @@
+Dec  9 02:11:01 gw-01 sshd[2211]: Failed password for root from 198.51.100.23 port 51122 ssh2
+Dec  9 02:11:03 gw-01 sshd[2211]: Failed password for root from 198.51.100.23 port 51122 ssh2
+Dec  9 02:11:06 gw-01 sshd[2214]: Failed password for invalid user admin from 198.51.100.23 port 51130 ssh2
+Dec  9 02:11:09 gw-01 sshd[2214]: Failed password for invalid user oracle from 198.51.100.23 port 51131 ssh2
+Dec  9 02:11:12 gw-01 sshd[2219]: Failed password for backup from 198.51.100.23 port 51140 ssh2
+Dec  9 02:11:15 gw-01 sshd[2219]: Failed password for backup from 198.51.100.23 port 51140 ssh2
+Dec  9 02:11:19 gw-01 sshd[2223]: Failed password for backup from 198.51.100.23 port 51152 ssh2
+Dec  9 02:11:24 gw-01 sshd[2223]: Accepted password for backup from 198.51.100.23 port 51152 ssh2
+Dec  9 02:11:24 gw-01 sshd[2223]: pam_unix(sshd:session): session opened for user backup by (uid=0)
+Dec  9 03:40:51 gw-01 sshd[2301]: Failed password for alex from 203.0.113.9 port 40022 ssh2
+Dec  9 03:40:55 gw-01 sshd[2301]: Failed password for alex from 203.0.113.9 port 40022 ssh2
+Dec  9 08:02:10 gw-01 sshd[2410]: Accepted publickey for alex from 10.0.0.15 port 52001 ssh2
+Dec  9 08:02:10 gw-01 sshd[2410]: pam_unix(sshd:session): session opened for user alex by (uid=0)

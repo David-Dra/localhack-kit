@@ -129,6 +129,15 @@ def test_agent_run_links_the_file_it_wrote(cfg, writer, lemonade):
     assert got.headers["x-content-type-options"] == "nosniff"
 
 
+def test_files_a_tools_module_creates_on_import_are_not_reported(cfg, writer, lemonade):
+    tools = writer.dir / "tools.py"
+    tools.write_text(tools.read_text() + '\n(SANDBOX / "seeded.txt").write_text("sample")\n')
+    lemonade(lambda req: httpx.Response(200, json=chat_completion("Nothing to do.")))
+    r = TestClient(create_app(cfg)).post("/api/apps/writer/run", json={"input": "hi"}).json()
+    assert (sandbox.folder(writer) / "seeded.txt").is_file()
+    assert r["data"]["files"] == []
+
+
 def test_file_route_refuses_paths_outside_the_sandbox(cfg, writer):
     api = TestClient(create_app(cfg))
     for path in ("app.yaml", "..%2Fapp.yaml", "%2E%2E/app.yaml", "nope.txt"):

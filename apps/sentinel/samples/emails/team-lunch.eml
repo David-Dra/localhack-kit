@@ -1,0 +1,15 @@
+Return-Path: <sam@corp.example>
+Received: from mail.corp.example (10.0.0.25) by mx.corp.example; Wed, 09 Dec 2026 10:02:11 +0000
+Authentication-Results: mx.corp.example; spf=pass smtp.mailfrom=corp.example; dkim=pass header.d=corp.example; dmarc=pass header.from=corp.example
+From: Sam Rivera <sam@corp.example>
+To: team@corp.example
+Subject: Lunch on Friday?
+Date: Wed, 09 Dec 2026 10:02:00 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hi all,
+
+Lunch on Friday at 12:30 to celebrate the release? Reply with your pick: pizza or ramen.
+
+Sam
