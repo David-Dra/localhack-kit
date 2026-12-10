@@ -6,6 +6,7 @@ models:
   chat: Qwen3-4B-Instruct-2507-GGUF    # 2.5 GB, labels: chat, tool-calling (no <think> output)
   vision: Qwen3-VL-4B-Instruct-GGUF    # 3.3 GB, labels: chat, vision
   embed: Qwen3-Embedding-0.6B-GGUF     # 0.6 GB, multilingual
+  rerank: bge-reranker-v2-m3-GGUF      # 0.6 GB, multilingual; orders document search hits (optional role)
   stt: Whisper-Small                   # 0.5 GB
   tts: kokoro-v1                       # 0.35 GB
   image: SD-Turbo-GGUF                 # 2.0 GB, 4 steps at 512x512

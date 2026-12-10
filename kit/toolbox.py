@@ -415,7 +415,7 @@ def model_tools(ctx: Context) -> list[Callable]:
 
     from kit.capabilities import docs
 
-    if docs.STORE.get((ctx.app.name, ctx.req.session)):
+    if docs.has_documents(ctx.cfg, ctx.app, ctx.req.session):
 
         def search_documents(query: str) -> str:
             """Find passages in the documents the user uploaded to this session. Quote the [file p.N] tag you use.
@@ -424,7 +424,8 @@ def model_tools(ctx: Context) -> list[Callable]:
                 query: what to look for, in a few words
             """
             hits = docs.top_chunks(ctx.cfg, ctx.app, ctx.req.session, str(query))
-            return "\n\n".join(f"{c.tag} (similarity {s:.2f})\n{c.text}" for c, s in hits) or "no matching passages"
+            how = "relevance" if docs.reranker(ctx.cfg) else "similarity"
+            return "\n\n".join(f"{c.tag} ({how} {s:.2f})\n{c.text}" for c, s in hits) or "no matching passages"
 
         tools.append(search_documents)
     return tools

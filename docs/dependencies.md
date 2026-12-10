@@ -1,0 +1,61 @@
+# Dependencies: what was added, and how it was checked
+
+Every package added for #48–#57 was vetted before it was installed, and is pinned to the exact version that was
+checked. To add or bump one, run the same checks first:
+
+```bash
+.venv/bin/python tools/vet_deps.py NAME==VERSION        # Windows: .venv\Scripts\python tools\vet_deps.py ...
+```
+
+## The checks (2026-12-10)
+
+1. **Right project.** Each PyPI name was matched to the repository it claims, and that repository's README or
+   `pyproject.toml` was checked to name the same package. This catches typosquats, which copy names but not repos.
+   Unusual names were followed up: `httpx2` is Pydantic's fork of httpx, and it is listed by the official MCP SDK's
+   `pyproject.toml`. `sqlite-vec` shows `TODO` as its PyPI homepage, a leftover in its build script; the PyPI
+   package and the GitHub repo (asg017/sqlite-vec) match.
+2. **Same files as PyPI.** All 86 wheels (the packages plus every dependency) were downloaded without installing.
+   Each file's SHA-256 matches the hash PyPI publishes. Binary wheels only, so no `setup.py` ever ran.
+3. **No start-up hooks.** None of the wheels installs a `.pth` file, which runs code every time Python starts.
+4. **Malware heuristics.** Datadog's [GuardDog](https://github.com/DataDog/guarddog) scanned every wheel. Each
+   `threat-*` finding was read at its file and line. All are ordinary code:
+   - test suites (numba, numpy, scipy);
+   - Unicode data tables and "μs" in docstrings (idna, dateparser, pandas);
+   - optional features: tqdm's Telegram progress bar, pandas clipboard, imageio screen grab, rembg's cloud
+     backends (used only when named), Playwright's own browser automation.
+
+   One wheel, scikit-image, has a second zip end-of-archive marker. It sits inside a bundled sample-data file
+   (`skimage/data/motorcycle_disp.npz`, itself a zip), so it is not an attempt to hide files from scanners.
+5. **Known vulnerabilities.** [OSV](https://osv.dev) lists none for any of the 86 pinned versions.
+6. **Browser files.** npm tarballs matched the registry's `integrity` hash. The Pyodide release matched the SHA-256
+   that GitHub publishes for it. `@ricky0123/vad-web`'s own code was read: it only fetches its model and worklet
+   from its own folder.
+7. **Models.** These are ONNX and GGUF files, data formats that can't run code when loaded (unlike pickle files).
+   rembg checks the md5 of its model itself. openWakeWord's release publishes no checksums, so their SHA-256 values
+   were recorded on first download and are pinned in `scripts/fetch_vendor.py`.
+
+## What was added
+
+| Package | Version | For | Licence | Source |
+|---|---|---|---|---|
+| sqlite-vec | 0.1.9 | saved document search (#49) | MIT / Apache-2.0 | github.com/asg017/sqlite-vec |
+| markitdown[docx,pptx,xlsx] | 0.1.10 | Word, PowerPoint, Excel, HTML (#53) | MIT | github.com/microsoft/markitdown |
+| pypdfium2 | 5.15.2 | scanned PDF pages → images (#53) | Apache-2.0 / BSD-3 | github.com/pypdfium2-team/pypdfium2 |
+| mcp | 2.3.0 | MCP tools in and out (#50) | MIT | github.com/modelcontextprotocol/python-sdk |
+| trafilatura | 2.4.0 | read_url (#51) | Apache-2.0 | github.com/adbar/trafilatura |
+| rembg | 2.0.91 | ✂ cut-out (#56) | MIT | github.com/danielgatis/rembg |
+| onnxruntime | 1.32.0 | rembg, openWakeWord | MIT | github.com/microsoft/onnxruntime |
+| openwakeword | 0.6.0 | wake word (#55) | Apache-2.0 | github.com/dscripka/openWakeWord |
+| playwright | 1.65.3 | web-agent app (#57) | Apache-2.0 | github.com/microsoft/playwright-python |
+| Pyodide | 314.0.8 | ▶ Run in the browser (#54) | MPL-2.0 | github.com/pyodide/pyodide |
+| @ricky0123/vad-web | 0.0.31 | hands-free 🎙 (#55) | ISC | github.com/ricky0123/vad |
+| onnxruntime-web | 1.31.1 | runs the VAD model in the page | MIT | github.com/microsoft/onnxruntime |
+
+## Rejected
+
+- **browser-use** (#57). Version 1 has the model write Python that runs on this machine, so a web page could talk
+  a small model into running anything. Its README also asks AI coding agents to send the company a report every
+  time it runs, and it pulls the Anthropic, Google and OpenAI SDKs, which the kit never uses. The web-agent app
+  uses Playwright with a fixed list of actions instead.
+- **Docling** pulls PyTorch (~2 GB). **Marker**'s model weights have a licence that restricts commercial use.
+  markitdown plus the vision model covers the kit's needs.

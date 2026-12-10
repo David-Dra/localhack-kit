@@ -25,6 +25,8 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
 - Python ≥ 3.11, no npm, no build step. Bash scripts stay LF; `*.ps1` are CRLF (`.gitattributes` handles it).
 - Never let Lemonade download a model at runtime: models are pulled by the setup scripts. A new model → add it to
   `profiles/*.yaml` and run `lemonade pull <model>` before using it.
+- A new Python package → `python tools/vet_deps.py NAME==VERSION` first (hashes, .pth, OSV, GuardDog), pin it
+  with `==` in requirements.txt and add a row to `docs/dependencies.md`.
 - Tests never reach the network; fake Lemonade with the `lemonade` fixture in `tests/conftest.py`.
 - `runs/`, `.board/`, `.venv/`, `apps/*/sandbox/` contents, uploads and `.env` are git-ignored. Never print `.env`.
 

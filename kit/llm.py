@@ -227,6 +227,19 @@ def lemonade_get(cfg: Config, path: str) -> dict:
     return body if isinstance(body, dict) else {}
 
 
+def rerank(cfg: Config, query: str, documents: list[str], model: str | None = None) -> list[float]:
+    """Relevance of each document to the query (higher = better, any scale), in the documents' order, from
+    Lemonade's /reranking endpoint (llama.cpp rerank models such as bge-reranker-v2-m3)."""
+    name = model_for(cfg, "rerank", model)
+    data = lemonade_post(cfg, "reranking", {"model": name, "query": query, "documents": documents})
+    scores = [float("-inf")] * len(documents)
+    for r in data.get("results") or []:
+        i = r.get("index")
+        if isinstance(i, int) and 0 <= i < len(documents):
+            scores[i] = float(r.get("relevance_score", float("-inf")))
+    return scores
+
+
 def lemonade_post(cfg: Config, path: str, body: dict, timeout: float = 120.0) -> dict:
     """POST JSON to {lemonade_url}/{path} (Lemonade's own endpoints: models/register, routing/validate). Unlike
     lemonade_get this is an action the caller asked for, so failures raise a readable LemonadeError."""

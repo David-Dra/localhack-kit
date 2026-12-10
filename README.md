@@ -131,7 +131,7 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | `entry` | In → out | Typical `ui` |
 |---------|----------|--------------|
 | `chat` | text → text | `text` |
-| `docs` | your PDFs/notes + a question → answer citing the excerpts it used | `docs` |
+| `docs` | your PDFs, Word/PowerPoint/Excel files or notes + a question → answer citing the excerpts it used | `docs` |
 | `vision` | photo + prompt → JSON (its `summary` is shown as the answer) | `image` |
 | `voice` | speech → transcript → answer → spoken answer | `audio` |
 | `agent` | request → the model calls your Python functions (`tools.py`) until done; every step is shown | `text` |
@@ -176,6 +176,14 @@ agent app gets them next to its own `tools.py`. `toolbox: [calculate, recall]` o
 narrows them; ⚙ Settings → Tools turns single tools off everywhere. The tool guide the model reads is
 `apps/_toolbox/prompts/tools.md`. A small model that writes a call as text (`make_image({...})`) instead of a real
 tool call still gets it run.
+**Documents** (docs apps, `kit/capabilities/docs.py`): drop .pdf, .docx, .pptx, .xlsx, .html, .md or .txt
+files (Office files via Microsoft's markitdown; a slide counts as a page). PDF pages without a text layer (scans,
+photos of pages) are read by the vision model, up to 20 pages per file. Uploads are kept in `runs/docs.sqlite` with
+the session (sqlite-vec ranks them inside SQLite), so a restart keeps them; deleting the session deletes them.
+Search takes the closest passages by embedding, then the **reranker** (`rerank:` in the profile,
+bge-reranker-v2-m3) reads each one with the question and keeps the best: "Sources (reranked)" under the answer.
+grounded and vault apps use the same reranker. No rerank model downloaded: embedding order, as before.
+**New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
 - **?** lists the shortcuts, and **/** jumps to the question box.

@@ -138,7 +138,7 @@ def test_context_tools_only_when_they_apply(cfg, lemonade):
                       if t.__name__ == "search_documents")  # fmt: skip
         assert search("exam").startswith("[notes.txt] (similarity 1.00)\nThe exam is on Friday")
     finally:
-        docs.clear(app, "s1")
+        docs.clear(cfg, app, "s1")
 
 
 # ---------- a run ----------
