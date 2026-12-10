@@ -45,6 +45,19 @@ and re-run. To make a profile your default instead of passing `--profile` each t
 Both scripts are safe to run again. They **pull every model the profile needs**, so nothing downloads during the
 event (the venue Wi-Fi may be bad).
 
+### Docker (optional)
+Run the kit in a container instead of `.venv`. **Lemonade still runs on the machine itself** (set up as above):
+the models need the Mac's GPU or the Ryzen NPU, and a container can't reach either.
+```bash
+docker compose up --build                       # http://127.0.0.1:8000
+docker compose run --rm kit python -m kit.smoke # must print all PASS
+docker compose run --rm kit python -m pytest
+```
+The repo is mounted into the container, so prompt and app edits apply as usual; sessions and logs land in `runs/`.
+Inside the container the kit reaches Lemonade at `host.docker.internal:13305` (`LOCALHACK_LEMONADE_URL`). On
+Linux, Lemonade must listen on more than 127.0.0.1 for that to work. `WITH_GAIA=1 docker compose up --build` adds
+AMD GAIA for agent apps. The page is published on 127.0.0.1 only, like the native run.
+
 ## Profiles: one file per kind of machine
 `config.yaml` picks the profile and the app the page opens first. A profile names one model per role.
 
