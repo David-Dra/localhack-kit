@@ -54,6 +54,10 @@
         <span class="actions">
           <button id="tools-btn" type="button" class="secondary" aria-pressed="false" hidden
             title="Let the model call tools: calculator, units, dates, notes, pictures…">🛠 Tools</button>
+          <label id="wake-label" class="muted hint wake" hidden><input id="wake-word" type="checkbox"> “Hey Jarvis” first</label>
+          <button id="ears" type="button" class="secondary" aria-pressed="false" hidden
+            title="Hands-free: listens, sends each question when you stop talking and reads the answer aloud (all on this machine)"
+            aria-label="Hands-free">👂</button>
           <button id="mic" type="button" class="secondary" title="Speak instead of typing (Whisper, on this machine)"
             aria-label="Speak your question">🎙</button>
           <button id="send" type="submit">Send</button>
@@ -93,6 +97,7 @@
 
   <script src="common.js"></script>
   <script src="run.js"></script>
+  <script src="handsfree.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

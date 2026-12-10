@@ -1237,6 +1237,86 @@ function listenButton(text) {
 
 $("#mic").addEventListener("click", dictate);
 
+// ---------- 👂 hands-free (web/handsfree.js): listens, sends each question when you stop talking, reads the answer ----
+const WAKE_KEY = "lk-wake-word";
+let ears = null; // the running hands-free session: { wake, stop() }
+
+async function setupEars() {
+  if (!(await KitHandsFree.available()) || !navigator.mediaDevices) return; // setup fetches the VAD (fetch_vendor.py)
+  $("#ears").hidden = false;
+  try {
+    const w = await api("/api/wake");
+    $("#wake-label").hidden = !w.available;
+    $("#wake-label").title = `Only send a question that starts with “${w.phrase}” (openWakeWord, on this machine)`;
+  } catch { /* no wake word: every question is sent */ }
+  $("#wake-word").checked = readStore(WAKE_KEY) === "on";
+}
+
+async function toggleEars() {
+  const btn = $("#ears");
+  if (ears) {
+    const running = ears;
+    ears = null;
+    btn.classList.remove("on");
+    btn.setAttribute("aria-pressed", "false");
+    await running.stop();
+    $("#hint").textContent = idleHint();
+    return;
+  }
+  stopSpeaking();
+  // Phones only let a page play sound it started from a tap: play silence now, the spoken answers reuse the player.
+  player.src = URL.createObjectURL(encodeWav(new Float32Array(160), 16000));
+  player.play().catch(() => {});
+  btn.disabled = true;
+  $("#hint").textContent = "👂 Starting the microphone…";
+  try {
+    ears = await KitHandsFree.start({
+      wake: !$("#wake-label").hidden && $("#wake-word").checked,
+      onStatus: (t) => { if (ears) $("#hint").textContent = t; },
+      onQuestion: askAloud,
+    });
+    btn.classList.add("on");
+    btn.setAttribute("aria-pressed", "true");
+  } catch (e) {
+    ears = null;
+    $("#hint").textContent = `👂 Hands-free could not start: ${e.message || e}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// One heard question: transcribe, send, read the answer aloud; hands-free listens again when this returns.
+async function askAloud(audio, { wake }) {
+  const hint = $("#hint");
+  if ($("#send").disabled) return undefined; // a question is still running
+  hint.textContent = "👂 Transcribing on this machine…";
+  const form = new FormData();
+  form.append("file", encodeWav(audio, 16000), "question.wav");
+  let text;
+  try {
+    text = ((await api(appUrl("/transcribe"), { method: "POST", body: form })).text || "").trim();
+  } catch (e) {
+    hint.textContent = `Could not transcribe: ${e.message}`;
+    return undefined;
+  }
+  if (wake) text = KitHandsFree.stripWake(text);
+  if (!text) {
+    hint.textContent = wake ? "👂 Yes? Ask your question…" : "👂 Didn't catch that. Try again";
+    return wake ? "rearm" : undefined;
+  }
+  $("#input").value = text;
+  state.speakNext = true;
+  await send(new Event("submit", { cancelable: true }));
+  while (speaking) await new Promise((r) => setTimeout(r, 200)); // don't listen to our own answer
+  return undefined;
+}
+
+$("#ears").addEventListener("click", toggleEars);
+$("#wake-word").addEventListener("change", async (e) => {
+  writeStore(WAKE_KEY, e.target.checked ? "on" : "off");
+  if (ears) { await toggleEars(); await toggleEars(); } // restart with the new choice
+});
+
 // ---------- run ----------
 async function send(ev) {
   ev.preventDefault();
@@ -1305,5 +1385,6 @@ async function setupPhone() {
 loadApps().catch((e) => failResult(addResultCard("Loading apps"), e.message));
 setupPhone();
 setupHardware();
+setupEars();
 checkHealth();
 setInterval(checkHealth, 10000);

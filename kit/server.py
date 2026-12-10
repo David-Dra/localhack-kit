@@ -26,6 +26,7 @@ from kit import (
     sessions,
     settings,
     toolbox,
+    wake,
     web,
 )
 from kit.access import Access, TokenGate, qr_svg, socket_refusal
@@ -429,6 +430,24 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             await ws.close()
             return
         await realtime.relay(ws, url, model)
+        with contextlib.suppress(RuntimeError):  # the browser may already be gone
+            await ws.close()
+
+    # ---------- 👂 hands-free: the wake word (kit/wake.py), heard on this machine ----------
+    @api.get("/api/wake", tags=["voice"])
+    def wake_status():
+        """Whether 👂 hands-free can wait for "Hey Jarvis", and if not, why (it then sends every question it hears)."""
+        return wake.status()
+
+    @api.websocket("/api/wake")
+    async def wake_socket(ws: WebSocket):
+        client = ws.client.host if ws.client else ""
+        refusal = socket_refusal(access, client, ws.headers, ws.cookies)
+        if refusal:
+            await ws.close(code=1008, reason=refusal[:120])
+            return
+        await ws.accept()
+        await wake.serve(ws)
         with contextlib.suppress(RuntimeError):  # the browser may already be gone
             await ws.close()
 

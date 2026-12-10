@@ -14,7 +14,7 @@ def test_every_page_loads_common_js_before_its_own_script(page):
     html = (WEB / page).read_text(encoding="utf-8")
     scripts = re.findall(r'<script src="([^"]+)"', html)
     assert scripts and scripts[0] == "common.js", f"{page}: {scripts}"
-    helpers = {"run.js"}  # shared pieces a page may load between the two (▶ Run on the app page)
+    helpers = {"run.js", "handsfree.js"}  # shared pieces a page may load between the two (app page: ▶ Run, 👂)
     assert len(scripts) >= 2 and set(scripts[1:-1]) <= helpers, f"{page}: common.js, helpers, own script: {scripts}"
     assert 'class="topbar"' in html and 'class="links"' in html, f"{page}: common.js adds to .topbar .links"
     assert 'id="theme-toggle"' in html
