@@ -34,6 +34,7 @@ ROLE_LABELS = {
     "stt": "transcription",
     "tts": "tts",
     "image": "image",
+    "edit": "edit",  # Lemonade's own edit models; the profile's custom: models count too (see _choices)
 }
 ROLE_NAMES = {
     "chat": "Chat (answers, agents, filing)",
@@ -43,6 +44,7 @@ ROLE_NAMES = {
     "stt": "Speech to text",
     "tts": "Text to speech",
     "image": "Image generation",
+    "edit": "Picture editing (✏️ Edit)",
 }
 # kokoro-v1.0 voices: first letter = language (a American, b British English), second = female / male.
 VOICES = (
@@ -64,9 +66,14 @@ def _choices(cfg: Config) -> tuple[dict[str, list[str]], str | None]:
         info = llm.downloaded_model_info(cfg)
     except llm.LemonadeError as e:
         return {r: [] for r in ROLES}, str(e)
-    return {
-        role: sorted(m["id"] for m in info if m["labels"] is None or ROLE_LABELS[role] in m["labels"]) for role in ROLES
-    }, None
+
+    def fits(m: dict, role: str) -> bool:
+        if m["labels"] is None or ROLE_LABELS[role] in m["labels"]:
+            return True
+        # A custom image model the profile registers for editing is labelled only "image" by Lemonade.
+        return role == "edit" and m["id"] in cfg.custom and "image" in m["labels"]
+
+    return {role: sorted(m["id"] for m in info if fits(m, role)) for role in ROLES}, None
 
 
 def view(cfg: Config) -> dict:

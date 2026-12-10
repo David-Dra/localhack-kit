@@ -8,6 +8,7 @@ Plain tools: calculate, convert_units, current_time, days_until, add_days, remem
 Tools that need something from the request appear only when it's there:
   search_documents  the documents uploaded to this session (docs apps)
   look_at_image     the photo attached to this request; the vision model answers a question about it
+  edit_image        an edit model in the profile: the attached photo or the last picture, changed as told
   read_url          only with `python -m kit --online` (kit/web.py): a public page's main text, marked untrusted
   web_search        --online and a local SearXNG answering
 
@@ -30,7 +31,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 
-from kit import cutout, faces, llm, mcp_tools, ocr, sandbox, web
+from kit import cutout, edit, faces, llm, mcp_tools, ocr, sandbox, web
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config, read_settings
 from kit.prompts import render
@@ -385,7 +386,11 @@ def model_tools(ctx: Context) -> list[Callable]:
         name = llm.model_for(ctx.cfg, "image")
         with llm.calling(ctx.cfg, name):
             resp = llm.client(ctx.cfg).images.generate(
-                model=name, prompt=str(description)[:500], size="512x512", response_format="b64_json"
+                model=name,
+                prompt=str(description)[:500],
+                size="512x512",
+                response_format="b64_json",
+                extra_body=ctx.cfg.options_for(name) or None,
             )
         b64 = resp.data[0].b64_json if resp.data else None
         if not b64:
@@ -439,6 +444,26 @@ def model_tools(ctx: Context) -> list[Callable]:
             return f"{n} face{'s' if n != 1 else ''} pixelated in {ms} ms; image {len(ctx.images)} is shown to the user"
 
         tools.append(blur_faces)
+
+    if ctx.cfg.models.get("edit"):
+
+        def edit_image(instruction: str, image: str = "photo") -> str:
+            """Change a picture as told, with the edit model on this computer (about a minute): recolour, add or
+            remove things, change the weather or the style. The edited picture is shown to the user. To draw a new
+            picture from words, use make_image instead.
+
+            Args:
+                instruction: what to change, as an order, e.g. 'make the sky purple' or 'remove the cup'
+                image: 'photo' for the photo the user attached, or 'last' for the last picture shown
+            """
+            source = picture(image)
+            if len(ctx.images) >= 4:
+                raise ValueError("four images were shown already for this request")
+            b64, ms, name = edit.edit_b64(ctx.cfg, source, instruction)
+            ctx.images.append(b64)
+            return f"picture edited with {name} in {ms / 1000:.0f} s; image {len(ctx.images)} is shown to the user"
+
+        tools.append(edit_image)
 
     if ocr.available():
 
@@ -540,6 +565,7 @@ CATALOG = {
     "make_image": "Draw a picture (image model)",
     "cut_out": "✂ Remove the background of the photo or a drawn picture",
     "blur_faces": "🙈 Pixelate the faces in the photo, to share it",
+    "edit_image": "✏️ Change the photo or a drawn picture as told (edit model)",
     "read_text": "🔤 Read the exact text in the photo (fast OCR)",
     "look_at_image": "Ask the vision model about the attached photo",
     "search_documents": "Search this session's uploaded documents",
@@ -550,6 +576,7 @@ CATALOG = {
 NEEDS = {
     "cut_out": "the cut-out model (setup, or python scripts/fetch_vendor.py cutout)",
     "blur_faces": "the face model (setup, or python scripts/fetch_vendor.py faces)",
+    "edit_image": "an edit model in the profile (models: edit), pulled by the setup script",
     "read_text": "the OCR models (setup, or python scripts/fetch_vendor.py ocr)",
     "look_at_image": "a photo on the request",
     "search_documents": "documents uploaded to the session",
@@ -611,6 +638,8 @@ def _describe(cfg: Config, name: str) -> dict:
     if name in ready and ready[name]():
         needs = None
     elif name == "web_search" and web.enabled() and web.searxng_up(cfg):
+        needs = None
+    elif name == "edit_image" and edit.available(cfg)[0]:
         needs = None
     elif name == "mcp":
         try:

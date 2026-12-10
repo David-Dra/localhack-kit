@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-ROLES = ("chat", "vision", "embed", "rerank", "stt", "tts", "image")
+ROLES = ("chat", "vision", "embed", "rerank", "stt", "tts", "image", "edit")
 DEFAULT_URL = "http://localhost:13305/api/v1"
 SETTINGS_FILE = Path("runs") / "settings.json"  # written by the settings page (kit/settings.py), git-ignored
 TRUE = ("1", "true", "yes", "on")
@@ -33,6 +33,13 @@ class Config:
     thinking: bool = False  # let thinking models reason before answering (slow); LOCALHACK_THINKING=1 forces it
     voice: str = ""  # kokoro voice for apps without their own `voice:`; "" = kit/capabilities/voice.DEFAULT_VOICE
     pinned: dict[str, str] = field(default_factory=dict)  # setting -> what fixed it for this run (a flag or env)
+    # The profile's `custom:` models (user.* entries setup registers): name -> {recipe, checkpoints, options}.
+    custom: dict[str, dict] = field(default_factory=dict)
+
+    def options_for(self, model: str) -> dict:
+        """Request fields a custom model needs on every call (e.g. steps and cfg_scale for an image model)."""
+        opts = (self.custom.get(model) or {}).get("options") or {}
+        return dict(opts) if isinstance(opts, dict) else {}
 
 
 def _read_yaml(path: Path) -> dict:
@@ -70,7 +77,8 @@ def default_models(root: Path, profile: str) -> dict[str, str]:
 
 
 def bench_models(root: Path, profile: str) -> list[str]:
-    """The profile's `bench:` list: extra chat models for the benchmark page (pulled by setup's --bench)."""
+    """The profile's `bench:` list: extra chat models for the benchmark page (pulled by setup's --bench). The page
+    ticks these first; every other downloaded chat model (e.g. `big:` ones) is listed unticked."""
     names = _read_yaml(Path(root) / "profiles" / f"{profile}.yaml").get("bench") or []
     if not isinstance(names, list):
         raise ValueError(f"profiles/{profile}.yaml: bench must be a list of model names")
@@ -105,6 +113,9 @@ def load_config(profile: str | None = None, app: str | None = None, root: Path =
     prof = _read_yaml(root / "profiles" / f"{profile}.yaml")
     url = os.environ.get("LOCALHACK_LEMONADE_URL") or base.get("lemonade_url") or prof.get("lemonade_url")
     url = str(url or DEFAULT_URL).rstrip("/")
+    custom = prof.get("custom") or {}
+    if not isinstance(custom, dict):
+        raise ValueError(f"profiles/{profile}.yaml: custom must map model names to {{recipe, checkpoints, options}}")
     return Config(
         root=root,
         profile=profile,
@@ -114,4 +125,5 @@ def load_config(profile: str | None = None, app: str | None = None, root: Path =
         thinking=thinking,
         voice=str(saved.get("voice") or ""),
         pinned=pinned,
+        custom={str(k): v for k, v in custom.items() if isinstance(v, dict)},
     )
