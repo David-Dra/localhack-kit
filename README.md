@@ -109,6 +109,22 @@ the chat models you tick (each loaded first, then up to 160 tokens at temperatur
 Lemonade's runtimes (`/system-info`) that run here, can be added, or need other hardware, with what AMD hardware adds
 (Ryzen AI NPU, Radeon ROCm). Nothing is installed from the page.
 
+**🏁 Benchmark** (`/bench.html`) runs the same 16 graded tasks on every chat model you tick:
+- tool calling, with the 🛠 toolbox;
+- JSON output;
+- math and logic;
+- following instructions (YES/NO only, exactly 3 lines, a sentence without "e", at most 12 words).
+
+Code grades each reply, not another model, so a score means the same on every run. Part marks have stated reasons, e.g. a right tool call written as text, or the right number after its working. Each model is loaded first (timed apart), then the tasks run at temperature 0. Lemonade's `/stats` give the speed.
+
+The page shows:
+- a leaderboard: score, the four categories, tok/s, first token, load time and size;
+- a quality-vs-speed chart that marks the models no other model beats on both;
+- every reply with why it scored what it did;
+- CSV export.
+
+Results go to `runs/bench/<run>.jsonl`, and the latest result per model and task counts, so models benchmarked on different days rank together. The tasks live in `apps/_bench/suite.yaml`: add one there, no code needed.
+
 ## Capabilities
 An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`.
 
