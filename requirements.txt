@@ -10,6 +10,12 @@ cryptography>=43  # LAN mode: self-signed HTTPS certificate
 segno>=1.6        # LAN mode: QR code to open the kit on a phone
 websockets>=13    # live captions: the page's socket (uvicorn) and the relay to Lemonade's realtime transcription
 
+# Added after vetting (docs/dependencies.md; re-check a bump with `python tools/vet_deps.py NAME==VERSION`).
+# Pinned exactly: a new release gets the same checks before it is used.
+sqlite-vec==0.1.9                    # documents: vector search inside SQLite (runs/docs.sqlite)
+markitdown[docx,pptx,xlsx]==0.1.10   # documents: Word, PowerPoint, Excel, HTML -> text (Microsoft)
+pypdfium2==5.15.2                    # documents: render scanned PDF pages for the vision model
+
 # tests and lint: requirements-dev.txt (the setup scripts install both)
 # optional: agent backend
 # amd-gaia

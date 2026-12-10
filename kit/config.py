@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-ROLES = ("chat", "vision", "embed", "stt", "tts", "image")
+ROLES = ("chat", "vision", "embed", "rerank", "stt", "tts", "image")
 DEFAULT_URL = "http://localhost:13305/api/v1"
 SETTINGS_FILE = Path("runs") / "settings.json"  # written by the settings page (kit/settings.py), git-ignored
 TRUE = ("1", "true", "yes", "on")

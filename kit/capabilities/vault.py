@@ -442,7 +442,17 @@ def text_of(app: AppSpec, doc_id: int) -> str:
 
 # ---------- finding ----------
 def search(cfg: Config, app: AppSpec, query: str, k: int = TOP_K) -> list[dict]:
-    """The passages closest to `query`, at most PER_DOC from one document: [{doc, page, text, score}]."""
+    """The passages closest to `query`, at most PER_DOC from one document: [{doc, page, text, score}]. With a rerank
+    model, k * docs.CANDIDATES passages are found by embedding and the reranker keeps the best k."""
+    wide = k * docs.CANDIDATES if docs.reranker(cfg) else k
+    hits = _closest(cfg, app, query, wide)
+    ranked = docs.rerank(cfg, query, [h["text"] for h in hits], k) if wide > k else None
+    if ranked is None:
+        return hits[:k]
+    return [hits[i] | {"score": s} for i, s in ranked]
+
+
+def _closest(cfg: Config, app: AppSpec, query: str, k: int) -> list[dict]:
     with _lock(app):
         idx = _reembedded(cfg, app, load(app), llm.model_for(cfg, "embed"))
     if not idx.chunks or idx.vectors is None:

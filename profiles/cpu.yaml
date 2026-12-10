@@ -4,6 +4,7 @@ models:
   chat: Qwen3.5-2B-GGUF                # 2.0 GB, labels: chat, vision, tool-calling
   vision: Qwen3.5-2B-GGUF              # same model, so only one LLM download
   embed: nomic-embed-text-v1-GGUF      # 0.08 GB
+  rerank: jina-reranker-v1-tiny-en-GGUF  # 0.04 GB, English; orders document search hits (optional role)
   stt: Whisper-Base                    # 0.15 GB
   tts: kokoro-v1                       # 0.35 GB
   image: SD-Turbo-GGUF                 # 2.0 GB, slow on CPU
