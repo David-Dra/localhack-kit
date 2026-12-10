@@ -1,0 +1,357 @@
+/* The kit's themes: one set of colour tokens per theme. Pick one with <html data-theme="…">; none = default. */
+
+/* Default: dark, teal brand, orange accent */
+:root, [data-theme="default"] {
+  color-scheme: dark;
+  --canvas: #020617;
+  --surface: #0f172a;
+  --raised: #1e293b;
+  --raised-hi: #334155;
+  --line: #1e293b;
+  --line-hi: #334155;
+  --line-x: #475569;
+  --fg-strong: #ffffff;
+  --fg: #e2e8f0;
+  --fg-2: #cbd5e1;
+  --muted: #94a3b8;
+  --faint: #64748b;
+  --brand: #14b8a6;
+  --brand-solid: #0d9488;
+  --brand-fg: #2dd4bf;
+  --brand-fg-hi: #5eead4;
+  --on-brand: #020617;
+  --accent: #ea580c;
+  --accent-hi: #f97316;
+  --accent-fg: #fdba74;
+  --accent-fg-hi: #fed7aa;
+  --on-accent: #020617;
+  --ring: #14b8a6;
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+/* Light */
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --raised: #f4f5f5;
+  --raised-hi: #e9eaec;
+  --line: #dcdfe3;
+  --line-hi: #c7cad0;
+  --line-x: #8d919b;
+  --fg-strong: #0f172a;
+  --fg: #293041;
+  --fg-2: #3b4252;
+  --muted: #575d6b;
+  --faint: #6a707c;
+  --brand: #0d655f;
+  --brand-solid: #0f766e;
+  --brand-fg: #0f766e;
+  --brand-fg-hi: #0c625b;
+  --on-brand: #ffffff;
+  --accent: #c2410c;
+  --accent-hi: #a7380a;
+  --accent-fg: #c2410c;
+  --accent-fg-hi: #a1360a;
+  --on-accent: #ffffff;
+  --ring: #0f766e;
+  --success: #047857;
+  --warn: #b45309;
+  --danger: #b91c1c;
+}
+/* Dark */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #121212;
+  --surface: #1c1c1e;
+  --raised: #2c2c2d;
+  --raised-hi: #3b3b3d;
+  --line: #2e2e2e;
+  --line-hi: #434343;
+  --line-x: #676767;
+  --fg-strong: #fafafa;
+  --fg: #eeeeee;
+  --fg-2: #d0d0d0;
+  --muted: #ababab;
+  --faint: #949494;
+  --brand: #35c2b2;
+  --brand-solid: #14b8a6;
+  --brand-fg: #14b8a6;
+  --brand-fg-hi: #56ccbf;
+  --on-brand: #020617;
+  --accent: #ea580c;
+  --accent-hi: #ed6f2e;
+  --accent-fg: #ed6c29;
+  --accent-fg-hi: #f29261;
+  --on-accent: #020617;
+  --ring: #14b8a6;
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+/* OLED black */
+[data-theme="oled"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #0a0a0a;
+  --raised: #1a1a1a;
+  --raised-hi: #2b2b2b;
+  --line: #222222;
+  --line-hi: #383838;
+  --line-x: #5d5d5d;
+  --fg-strong: #f5f5f5;
+  --fg: #d8d8d8;
+  --fg-2: #bdbdbd;
+  --muted: #989898;
+  --faint: #828282;
+  --brand: #35c2b2;
+  --brand-solid: #14b8a6;
+  --brand-fg: #14b8a6;
+  --brand-fg-hi: #4ac8ba;
+  --on-brand: #020617;
+  --accent: #ea580c;
+  --accent-hi: #ed6f2e;
+  --accent-fg: #ea580c;
+  --accent-fg-hi: #ef7e44;
+  --on-accent: #020617;
+  --ring: #14b8a6;
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+/* OLED Sky */
+[data-theme="oledsky"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #0a0a0a;
+  --raised: #1a1a1a;
+  --raised-hi: #2b2b2b;
+  --line: #222222;
+  --line-hi: #383838;
+  --line-x: #5d5d5d;
+  --fg-strong: #f5f5f5;
+  --fg: #d8d8d8;
+  --fg-2: #bdbdbd;
+  --muted: #989898;
+  --faint: #828282;
+  --brand: #8fd9fc;
+  --brand-solid: #7dd3fc;
+  --brand-fg: #7dd3fc;
+  --brand-fg-hi: #a0dffd;
+  --on-brand: #020617;
+  --accent: #0593c6;
+  --accent-hi: #28a2ce;
+  --accent-fg: #0593c6;
+  --accent-fg-hi: #3aaad2;
+  --on-accent: #020617;
+  --ring: #0593c6;
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+/* Glass */
+[data-theme="glass"] {
+  color-scheme: dark;
+  --canvas: #111928b3;
+  --surface: #111928cc;
+  --raised: #ffffff14;
+  --raised-hi: #ffffff33;
+  --line: #ffffff20;
+  --line-hi: #ffffff33;
+  --line-x: #ffffff70;
+  --fg-strong: #ffffff;
+  --fg: #ffffff;
+  --fg-2: #ffffff;
+  --muted: #dbdcde;
+  --faint: #cfd0d2;
+  --brand: #54c6f9;
+  --brand-solid: #38bdf8;
+  --brand-fg: #8cd9fb;
+  --brand-fg-hi: #d7f2fe;
+  --on-brand: #020617;
+  --accent: #f472b6;
+  --accent-hi: #f686c0;
+  --accent-fg: #fabedd;
+  --accent-fg-hi: #fde8f3;
+  --on-accent: #020617;
+  --ring: #38bdf8;
+  --success: #79e2bc;
+  --warn: #fcc843;
+  --danger: #fcc1c1;
+}
+/* Liquid Glass */
+[data-theme="liquid"] {
+  color-scheme: dark;
+  --canvas: #1c1c1ea6;
+  --surface: #1c1c1e99;
+  --raised: #ffffff1a;
+  --raised-hi: #ffffff33;
+  --line: #ffffff20;
+  --line-hi: #ffffff33;
+  --line-x: #ffffff70;
+  --fg-strong: #ffffff;
+  --fg: #ffffff;
+  --fg-2: #ffffff;
+  --muted: #dedede;
+  --faint: #d2d2d2;
+  --brand: #47a6ff;
+  --brand-solid: #2997ff;
+  --brand-fg: #acd6ff;
+  --brand-fg-hi: #e4f2ff;
+  --on-brand: #020617;
+  --accent: #0071e3;
+  --accent-hi: #0061c3;
+  --accent-fg: #b5d6f7;
+  --accent-fg-hi: #e7f2fc;
+  --on-accent: #ffffff;
+  --ring: #3a9fff;
+  --success: #81e4c0;
+  --warn: #fccb4b;
+  --danger: #fcc3c3;
+}
+/* High contrast (also the one for a projector) */
+[data-theme="contrast"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #000000;
+  --raised: #1a1a1a;
+  --raised-hi: #333333;
+  --line: #a3a3a3;
+  --line-hi: #d4d4d4;
+  --line-x: #ffffff;
+  --fg-strong: #ffffff;
+  --fg: #ffffff;
+  --fg-2: #ffffff;
+  --muted: #e5e5e5;
+  --faint: #d4d4d4;
+  --brand: #41d9f0;
+  --brand-solid: #22d3ee;
+  --brand-fg: #22d3ee;
+  --brand-fg-hi: #5edff3;
+  --on-brand: #020617;
+  --accent: #ffd60a;
+  --accent-hi: #ffdc2c;
+  --accent-fg: #ffd60a;
+  --accent-fg-hi: #ffe562;
+  --on-accent: #020617;
+  --ring: #ffd60a;
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87777;
+}
+/* Sky */
+[data-theme="sky"] {
+  color-scheme: light;
+  --canvas: #FCFFFF;
+  --surface: #ffffff;
+  --raised: #f4f5f6;
+  --raised-hi: #e8eced;
+  --line: #dee5e7;
+  --line-hi: #c8d2d6;
+  --line-x: #83969f;
+  --fg-strong: #04293a;
+  --fg: #103444;
+  --fg-2: #274756;
+  --muted: #44616d;
+  --faint: #5b747f;
+  --brand: #0593c6;
+  --brand-solid: #0593c6;
+  --brand-fg: #0479a2;
+  --brand-fg-hi: #036486;
+  --on-brand: #020617;
+  --accent: #d83995;
+  --accent-hi: #dd55a4;
+  --accent-fg: #c53488;
+  --accent-fg-hi: #a42b71;
+  --on-accent: #000000;
+  --ring: #d83995;
+  --success: #047857;
+  --warn: #b45309;
+  --danger: #b91c1c;
+}
+/* Midnight */
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --canvas: #02070A;
+  --surface: #021017;
+  --raised: #132027;
+  --raised-hi: #243137;
+  --line: #1f2427;
+  --line-hi: #343a3d;
+  --line-x: #5b6164;
+  --fg-strong: #f2f9fd;
+  --fg: #d8dee2;
+  --fg-2: #bbc1c5;
+  --muted: #979da1;
+  --faint: #81878b;
+  --brand: #25a6e3;
+  --brand-solid: #0297de;
+  --brand-fg: #0297de;
+  --brand-fg-hi: #3cafe6;
+  --on-brand: #020617;
+  --accent: #fc734d;
+  --accent-hi: #fc8766;
+  --accent-fg: #fc734d;
+  --accent-fg-hi: #fd9376;
+  --on-accent: #020617;
+  --ring: #fc734d;
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+/* Deep Blue */
+[data-theme="deepblue"] {
+  color-scheme: dark;
+  --canvas: #09318D;
+  --surface: #183d94;
+  --raised: #284b9b;
+  --raised-hi: #3858a3;
+  --line: #274a9b;
+  --line-hi: #3d5ca5;
+  --line-x: #798fc1;
+  --fg-strong: #FFFFFF;
+  --fg: #FFFFFF;
+  --fg-2: #FFFFFF;
+  --muted: #d8deed;
+  --faint: #b5c1dd;
+  --brand: #ffffff;
+  --brand-solid: #ffffff;
+  --brand-fg: #cfe0ff;
+  --brand-fg-hi: #f3f8ff;
+  --on-brand: #020617;
+  --accent: #fd91cc;
+  --accent-hi: #fda0d3;
+  --accent-fg: #fda6d6;
+  --accent-fg-hi: #fed1ea;
+  --on-accent: #020617;
+  --ring: #fd91cc;
+  --success: #4ad8a4;
+  --warn: #fbbf24;
+  --danger: #fbadad;
+}
+
+/* Glass: a background picture (--backdrop, if a page sets one; else three soft colour pools) under a tint
+   (--page-tint), with frosted surfaces on top */
+[data-theme="glass"] body {
+  background: linear-gradient(var(--page-tint, #11192838), var(--page-tint, #11192838)) fixed, var(--backdrop, radial-gradient(at 12% 8%, #4c1d95 0, transparent 45%) fixed, radial-gradient(at 88% 18%, #0e7490 0, transparent 42%) fixed, radial-gradient(at 55% 95%, #9d174d 0, transparent 45%) fixed, #0b1026);
+}
+[data-theme="glass"] :is(.card, .topbar, .tip, select, textarea, input, button.secondary, button.ghost) {
+  -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(80%);
+  backdrop-filter: blur(16px) saturate(180%) brightness(80%);
+}
+[data-theme="liquid"] body {
+  background: linear-gradient(var(--page-tint, #1c1c1e33), var(--page-tint, #1c1c1e33)) fixed, var(--backdrop, radial-gradient(at 12% 8%, #4c1d95 0, transparent 45%) fixed, radial-gradient(at 88% 18%, #0e7490 0, transparent 42%) fixed, radial-gradient(at 55% 95%, #9d174d 0, transparent 45%) fixed, #0b1026);
+}
+[data-theme="liquid"] :is(.card, .topbar, .tip, select, textarea, input, button.secondary, button.ghost) {
+  -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(40%);
+  backdrop-filter: blur(24px) saturate(180%) brightness(40%);
+}
+/* Liquid Glass: specular rim (light on the top edge), soft shadow, rounder cards, capsule buttons, Apple's font */
+[data-theme="liquid"] :is(.card, .tip) {
+  border-color: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.08), 0 8px 32px rgb(0 0 0 / 0.28);
+}
+[data-theme="liquid"] .card { border-radius: 1.6rem; }
+[data-theme="liquid"] :is(button, .badge, .chip) { border-radius: 9999px; }
+[data-theme="liquid"] body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans); }

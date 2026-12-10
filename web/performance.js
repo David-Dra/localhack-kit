@@ -30,21 +30,6 @@ function store(key, value) {
   return null;
 }
 
-// ---------- theme (same key as the other pages) ----------
-function applyTheme(t) {
-  if (t) document.documentElement.dataset.theme = t;
-  else delete document.documentElement.dataset.theme;
-}
-applyTheme(store("lk-theme"));
-$("#theme-toggle").addEventListener("click", () => {
-  const dark = document.documentElement.dataset.theme
-    ? document.documentElement.dataset.theme === "dark"
-    : matchMedia("(prefers-color-scheme: dark)").matches;
-  const next = dark ? "light" : "dark";
-  applyTheme(next);
-  store("lk-theme", next);
-});
-
 // ---------- formatting ----------
 const fmt = (n, digits = 1) => (n == null ? "—" : Number(n).toLocaleString(undefined, { maximumFractionDigits: digits }));
 const compact = (n) => (n == null ? "—" : Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n));

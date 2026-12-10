@@ -38,21 +38,6 @@ function store(key, value) {
   return null;
 }
 
-// ---------- theme (same key as the other pages) ----------
-function applyTheme(t) {
-  if (t) document.documentElement.dataset.theme = t;
-  else delete document.documentElement.dataset.theme;
-}
-applyTheme(store("lk-theme"));
-$("#theme-toggle").addEventListener("click", () => {
-  const dark = document.documentElement.dataset.theme
-    ? document.documentElement.dataset.theme === "dark"
-    : matchMedia("(prefers-color-scheme: dark)").matches;
-  const next = dark ? "light" : "dark";
-  applyTheme(next);
-  store("lk-theme", next);
-});
-
 // ---------- formatting ----------
 const short = (m) => String(m || "").replace(/-GGUF$/, "");
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
@@ -204,7 +189,7 @@ function renderScatter() {
     grid, axis, frontLine, dots, labels, hits);
   $("#scatter").replaceChildren(chart,
     el("p", { class: "legend" },
-      el("span", {}, el("i", { style: "background:var(--chart)" }), "best for its speed (labeled)"),
+      el("span", {}, el("i", { style: "background:var(--brand)" }), "best for its speed (labeled)"),
       el("span", {}, el("i", { style: "background:var(--muted)" }), "other models (hover for the name)")));
 }
 

@@ -86,3 +86,67 @@ def test_common_js_lists_every_page():
     js = (WEB / "common.js").read_text(encoding="utf-8")
     for page in PAGES:
         assert f'href: "{page}"' in js
+
+
+# ---------- theme tokens (web/themes.css) and the stylesheet built on them (docs/design-guide.md) ----------
+TOKENS = (
+    "canvas surface raised raised-hi line line-hi line-x fg-strong fg fg-2 muted faint brand brand-solid brand-fg "
+    "brand-fg-hi on-brand accent accent-hi accent-fg accent-fg-hi on-accent ring success warn danger"
+).split()
+
+
+def _theme_blocks() -> dict[str, set[str]]:
+    css = (WEB / "themes.css").read_text(encoding="utf-8")
+    blocks = {}
+    for sel, body in re.findall(r"^([^\n{]*\[data-theme=\"[a-z]+\"\][^\n{]*)\{([^}]*)\}", css, re.M):
+        if "--canvas" in body:
+            name = re.search(r'\[data-theme="([a-z]+)"\]', sel).group(1)
+            blocks[name] = set(re.findall(r"--([a-z0-9-]+):", body))
+    return blocks
+
+
+def test_every_theme_defines_every_token_and_default_is_the_root():
+    blocks = _theme_blocks()
+    assert {"default", "light", "dark", "oled", "contrast"} <= set(blocks)
+    for name, names in blocks.items():
+        assert names == set(TOKENS), f"{name}: missing {set(TOKENS) - names}, extra {names - set(TOKENS)}"
+    css = (WEB / "themes.css").read_text(encoding="utf-8")
+    assert ':root, [data-theme="default"] {' in css
+
+
+def test_the_theme_list_matches_the_themes():
+    js = (WEB / "common.js").read_text(encoding="utf-8")
+    start = js.index("const THEMES")
+    listed = set(re.findall(r'\["([a-z]+)", "[^"]+"\]', js[start : js.index("];", start)]))
+    assert listed == set(_theme_blocks())
+
+
+def _web_sources():
+    return [p for p in WEB.iterdir() if p.suffix in {".html", ".js", ".css"}]
+
+
+def test_every_css_variable_used_is_defined():
+    """A var(--x) without a fallback must be a theme token or one of style.css's own (--font-sans, --mono, --radius)."""
+    style = (WEB / "style.css").read_text(encoding="utf-8")
+    defined = set(TOKENS) | set(re.findall(r"^\s*--([a-z0-9-]+):", style, re.M))
+    for path in _web_sources():
+        used = set(re.findall(r"var\(--([a-z0-9-]+)\)", path.read_text(encoding="utf-8")))  # no fallback given
+        assert used <= defined, f"{path.name}: {used - defined}"
+
+
+def test_the_old_palette_is_gone():
+    old = re.compile(r"--(bg|text|border|accent-soft|warn-soft|danger-soft|ok|shadow|chart|accent-text)\b")
+    for path in _web_sources():
+        assert not old.search(path.read_text(encoding="utf-8")), path.name
+
+
+def test_style_css_imports_the_themes_first_and_draws_no_shadows_or_gradients():
+    style = (WEB / "style.css").read_text(encoding="utf-8")
+    code = re.sub(r"/\*.*?\*/", "", style, flags=re.S)
+    assert code.lstrip().startswith('@import "themes.css";')
+    assert "box-shadow" not in code
+    assert [g for g in re.findall(r"[a-z-]*gradient\(", code)] == ["conic-gradient("]  # the cut-out's checkerboard
+    assert 'font-family: "Plus Jakarta Sans Variable"' in code and "--font-sans:" in code
+    for page in PAGES:
+        html = re.sub(r"/\*.*?\*/", "", (WEB / page).read_text(encoding="utf-8"), flags=re.S)
+        assert "box-shadow" not in html and "gradient(" not in html, page

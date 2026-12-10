@@ -64,6 +64,7 @@ Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackat
 - Plan first for anything over ~3 steps. Find the root cause, not the symptom.
 - If it isn't proven, it isn't done: report the command you ran and its output (tests, smoke, a browser check).
 - Check `git diff --stat` before committing. Steps the human must do go last in your reply.
+- UI work follows docs/design-guide.md (design language section); run its unslop checklist before calling a page done.
 - **Lessons loop**: after any correction, add one line to `docs/lessons.md` (`YYYY-MM-DD | mistake | rule`).
   A lesson that repeats becomes code: a guard-hook rule or a repo-rule test.
 

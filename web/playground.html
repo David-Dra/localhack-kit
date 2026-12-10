@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="theme-color" content="#101317">
+  <meta name="theme-color" content="#020617">
   <meta name="apple-mobile-web-app-title" content="localhack">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,14 +16,14 @@
     .wrap.wide { max-width: 1240px; }
     .ab { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
     .side h2 { display: flex; align-items: center; gap: .5rem; }
-    .side h2 .tag { background: var(--accent); color: var(--accent-text); border-radius: 6px; padding: 0 .45rem; font-size: .95rem; }
+    .side h2 .tag { background: var(--raised); color: var(--fg-strong); border-radius: 9999px; padding: 0 .55rem; font-size: .95rem; }
     .side .controls { display: grid; gap: .5rem; margin-bottom: .8rem; }
     .side .controls label { display: grid; gap: .2rem; font-size: .8rem; color: var(--muted); }
     .side .controls select { max-width: 100%; width: 100%; }
     .side .out { min-height: 6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
     .side .out.error { color: var(--danger); font-weight: 600; }
     .side .out.pending { color: var(--muted); }
-    .side .meta { font: .75rem var(--mono); margin-top: .6rem; }
+    .side .meta { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: .6rem; }
     .shared { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin: 1rem 0; }
     .shared textarea { box-sizing: border-box; }
     .shared .pick { flex-wrap: wrap; max-width: 100%; min-width: 0; }
@@ -31,12 +31,14 @@
     .shared .row { flex-wrap: wrap; }
     .log { margin-top: 2rem; }
     .log ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    /* each past comparison is a clickable card: it lifts on hover */
     .log li button {
-      width: 100%; text-align: left; font-weight: 400; background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: .55rem .8rem; display: grid; gap: .15rem;
+      width: 100%; text-align: left; font-weight: 400; background: var(--surface); color: var(--fg);
+      border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem 1rem; display: grid; gap: .15rem;
+      transition: transform .15s ease-out, border-color .15s ease-out;
     }
-    .log li button:hover { border-color: var(--accent); }
-    .log .when { font: .72rem var(--mono); color: var(--muted); }
+    .log li button:hover { transform: translateY(-5px); border-color: var(--line-hi); }
+    .log .when { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
     .log .vs { font-size: .8rem; color: var(--muted); }
     @media (max-width: 800px) { .ab { grid-template-columns: 1fr; } }
   </style>
