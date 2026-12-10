@@ -1,0 +1,10 @@
+title: Vault
+description: >-
+  An always-on archive for invoices, photos and paperwork. Drop in a document: the local AI reads it, names it and
+  files it in the right folder. Then ask, e.g. "the invoice for the washing machine I bought last year". Your files
+  never leave this machine.
+entry: vault
+ui: vault
+# Filed documents live in apps/vault/sandbox/ (git-ignored), in the folders the model picked; the index is in its
+# hidden .vault/ folder. Other tools file and search through the REST API: /api/docs, section "vault".
+# Photos are read by the vision model (models: vision), names and folders by the chat model, search by embed.

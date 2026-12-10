@@ -11,8 +11,8 @@ from pathlib import Path
 
 import yaml
 
-ENTRIES = ("chat", "docs", "vision", "voice", "agent", "imagegen", "grounded")
-UIS = ("text", "image", "audio", "docs")
+ENTRIES = ("chat", "docs", "vision", "voice", "agent", "imagegen", "grounded", "vault")
+UIS = ("text", "image", "audio", "docs", "vault")
 
 
 class NotFound(LookupError):
@@ -65,7 +65,8 @@ def _load(app_dir: Path) -> AppSpec:
         entry=entry,
         ui=ui,
         dir=app_dir,
-        prompts=sorted(p.stem for p in (app_dir / "prompts").glob("*.md")),
+        # prompts/_name.md are the capability's own steps (e.g. the vault's _classify): not offered in the picker.
+        prompts=sorted(p.stem for p in (app_dir / "prompts").glob("*.md") if not p.stem.startswith("_")),
         models={k: str(v) for k, v in (data.pop("models", None) or {}).items() if v},
         options=data,
     )

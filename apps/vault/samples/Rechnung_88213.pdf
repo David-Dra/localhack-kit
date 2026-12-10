@@ -1,0 +1,32 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 357 >>
+stream
+BT /F1 12 Tf 72 720 Td (MediaMarkt Berlin-Mitte  Invoice no. 88213  Date: 14.03.2025  Customer: D. Example  Item: Bosch Serie 6 WGG244A0 washing machine 9 kg  1 x EUR 649.00  Delivery and installation EUR 39.00  Total EUR 688.00 incl. VAT 19%  Paid by card. Manufacturer warranty 2 years from date of purchase. Keep this invoice as proof of purchase.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000649 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+719
+%%EOF
