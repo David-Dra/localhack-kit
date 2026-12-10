@@ -54,6 +54,7 @@ checked. To add or bump one, run the same checks first:
 | onnxruntime-web | 1.31.1 | runs the VAD model in the page | MIT | github.com/microsoft/onnxruntime |
 | mermaid | 12.3.0 | diagrams in answers (#67) | MIT | github.com/mermaid-js/mermaid |
 | KaTeX | 0.19.1 | formulas in answers (#67) | MIT | github.com/KaTeX/KaTeX |
+| zxing-wasm (reader build: zxing-cpp compiled to WebAssembly) | 3.1.8 | 🔳 QR codes and barcodes (#73) | MIT (zxing-cpp Apache-2.0) | github.com/Sec-ant/zxing-wasm |
 | PP-OCRv5 mobile det + latin rec (ONNX) | HF commits `e6f4fa85`, `89d3a50e` | 🔤 fast OCR (#69), models only | Apache-2.0 | huggingface.co/PaddlePaddle |
 | YuNet `face_detection_yunet_2023mar.onnx` (OpenCV Zoo) | HF commit `3cc26e7f` | 🙈 blur faces (#70), model only | MIT | huggingface.co/opencv/face_detection_yunet |
 | sherpa-onnx (+ sherpa-onnx-core) | 2.0.3 | who spoke when (#72): `kit/diarize.py` | Apache-2.0 | github.com/k2-fsa/sherpa-onnx |
@@ -97,6 +98,11 @@ injection classifier still run after it is imported). Linux (Docker) has wheels 
 import is lazy, so a clash there would only affect diarization. Both models matched the SHA-256 Hugging Face
 records for their LFS files. The two-voice sample (`apps/meeting-minutes/samples/standup.wav`) was made with
 Lemonade's kokoro voices af_heart and am_michael.
+
+zxing-wasm (#73): the npm tarball matched the registry's sha512 `integrity` and is pinned by SHA-256; 3.1.8 was 16
+days old. GuardDog's npm scan found nothing. Only two files are kept: the reader's IIFE script and its `.wasm`. By
+default the script would load the `.wasm` from jsDelivr; `web/barcode.js` overrides `locateFile` so it always comes
+from `web/vendor/barcode/`, and a test checks that override. It decodes in the page; no image leaves the browser.
 
 ## Rejected
 
