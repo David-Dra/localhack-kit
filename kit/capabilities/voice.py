@@ -53,8 +53,12 @@ def transcribe(cfg: Config, audio: bytes, filename: str) -> str:
     return " ".join((resp.text or "").split())  # Whisper inserts line breaks mid-sentence
 
 
-def app_voice(app: AppSpec) -> str:
-    return str(app.options.get("voice") or DEFAULT_VOICE)
+VOICE_NAME = re.compile(r"^[a-z]{2}_[a-z]{2,20}$")  # kokoro: af_heart = American English, female, "heart"
+
+
+def app_voice(app: AppSpec, cfg: Config | None = None) -> str:
+    """The app's `voice:` (app.yaml), else the settings page's voice, else DEFAULT_VOICE."""
+    return str(app.options.get("voice") or (cfg.voice if cfg else "") or DEFAULT_VOICE)
 
 
 def speak(cfg: Config, text: str, voice: str = DEFAULT_VOICE) -> bytes:
@@ -87,7 +91,7 @@ def pipeline(
 
     audio_b64, tts_error = None, None
     try:
-        wav = speak(cfg, speakable(result.text), voice=app_voice(app))
+        wav = speak(cfg, speakable(result.text), voice=app_voice(app, cfg))
         audio_b64 = base64.b64encode(wav).decode("ascii")
     except (llm.LemonadeError, ValueError) as e:
         tts_error = str(e)
