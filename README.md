@@ -226,6 +226,11 @@ this machine in well under a second, straightening a slightly tilted photo first
 are read by it first; a page it can't read confidently (handwriting, blur) still goes to the vision model. With 🛠 on,
 the `read_text` tool gives the model the exact text of the attached photo (receipts, signs, labels). Setup fetches the
 models (`scripts/fetch_vendor.py ocr`).
+**🙈 Blur faces** (`kit/faces.py`): every picture the kit shows gets a 🙈 button next to ✂, and an attached photo
+gets one before it is sent: every face is pixelated on this machine (OpenCV Zoo's YuNet, 230 KB, ~0.1-0.4 s; small
+faces in a group photo are found in enlarged tiles). The result is re-encoded, so the photo's GPS and camera metadata
+are gone too. With 🛠 on, "blur the faces so I can share it" calls the `blur_faces` tool. Setup fetches the model
+(`scripts/fetch_vendor.py faces`).
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.

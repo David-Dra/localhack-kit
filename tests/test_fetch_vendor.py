@@ -190,6 +190,24 @@ def test_ocr_file_names_are_the_ones_kit_ocr_loads():
     assert all(len(rev) == 40 and len(want) == 64 for _, rev, _, want in fv.OCR_FILES.values())
 
 
+def test_face_model_is_pinned_and_lands_where_kit_faces_loads_it(web, monkeypatch):
+    from kit import faces
+
+    files, _ = web
+    assert "/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/" in fv.FACES_URL and len(fv.FACES_SHA256) == 64
+    monkeypatch.setattr(fv, "FACES_SHA256", sha(b"yunet"))
+    files[fv.FACES_URL] = b"not yunet"
+    with pytest.raises(fv.Mismatch):
+        fv.fetch_faces()
+    assert fv.faces_missing() == [fv.FACES_FILE]
+    files[fv.FACES_URL] = b"yunet"
+    fv.fetch_faces()
+    assert fv.faces_missing() == []
+    assert fv.faces_path().relative_to(fv.MODELS) == Path("yunet") / fv.FACES_FILE
+    looks = Path(faces.__file__).read_text(encoding="utf-8")  # where kit/faces.py looks for it
+    assert f'"yunet" / "{fv.FACES_FILE}"' in looks
+
+
 def test_pinned_diagram_files_cover_what_the_page_loads():
     """web/diagrams.js loads these names from vendor/diagrams/; the KaTeX CSS needs every woff2 font."""
     js = (ROOT / "web" / "diagrams.js").read_text(encoding="utf-8")
