@@ -1,5 +1,5 @@
 # MacBook Air M4, 16 GB. Lemonade on Metal (llama.cpp, whisper.cpp, kokoro, sd-cpp). No NPU.
-# Picked from Lemonade 2026.50.10's model list. Total download ~9.3 GB. Lemonade keeps one LLM loaded at a
+# Picked from Lemonade 2026.50.10's model list. Total download ~14.8 GB. Lemonade keeps one LLM loaded at a
 # time, so chat and vision swap; peak RAM stays around 6 GB.
 lemonade_url: http://localhost:13305/api/v1
 models:
@@ -10,7 +10,34 @@ models:
   stt: Whisper-Small                   # 0.5 GB
   tts: kokoro-v1                       # 0.35 GB
   image: SD-Turbo-GGUF                 # 2.0 GB, 4 steps at 512x512
+  edit: Flux-2-Klein-4B-GGUF           # 5.5 GB, ✏️ Edit: changes a picture as told; ~50 s at 512x512 (see custom:)
 # Optional, not pulled by setup: user.MedGemma-2-E4B-it-GGUF (5.7 GB, medical). See docs/medgemma.md.
+
+# Models Lemonade doesn't list for this machine, registered by setup as user.<name> from these files. Lemonade's own
+# Flux-2-Klein-4B is 16.1 GB (full precision) and hidden on 16 GB; the same model quantized fits in 5.5 GB.
+# options: sent with every request to that model.
+custom:
+  Flux-2-Klein-4B-GGUF:
+    recipe: sd-cpp
+    checkpoints:
+      main: unsloth/FLUX.2-klein-4B-GGUF:flux-2-klein-4b-Q5_K_M.gguf
+      text_encoder: unsloth/Qwen3-4B-GGUF:Qwen3-4B-Q4_K_M.gguf
+      vae: Comfy-Org/vae-text-encorder-for-flux-klein-4b:split_files/vae/flux2-vae.safetensors
+    options: {steps: 4, cfg_scale: 1}
+  # Mixture-of-experts chat models (big: below): 24-30B parameters, but only 2-4B work per token, so they answer
+  # at 30-55 tokens/s. Lemonade's own copies are too big for 16 GB; these 2-3 bit quantizations fit.
+  LFM2.5-24B-A2B-IQ3-GGUF:
+    recipe: llamacpp
+    checkpoints: {main: "unsloth/LFM2.5-24B-A2B-GGUF:LFM2.5-24B-A2B-UD-IQ3_XXS.gguf"}
+    labels: [chat, reasoning, tool-calling]
+  Gemma-4-26B-A4B-it-IQ2-GGUF:
+    recipe: llamacpp
+    checkpoints: {main: "unsloth/gemma-4-26B-A4B-it-GGUF:gemma-4-26B-A4B-it-UD-IQ2_XXS.gguf"}
+    labels: [chat, reasoning, tool-calling]
+  Qwen3-30B-A3B-Instruct-2507-IQ2-GGUF:
+    recipe: llamacpp
+    checkpoints: {main: "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF:Qwen3-30B-A3B-Instruct-2507-UD-IQ2_XXS.gguf"}
+    labels: [chat, tool-calling]
 
 # Extra chat models for the benchmark page (web/bench.html) and the model picker: a spread of sizes and families,
 # all small enough for 16 GB. Pulled only by `bash scripts/setup-mac.sh --bench` (~19 GB). Labels from Lemonade.
@@ -23,6 +50,26 @@ bench:
   - Qwen3.5-4B-GGUF              # 3.6 GB  chat, vision, tool-calling
   - Gemma-4-E2B-it-GGUF          # 4.1 GB  chat, vision, tool-calling (Google)
   - granite-4.0-h-tiny-GGUF      # 4.3 GB  chat, tool-calling (IBM, hybrid Mamba MoE)
+
+# Bigger chat models that still fit 16 GB, for when quality beats speed (model picker; the benchmark page lists
+# them unticked), and better speech and image models for the settings picker. Pulled only by
+# `setup-mac.sh --big` (~73 GB). Lemonade shows only models that fit this machine's memory; over ~12 GB is hidden.
+# macOS lets the GPU use ~10.7 GB of 16 GB, so a model must stay under that: big dense models don't, which is why
+# the largest ones here are mixture-of-experts (MoE) models in 2-3 bit quantizations. Measured on a MacBook Air M4.
+big:
+  - Qwen3.5-9B-GGUF              # 6.9 GB  chat, vision, tool-calling
+  - Qwen3-VL-8B-Instruct-GGUF    # 6.2 GB  chat, vision (reads photos better than the 4B)
+  - Gemma-4-12B-it-GGUF          # 7.3 GB  chat, vision, tool-calling (Google)
+  - Qwen3-14B-GGUF               # 8.5 GB  chat, reasoning
+  - LFM2.5-8B-A1B                # 4.9 GB  MoE 8B/1B active, 54 tok/s, reasoning (Liquid)
+  - LFM2.5-24B-A2B-IQ3-GGUF      # 8.5 GB  MoE 24B/2B active, 54 tok/s, reasoning (custom:)
+  - Gemma-4-26B-A4B-it-IQ2-GGUF  # 9.9 GB  MoE 26B/4B active, 32 tok/s, thinks first (custom:)
+  - Qwen3-30B-A3B-Instruct-2507-IQ2-GGUF  # 10.3 GB  MoE 30B/3B active, 41 tok/s, answers directly (custom:)
+extra:
+  - Whisper-Large-v3-Turbo       # 1.6 GB  speech to text, better with accents and other languages
+  - Moonshine-Medium-Streaming   # 1.1 GB  live captions while you speak
+  - SDXL-Turbo                   # 6.9 GB  image generation, sharper than SD-Turbo
+  - RealESRGAN-x4plus            # 0.1 GB  4x picture upscaling
 
 # Lemonade's router (collection.router): one model name, user.Kit-Router, that picks a model for every prompt.
 # `python -m kit.router` (or the settings page) registers it from models already downloaded; it downloads nothing,

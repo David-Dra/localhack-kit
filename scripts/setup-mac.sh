@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
 # localhack-kit Mac setup. Safe to run again: every step checks before it acts.
-#   bash scripts/setup-mac.sh [--profile mac|ryzen|cpu] [--yes] [--bench]
+#   bash scripts/setup-mac.sh [--profile mac|ryzen|cpu] [--yes] [--bench] [--big]
 # --yes answers "y" to install prompts (Python via brew, Lemonade .pkg).
 # --bench also pulls the profile's `bench:` models (extra chat models for the benchmark page, ~19 GB on mac).
+# --big also pulls `big:` and `extra:` (bigger chat models and better speech/image models, ~73 GB on mac).
 set -euo pipefail
 
 PROFILE="mac"
 ASSUME_YES=0
 BENCH=0
+BIG=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile) PROFILE="$2"; shift 2 ;;
     --yes|-y) ASSUME_YES=1; shift ;;
     --bench) BENCH=1; shift ;;
-    -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
+    --big) BIG=1; shift ;;
+    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -102,7 +105,8 @@ MODELS="$(.venv/bin/python -c '
 import sys, yaml
 p = yaml.safe_load(open(sys.argv[1]))
 extra = (p.get("bench") or []) if sys.argv[2] == "1" else []
-print("\n".join(dict.fromkeys([*p["models"].values(), *extra])))' "$PROFILE_FILE" "$BENCH")"
+big = [*(p.get("big") or []), *(p.get("extra") or [])] if sys.argv[3] == "1" else []
+print("\n".join(dict.fromkeys([*p["models"].values(), *extra, *big])))' "$PROFILE_FILE" "$BENCH" "$BIG")"
 
 echo "== Lemonade server ($URL)"
 for _ in $(seq 1 20); do
@@ -133,8 +137,21 @@ while read -r model; do
   if lemonade list --downloaded 2>/dev/null | awk '{print $1}' | grep -qx "$model"; then
     ok "$model (already downloaded)"
   else
+    # A `custom:` model (one Lemonade doesn't list here) is registered as user.<name> from its checkpoints.
+    args=()
+    while IFS= read -r a; do [[ -n "$a" ]] && args+=("$a"); done < <(.venv/bin/python -c '
+import sys, yaml
+c = (yaml.safe_load(open(sys.argv[1])).get("custom") or {}).get(sys.argv[2])
+if c:
+    print("\n".join(["user." + sys.argv[2], "--recipe", c["recipe"]]
+                    + [x for t, ck in c["checkpoints"].items() for x in ("--checkpoint", t, ck)]
+                    + [x for lb in c.get("labels") or [] for x in ("--label", lb)]))' "$PROFILE_FILE" "$model")
     info "pulling $model"
-    lemonade pull "$model"
+    if [[ ${#args[@]} -gt 0 ]]; then
+      lemonade pull "${args[@]}" </dev/null
+    else
+      lemonade pull "$model" </dev/null
+    fi
     ok "$model"
   fi
 done <<< "$MODELS"

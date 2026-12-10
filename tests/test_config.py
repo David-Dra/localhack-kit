@@ -61,3 +61,23 @@ def test_unknown_profile_raises(root):
     msg = str(exc.value)
     assert "nope" in msg
     assert "cpu" in msg and "mac" in msg
+
+
+def test_shipped_custom_models_can_be_pulled():
+    # setup turns each `custom:` entry into `lemonade pull user.NAME --recipe R --checkpoint T CK --label L`;
+    # a typo here would only show up on the day, offline.
+    from pathlib import Path
+
+    import yaml
+
+    labels = {"chat", "coding", "embeddings", "reasoning", "reranking", "tool-calling", "vision"}
+    for path in sorted((Path(__file__).resolve().parents[1] / "profiles").glob("*.yaml")):
+        prof = yaml.safe_load(path.read_text())
+        listed = {*prof["models"].values(), *(prof.get("big") or []), *(prof.get("bench") or [])}
+        for name, c in (prof.get("custom") or {}).items():
+            assert c["recipe"] in {"llamacpp", "sd-cpp", "whispercpp", "flm"}, (path.name, name)
+            assert "main" in c["checkpoints"], (path.name, name)
+            assert all(":" in ck and "/" in ck for ck in c["checkpoints"].values()), (path.name, name)
+            assert set(c.get("labels") or []) <= labels, (path.name, name)
+            assert c["recipe"] != "llamacpp" or "chat" in c.get("labels", []), (path.name, name)  # else no picker
+            assert name in listed, f"{path.name}: custom model {name} is in no list, so setup never pulls it"
