@@ -27,6 +27,7 @@ import os
 import re
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePath
 
@@ -640,7 +641,8 @@ class InboxWatcher(threading.Thread):
 
     running: list[InboxWatcher] = []
 
-    def __init__(self, cfg: Config, app: AppSpec, interval: float | None = None):
+    def __init__(self, cfg: Config | Callable[[], Config], app: AppSpec, interval: float | None = None):
+        """cfg may be a function returning the Config, so models changed on the settings page reach the watcher."""
         super().__init__(name=f"vault-inbox-{app.name}", daemon=True)
         self.cfg, self.app, self.interval = cfg, app, INBOX_POLL_S if interval is None else interval
         self.stop_event = threading.Event()
@@ -650,7 +652,7 @@ class InboxWatcher(threading.Thread):
         try:
             while not self.stop_event.wait(self.interval):
                 try:
-                    process_inbox(self.cfg, self.app)
+                    process_inbox(self.cfg() if callable(self.cfg) else self.cfg, self.app)
                 except Exception as e:  # noqa: BLE001 (a bad round must not end the watch; the next one retries)
                     _log(inbox_dir(self.app) or root(self.app)).appendleft(
                         {"file": "", "ok": False, "error": f"inbox check failed: {e}", "at": time.strftime("%H:%M:%S")}

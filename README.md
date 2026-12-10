@@ -83,6 +83,12 @@ LOCALHACK_BIND=0.0.0.0 LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) docker comp
 | `cpu` | anything else | Qwen3.5-2B (one model for both) | nomic-embed-text-v1 | Whisper-Base / kokoro | SD-Turbo (slow) |
 
 Per run: `python -m kit --profile cpu`. Per app: a `models:` block in `apps/<name>/app.yaml` overrides single roles.
+
+**⚙ Settings** (`/settings.html`, linked from the page and the playground) changes the profile, the model per role
+(downloaded models only), thinking, the voice and the start page while the kit runs, with no restart. Choices are saved
+to `runs/settings.json` (git-ignored, this machine only). Order: profile < `config.yaml` < settings page < env vars and
+flags, so `--profile`/`--app`/`LOCALHACK_THINKING` still win at start and the page says so. The Lemonade URL, the
+offline guard and LAN mode are shown read-only: a web page can't turn off what keeps your data on this machine.
 Optional medical model: MedGemma 2 E4B (install, measurements and limits in [docs/medgemma.md](docs/medgemma.md)).
 
 ## Capabilities

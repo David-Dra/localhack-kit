@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · localhack-kit</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    .settings > * { min-width: 0; }
+    .settings h2 { font-size: 1.05rem; margin: 0 0 .2rem; }
+    .settings .card > p.muted { margin: 0 0 .8rem; }
+    .field { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: .4rem 1rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); }
+    .field:first-of-type { border-top: 0; }
+    .field > label, .field > .name { font-weight: 600; font-size: .9rem; }
+    .field .control { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; min-width: 0; }
+    .field select { max-width: 100%; min-width: 12rem; }
+    .field .note { grid-column: 2; font-size: .8rem; color: var(--muted); margin: 0; }
+    .field .note.warn { color: var(--danger); }
+    .status { font: .75rem var(--mono); color: var(--muted); }
+    .status.ok { color: var(--ok, #2e9e5b); }
+    .status.bad { color: var(--danger); }
+    .switch { display: inline-flex; gap: .5rem; align-items: center; cursor: pointer; }
+    .switch input { width: 1.1rem; height: 1.1rem; }
+    .settings table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    .settings th, .settings td { text-align: left; padding: .35rem .5rem; border-top: 1px solid var(--border); vertical-align: top; }
+    .settings td code, .field code { font-family: var(--mono); font-size: .8rem; }
+    .readonly dd { margin: 0 0 .6rem; }
+    .readonly dt { font-weight: 600; font-size: .9rem; }
+    @media (max-width: 640px) {
+      .field { grid-template-columns: minmax(0, 1fr); }
+      .field .note { grid-column: 1; }
+      .field select { min-width: 0; width: 100%; }
+      .settings .table-wrap { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">localhack<span>kit</span></div>
+    <strong>Settings</strong>
+    <nav class="links">
+      <a href="index.html">← App page</a>
+      <a href="playground.html">Playground</a>
+      <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
+    </nav>
+  </header>
+  <div id="banner" class="banner down" role="alert" hidden></div>
+
+  <main class="wrap settings">
+    <section class="intro">
+      <h1>Settings</h1>
+      <p class="muted">Saved on this machine only (<code id="file"></code>, never committed) and applied at once, no restart.</p>
+    </section>
+
+    <section class="card">
+      <h2>Machine and models</h2>
+      <p class="muted">The profile names one model per role. Pick another downloaded model for a role to override it.
+        Only downloaded models are listed: the kit never lets Lemonade download one while it runs
+        (<code>lemonade pull &lt;model&gt;</code> first).</p>
+      <div class="field">
+        <label for="profile">Profile</label>
+        <div class="control"><select id="profile"></select><span class="status" data-for="profile"></span></div>
+        <p class="note" id="profile-note"></p>
+      </div>
+      <div id="roles"></div>
+    </section>
+
+    <section class="card">
+      <h2>Answers and voice</h2>
+      <div class="field">
+        <span class="name">Thinking</span>
+        <div class="control">
+          <label class="switch"><input type="checkbox" id="thinking"> Let thinking models reason first</label>
+          <span class="status" data-for="thinking"></span>
+        </div>
+        <p class="note" id="thinking-note">Slower but sometimes better: MedGemma 2 took 30 s for a 4-line answer with
+          it, 2.5 s without. Models that don't think ignore this.</p>
+      </div>
+      <div class="field">
+        <label for="voice">Voice</label>
+        <div class="control">
+          <select id="voice"></select>
+          <button type="button" class="secondary" id="try-voice">▶ Try</button>
+          <span class="status" data-for="voice"></span>
+        </div>
+        <p class="note">For 🔊 Listen and spoken replies (kokoro, on this machine). An app with its own
+          <code>voice:</code> in its app.yaml keeps that one.</p>
+      </div>
+      <div class="field">
+        <label for="app">Start page</label>
+        <div class="control"><select id="app"></select><span class="status" data-for="app"></span></div>
+        <p class="note" id="app-note">The app the main page opens with.</p>
+      </div>
+      <div class="field">
+        <label for="theme">Theme</label>
+        <div class="control">
+          <select id="theme"><option value="">Like the system</option><option value="light">Light</option>
+            <option value="dark">Dark</option></select>
+        </div>
+        <p class="note">Kept in this browser only.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Apps</h2>
+      <p class="muted">Per-app settings live in <code>apps/&lt;name&gt;/app.yaml</code> (they go into git with the app).
+        A model set there wins over the roles above for that app.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>App</th><th>Runs</th><th>Own models</th><th>Voice</th><th>Hands-free</th></tr></thead>
+        <tbody id="apps"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2>This machine</h2>
+      <p class="muted">Fixed when the kit starts, so a web page can't turn off what keeps your data here.</p>
+      <dl class="readonly" id="machine"></dl>
+    </section>
+  </main>
+
+  <script src="settings.js"></script>
+</body>
+</html>

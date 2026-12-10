@@ -143,16 +143,20 @@ def embed(cfg: Config, texts: list[str], role: str = "embed", model: str | None 
     return [d.embedding for d in sorted(resp.data, key=lambda d: d.index)]
 
 
-def thinking_allowed() -> bool:
-    return os.environ.get("LOCALHACK_THINKING", "").strip().lower() in ("1", "true", "yes", "on")
+def thinking_allowed(cfg: Config | None = None) -> bool:
+    """LOCALHACK_THINKING (1/0) when set, else the settings page's switch (cfg.thinking), else off."""
+    env = os.environ.get("LOCALHACK_THINKING", "").strip().lower()
+    if env:
+        return env in ("1", "true", "yes", "on")
+    return bool(cfg and cfg.thinking)
 
 
 def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | None = None, **kw) -> Result:
     name = model_for(cfg, role, model)
-    if not thinking_allowed():
+    if not thinking_allowed(cfg):
         # Thinking models (MedGemma 2, Gemma 4, Qwen3 hybrids) otherwise spend most of an answer's time on hidden
         # reasoning: MedGemma 2 E4B took 30 s for a 4-line answer with it, 2.5 s without. Non-thinking chat
-        # templates ignore the flag. LOCALHACK_THINKING=1 lets models think.
+        # templates ignore the flag. LOCALHACK_THINKING=1 or the settings page lets models think.
         extra = dict(kw.pop("extra_body", None) or {})
         extra["chat_template_kwargs"] = {"enable_thinking": False, **extra.get("chat_template_kwargs", {})}
         kw["extra_body"] = extra

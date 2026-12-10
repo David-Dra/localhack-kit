@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, offline, playground, sandbox, sessions
+from kit import capabilities, llm, offline, playground, sandbox, sessions, settings
 from kit.access import Access, TokenGate, qr_svg
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import docs, vault, voice
@@ -42,7 +42,7 @@ async def _lifespan(api: FastAPI):
     except ValueError:
         found = []  # a broken app.yaml is reported by /api/apps; it must not stop the server
     watchers = [
-        vault.InboxWatcher(capabilities.app_config(cfg, a), a)
+        vault.InboxWatcher(lambda a=a: capabilities.app_config(cfg, a), a)  # fresh each round: settings may change
         for a in found
         if a.entry == "vault" and vault.inbox_dir(a) is not None
     ]
@@ -223,11 +223,19 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         return {"text": text, "ms": int((time.perf_counter() - t0) * 1000)}
 
     @api.post("/api/apps/{name}/speak", response_class=Response)
-    async def speak(name: str, text: Annotated[str, Body(embed=True)]):
-        """Text to speech (WAV) in the app's voice. Citations, links and markdown are left out."""
+    async def speak(
+        name: str, text: Annotated[str, Body(embed=True)], voice_name: Annotated[str | None, Body(alias="voice")] = None
+    ):
+        """Text to speech (WAV) in the app's voice, or `voice` (the settings page's ▶ Try). Citations, links and
+        markdown are left out."""
         app = load_app(cfg.root, name)
+        if voice_name is not None and not voice.VOICE_NAME.match(voice_name):
+            raise ValueError(f"'{voice_name}' is not a kokoro voice name (like af_heart)")
         wav = await run_in_threadpool(
-            voice.speak, capabilities.app_config(cfg, app), voice.speakable(text, SPEAK_MAX_CHARS), voice.app_voice(app)
+            voice.speak,
+            capabilities.app_config(cfg, app),
+            voice.speakable(text, SPEAK_MAX_CHARS),
+            voice_name or voice.app_voice(app, cfg),
         )
         return Response(wav, media_type="audio/wav")
 
@@ -312,6 +320,16 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def vault_delete(name: str, doc_id: int):
         """Remove a document: its file, its index entries and any folder left empty."""
         return {"deleted": vault.delete(vault_app(name), doc_id)}
+
+    # ---------- settings page (web/settings.html): saved in runs/settings.json, applied without a restart ----------
+    @api.get("/api/settings", tags=["settings"])
+    def settings_get():
+        return settings.view(cfg)
+
+    @api.put("/api/settings", tags=["settings"])
+    def settings_put(changes: Annotated[dict, Body()]):
+        """Change any of: profile, app, models {role: name or "" for the profile's}, thinking, voice."""
+        return settings.update(cfg, changes)
 
     @api.get("/api/models")
     def models():
