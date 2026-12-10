@@ -190,3 +190,31 @@ def test_backend_gaia_does_not_fall_back(cfg, monkeypatch):
     hide_gaia(monkeypatch)
     with pytest.raises(ValueError, match="GAIA"):
         agent.run_agent(cfg, "sys", [sample_tool], "hi", backend="gaia")
+
+
+def test_text_tool_call_is_recognised():
+    tools = {"make_image": sample_tool, "calculate": sample_tool}
+    assert agent.text_tool_call('make_image({"description": "a cat"})', tools) == (
+        "make_image",
+        '{"description": "a cat"}',
+    )
+    assert agent.text_tool_call('```\ncalculate({"expression": "2+2"})\n```', tools)[0] == "calculate"
+    tagged = '<tool_call>\n{"name": "calculate", "arguments": {"expression": "1+1"}}\n</tool_call>'
+    assert agent.text_tool_call(tagged, tools) == ("calculate", '{"expression": "1+1"}')
+    # normal answers, unknown tools and broken JSON stay answers
+    assert agent.text_tool_call("The answer is 4.", tools) is None
+    assert agent.text_tool_call('rm_rf({"path": "/"})', tools) is None
+    assert agent.text_tool_call("calculate({not json})", tools) is None
+    assert agent.text_tool_call('I would call calculate({"expression": "2"}) here.', tools) is None
+
+
+def test_openai_loop_runs_a_call_written_as_text(cfg, lemonade):
+    written = chat_completion('sample_tool({"path": "docs"})')
+    seen = lemonade(scripted(written, chat_completion("done")))
+    r = agent.run_openai(cfg, "sys", [sample_tool], "go")
+    assert r.text == "done"
+    assert r.data["steps"] == [{"tool": "sample_tool", "args": {"path": "docs"}, "result": "docs:10:False:0.5"}]
+    assert r.data["text_tool_calls"] == 1
+    second = json.loads(seen[1].content)["messages"]
+    assert second[2]["tool_calls"][0]["function"]["name"] == "sample_tool" and second[2]["content"] == ""
+    assert second[3] == {"role": "tool", "tool_call_id": "text_call_1", "content": "docs:10:False:0.5"}

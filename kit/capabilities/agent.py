@@ -109,6 +109,32 @@ def _call(by_name: dict[str, Callable], name: str, arguments: str | None) -> tup
         return args, f"error: {e}"
 
 
+_WRITTEN_CALL = re.compile(r"^\s*(?:`{1,3}\w*\s*)?(\w+)\s*\(\s*(\{.*\})\s*\)\s*(?:`{1,3})?\s*$", re.DOTALL)
+_TAGGED_CALL = re.compile(r"^\s*<tool_call>\s*(\{.*\})\s*</tool_call>\s*$", re.DOTALL)
+
+
+def text_tool_call(content: str, by_name: dict[str, Callable]) -> tuple[str, str] | None:
+    """A tool call the model wrote as its answer text instead of a real tool call: `make_image({"x": 1})` or
+    `<tool_call>{"name": ..., "arguments": {...}}</tool_call>`. Small models do this now and then. Returns (name,
+    arguments JSON) when the whole reply is one such call to a known tool, else None (a normal answer)."""
+    m = _WRITTEN_CALL.match(content)
+    if m and m.group(1) in by_name:
+        try:
+            json.loads(m.group(2))
+        except json.JSONDecodeError:
+            return None
+        return m.group(1), m.group(2)
+    m = _TAGGED_CALL.match(content)
+    if m:
+        try:
+            call = json.loads(m.group(1))
+        except json.JSONDecodeError:
+            return None
+        if isinstance(call, dict) and call.get("name") in by_name:
+            return call["name"], json.dumps(call.get("arguments") or {})
+    return None
+
+
 # ---------- backend: plain OpenAI-style loop ----------
 def run_openai(
     cfg: Config,
@@ -123,7 +149,7 @@ def run_openai(
     schemas = [tool_schema(fn) for fn in tools]
     messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": query}]
     steps: list[dict] = []
-    tokens = output_tokens = 0
+    tokens = output_tokens = text_calls = 0
     answered, route = name, None  # a Lemonade router may pick a different model for each step; report the last
     t0 = time.perf_counter()
 
@@ -136,7 +162,12 @@ def run_openai(
             model=answered,
             tokens=tokens or None,
             output_tokens=output_tokens or None,
-            data={"steps": steps, "backend": "openai", **extra},
+            data={
+                "steps": steps,
+                "backend": "openai",
+                **({"text_tool_calls": text_calls} if text_calls else {}),
+                **extra,
+            },
             device=device,
             backend=backend,
             route=route,
@@ -151,26 +182,27 @@ def run_openai(
         tokens += resp.usage.total_tokens if resp.usage else 0
         output_tokens += resp.usage.completion_tokens if resp.usage else 0
         msg = resp.choices[0].message
-        if not msg.tool_calls:
-            return result(msg.content or "", max_steps_reached=False)
+        calls = [(tc.id, tc.function.name, tc.function.arguments) for tc in msg.tool_calls or []]
+        if not calls:
+            written = text_tool_call(msg.content or "", by_name)
+            if written is None:
+                return result(msg.content or "", max_steps_reached=False)
+            calls = [(f"text_call_{len(steps) + 1}", *written)]  # the model wrote the call as text; run it anyway
+            text_calls += 1
         messages.append(
             {
                 "role": "assistant",
-                "content": msg.content or "",
+                "content": (msg.content or "") if msg.tool_calls else "",  # a written call is shown as the call
                 "tool_calls": [
-                    {
-                        "id": tc.id,
-                        "type": "function",
-                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
-                    }
-                    for tc in msg.tool_calls
+                    {"id": cid, "type": "function", "function": {"name": tool, "arguments": arguments}}
+                    for cid, tool, arguments in calls
                 ],
             }
         )
-        for tc in msg.tool_calls:
-            args, out = _call(by_name, tc.function.name, tc.function.arguments)
-            steps.append({"tool": tc.function.name, "args": args, "result": out})
-            messages.append({"role": "tool", "tool_call_id": tc.id, "content": out})
+        for cid, tool, arguments in calls:  # not `name`: that is the model
+            args, out = _call(by_name, tool, arguments)
+            steps.append({"tool": tool, "args": args, "result": out})
+            messages.append({"role": "tool", "tool_call_id": cid, "content": out})
     return result(
         f"Stopped after {max_steps} steps without a final answer. The steps so far are listed below.",
         max_steps_reached=True,

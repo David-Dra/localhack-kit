@@ -567,8 +567,13 @@ const DATA_RENDERERS = [
     if (!Array.isArray(data.steps)) return false;
     const fmtArgs = (args) => Object.entries(args || {}).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ");
     const short = (s) => (s.length > 160 ? `${s.slice(0, 160)}…` : s);
+    const images = Array.isArray(data.images) ? data.images : []; // 🛠 make_image
     root.append(...[
+      ...images.map((b64, i) => el("figure", { class: "gen-figure" },
+        el("img", { class: "gen-image", src: `data:image/png;base64,${b64}`, alt: `Picture ${i + 1} the model drew` }),
+        el("a", { class: "muted hint", href: `data:image/png;base64,${b64}`, download: `image-${i + 1}.png` }, "Download PNG"))),
       el("div", { class: "chips" },
+        data.toolbox ? el("span", { class: "chip", title: `Tools offered: ${data.toolbox.join(", ")}` }, "🛠 tools on") : null,
         el("span", { class: "chip" }, `backend: ${data.backend}`),
         el("span", { class: "chip" }, `${data.steps.length} tool call${data.steps.length === 1 ? "" : "s"}`),
         data.max_steps_reached ? el("span", { class: "chip bad" }, "step limit reached") : null),
@@ -735,9 +740,57 @@ function selectApp(name, sessionToOpen = null) {
   mountWidget();
   setUrl();
   loadModels();
+  loadToolbox();
   if (sessionToOpen) openSession(sessionToOpen).catch(() => newSession());
   else refreshSessions();
 }
+
+// ---------- 🛠 Tools (kit/toolbox.py): the model may call shared tools; on/off is remembered per app ----------
+const toolsKey = () => `lk-tools:${state.app.name}`;
+function readStore(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function writeStore(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } }
+const toolsOn = () => Boolean(state.toolbox && state.toolbox.available && readStore(toolsKey()) === "on");
+
+async function loadToolbox() {
+  const app = state.app;
+  state.toolbox = null;
+  showTools();
+  try {
+    const info = await api(appUrl("/toolbox"));
+    if (state.app === app) state.toolbox = info;
+  } catch { /* no switch */ }
+  showTools();
+}
+
+function showTools() {
+  const btn = $("#tools-btn");
+  const info = state.toolbox;
+  btn.hidden = !(info && info.available);
+  const on = toolsOn();
+  btn.setAttribute("aria-pressed", String(on));
+  btn.classList.toggle("on", on);
+  const line = $("#tools-line");
+  line.hidden = !on;
+  if (!on) return;
+  const always = info.tools.filter((t) => !t.needs).map((t) => t.name);
+  const when = info.tools.filter((t) => t.needs).map((t) => `${t.name} with ${t.needs}`);
+  line.replaceChildren(
+    `🛠 The model may call: ${always.join(", ")}${info.own_tools ? ", this app's own tools" : ""}` +
+      `${when.length ? `; ${when.join("; ")}` : ""}.`,
+    info.notes.length ? " " : "",
+    info.notes.length ? el("button", { type: "button", class: "linkish", title: info.notes.join("\n") }, `${info.notes.length} saved note${info.notes.length === 1 ? "" : "s"} · forget`) : "");
+  const forget = line.querySelector("button");
+  if (forget) forget.addEventListener("click", async () => {
+    if (!confirm(`Forget ${info.notes.length} saved note(s) for ${state.app.title}?`)) return;
+    await api(appUrl("/memory"), { method: "DELETE" }).catch(() => {});
+    loadToolbox();
+  });
+}
+
+$("#tools-btn").addEventListener("click", () => {
+  writeStore(toolsKey(), toolsOn() ? "off" : "on");
+  showTools();
+});
 
 function mountWidget() {
   $("#extra-inputs").replaceChildren();
@@ -1118,9 +1171,10 @@ async function send(ev) {
       (await api(`/api/apps/${encodeURIComponent(state.app.name)}/run`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ input, prompt, session, ...extra }),
+        body: JSON.stringify({ input, prompt, session, ...extra, ...(toolsOn() ? { tools: true } : {}) }),
       }));
     fillResult(card, r);
+    if (r.data && Array.isArray(r.data.steps) && r.data.steps.some((s) => s.tool === "remember")) loadToolbox();
     $("#input").value = "";
     if (state.speakNext && r.text && !r.audio_b64) speakText(r.text, card.querySelector("button.listen"));
     refreshSessions();

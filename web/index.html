@@ -50,11 +50,14 @@
       <div class="row">
         <span id="hint" class="muted hint" aria-live="polite">⌘/Ctrl + Enter to send</span>
         <span class="actions">
+          <button id="tools-btn" type="button" class="secondary" aria-pressed="false" hidden
+            title="Let the model call tools: calculator, units, dates, notes, pictures…">🛠 Tools</button>
           <button id="mic" type="button" class="secondary" title="Speak instead of typing (Whisper, on this machine)"
             aria-label="Speak your question">🎙</button>
           <button id="send" type="submit">Send</button>
         </span>
       </div>
+      <p id="tools-line" class="muted hint tools-line" hidden></p>
     </form>
 
     <section id="results" aria-live="polite"></section>

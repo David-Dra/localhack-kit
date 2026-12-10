@@ -101,6 +101,10 @@ button {
 button:disabled { opacity: .55; cursor: progress; }
 button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); padding: .25rem .6rem; }
 button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+button.secondary.on { background: var(--accent-soft); border-color: var(--accent); }
+button.linkish { background: none; border: 0; padding: 0; font-weight: 400; color: var(--accent); text-decoration: underline; }
+.tools-line { margin: .5rem 0 0; }
+.gen-figure { margin: 0 0 .5rem; }
 
 /* layout */
 .layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
