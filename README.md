@@ -67,6 +67,7 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | `voice` | speech → transcript → answer → spoken answer | `audio` |
 | `agent` | request → the model calls your Python functions (`tools.py`) until done; every step is shown | `text` |
 | `imagegen` | description → generated image | `text` |
+| `grounded` | question → answer only from a reference the app ships in `knowledge/`, citing `[S3]`-style sections. **CAG** (whole reference in a fixed prompt prefix, KV-cached by Lemonade) when it fits, else **RAG** (embedding retrieval) | `text` |
 
 ## Example apps
 | App | What it does |
@@ -75,6 +76,7 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | **snap-sort** (`vision`) | Photo of a receipt, whiteboard or fridge → structured JSON and a short summary. |
 | **voice-notes** (`voice`) | Record a thought → transcript, summary and action items, read back to you. |
 | **desk-agent** (`agent`) | Sorts, reads and writes files, but only inside `apps/desk-agent/sandbox/`. Uses AMD GAIA when installed (`pip install amd-gaia`), else a built-in tool-calling loop. |
+| **first-aid** (`grounded`) | Offline first-aid guidance (trail, disaster, sea, off-world habitat) from a bundled reference in `knowledge/`: numbered steps, each citing its section, plus when to get help. CAG by default: after the first question the ~5k-token reference comes from the KV cache (the answer's meta line shows the cached tokens). Not a substitute for training; have a medical professional review the reference before relying on it. |
 | **sentinel** (`agent`) | Offline security triage for data that must not leave the device: phishing and prompt-injection checks (pasted text or `.eml`), SSH log triage, a local blocklist (`intel/blocklist.txt`), defanged reports. Deterministic detectors ground the model; tools only read evidence and write reports. Prompt `injection` checks text before it goes to another AI. |
 
 Switch apps with the picker at the top of the page, or start with `python -m kit --app snap-sort`.

@@ -22,8 +22,17 @@ TITLE_CHARS = 60
 DROP_KEYS = ("audio_b64", "image")
 
 # The model role each capability calls, and the Lemonade label a model needs to fit it.
-ROLE = {"chat": "chat", "docs": "chat", "voice": "chat", "agent": "chat", "vision": "vision", "imagegen": "image"}
+ROLE = {
+    "chat": "chat",
+    "docs": "chat",
+    "voice": "chat",
+    "agent": "chat",
+    "vision": "vision",
+    "imagegen": "image",
+    "grounded": "chat",
+}
 LABEL = {
+    "grounded": "chat",
     "chat": "chat",
     "docs": "chat",
     "voice": "chat",
