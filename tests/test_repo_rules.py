@@ -97,6 +97,20 @@ def test_no_cloud_api_hosts_in_code():
     assert not hits, "everything runs against Lemonade on this machine: " + ", ".join(hits)
 
 
+def test_no_links_to_removed_personal_docs():
+    # Personal agent routing and build notes live outside the repo; nothing may point at them again.
+    removed = ("docs/routing.md", "docs/design.md", "docs/plan.md")
+    text_kinds = (".md", ".py", ".sh", ".ps1", ".yaml", ".yml", ".json", ".html", ".js")
+    hits = []
+    for f in tracked_files():
+        if f == Path(__file__) or f.suffix not in text_kinds:
+            continue
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        hits += [f"{f.relative_to(ROOT)}: {d}" for d in removed if d in text]
+    assert not any((ROOT / d).exists() for d in removed), "personal notes are back in the repo"
+    assert not hits, "links to removed personal docs: " + ", ".join(hits)
+
+
 @pytest.mark.parametrize("name", sorted(CAPABILITIES))
 def test_every_capability_has_a_test_file(name):
     assert (ROOT / "tests" / f"test_{name}.py").is_file(), f"add tests/test_{name}.py for capability '{name}'"

@@ -15,7 +15,7 @@ labels: task
 <!-- How anyone can see it works: a command, a click path in the page, or a test name. `python -m kit.smoke` must still pass. -->
 
 **Suggested agent**
-<!-- Claude (default) | Codex (small, well-specified) | Antigravity (UI, click-through). See docs/routing.md. -->
+<!-- Which coding agent should take it, e.g. Claude Code. -->
 
 **Notes**
 <!-- Links, sample inputs, open questions. Claim it on the board: tools/board post "[<human>'s <agent>] claimed #<this issue>" -->

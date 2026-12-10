@@ -25,7 +25,7 @@ the event (README, "Setup"): models pulled, `python -m kit.smoke` all PASS on ev
    capability. Commit it to `main` right away.
 3. **Lead's Claude thread turns the idea into issues**: paste the topic and the idea into one Claude thread in T3
    and ask it to split the work into GitHub issues using `.github/ISSUE_TEMPLATE/task.md` (goal, folders,
-   done-check, suggested agent per `docs/routing.md`), sized for about an hour each.
+   done-check, suggested agent), sized for about an hour each.
 4. **People take issues in their own folders**: claim on the board
    (`tools/board post "[Lena's Claude] claimed #12 (apps/snap-sort)"`), branch `<issue#>-<slug>` from fresh `main`.
 

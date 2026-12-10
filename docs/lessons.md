@@ -4,7 +4,7 @@ One line per lesson: `YYYY-MM-DD | mistake | rule`. Agents add one after any cor
 promote it into code: the guard hook (`.claude/hooks/guard.py`), a git hook (`.githooks/`) or a repo-rule test
 (`tests/test_repo_rules.py`), and note that here.
 
-## Carried over from the Nexus repo
+## Carried over from earlier projects
 2026-12-10 | `pytest -q \| tail -1 && git commit` committed on red: the pipe returned tail's exit code | Run tests as their own command, read the result, commit separately. → guard hook
 2026-12-10 | `sed -i` swaps mangled `\n` and backslashes in code | Edit code with the Edit tool only. → guard hook
 2026-12-10 | Heredoc (`cat >> file <<EOF`) and Python replace-and-write edits mangled backslashes | Edit tool only; heredocs only for new non-code files. → guard hook

@@ -8,7 +8,7 @@ Clone it, run one setup script, and you have four working example apps, a prompt
 blocks (chat, documents, vision, voice, agents with tools, image generation) to make your own app by copying a
 folder and editing a prompt.
 
-> Agents and teammates: the rules are in [AGENTS.md](AGENTS.md). Who does what: [docs/routing.md](docs/routing.md).
+> Agents and teammates: the rules are in [AGENTS.md](AGENTS.md).
 > On the day: [docs/hackathon-day.md](docs/hackathon-day.md). Showing the kit to judges: [docs/demo.md](docs/demo.md).
 
 ## Setup (about 15 minutes plus model downloads; do it before the event)

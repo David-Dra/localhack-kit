@@ -21,10 +21,6 @@ bash scripts/setup-mac.sh --profile cpu
 5. **Check**: lists the models the server reports, prints which coding-agent CLIs are on the PATH
    (`claude`, `codex`, `agy`) and ends with `setup ok`.
 
-## Already done (not part of the script)
-T3 Code on the Mac is paired with David's PC and phone, and Claude Code, Codex and Antigravity are logged in.
-The repo lives at `~/dev/localhack-kit` and is a T3 project.
-
 ## Notes
 - Non-admin macOS accounts can't run `sudo`. Use an admin account for the Lemonade `.pkg` step (or ask an admin),
   then re-run the script as yourself.

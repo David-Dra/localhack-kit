@@ -1,7 +1,7 @@
 # AGENTS.md: rules for every coding agent in this repo
 
 localhack-kit: a local-AI web app kit. FastAPI + plain HTML/JS, every model call goes to Lemonade on this machine.
-Which agent gets which task: `docs/routing.md`. Hackathon-day flow: `docs/hackathon-day.md`.
+Hackathon-day flow: `docs/hackathon-day.md`.
 
 ## Map
 - `kit/`: server (`server.py`), Lemonade client (`llm.py`, the only file that talks to models), config, prompts,
