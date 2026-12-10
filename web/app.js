@@ -226,6 +226,81 @@ UI.audio = {
   },
 };
 
+UI.vault = {
+  // Drop zone that files each document (read → name → folder → index) and a library of what is filed. The
+  // question box then searches the vault. One request per file, so the page can say which one it is on.
+  mount(root, app) {
+    const base = `/api/apps/${encodeURIComponent(app.name)}/vault`;
+    const input = el("input", { type: "file", multiple: "", accept: ".pdf,.md,.txt,.jpg,.jpeg,.png,.webp,image/*", hidden: "" });
+    const label = el("strong", {}, "Drop invoices, photos or paperwork here");
+    const zone = el("div", { class: "drop", tabindex: "0", role: "button" }, label, " or click to choose files", input);
+    const log = el("div", { class: "chips filed" });
+    const summary = el("summary", {}, "Library");
+    const tree = el("div", { class: "library-tree" });
+    const library = el("details", { class: "library" }, summary, tree);
+
+    const doc = (d) => el("li", {},
+      el("a", { href: d.url, target: "_blank", rel: "noopener", title: d.summary || d.original }, d.path.split("/").pop()),
+      el("span", { class: "muted" }, ` ${d.tag}`),
+      el("button", { type: "button", class: "icon", title: `Delete ${d.tag} from the vault`, "aria-label": `Delete ${d.title}` }, "✕"));
+    const refresh = async () => {
+      const { documents, folders } = await api(base);
+      summary.textContent = `Library · ${documents.length} document${documents.length === 1 ? "" : "s"} in ${folders.length} folder${folders.length === 1 ? "" : "s"}`;
+      tree.replaceChildren(...(documents.length
+        ? folders.map((f) => el("div", { class: "folder" }, el("h3", {}, `📁 ${f}`),
+            el("ul", {}, documents.filter((d) => d.folder === f).map((d) => {
+              const row = doc(d);
+              row.querySelector("button").addEventListener("click", async () => {
+                if (!confirm(`Delete “${d.title}” (${d.path}) from the vault?`)) return;
+                await api(`${base}/${d.id}`, { method: "DELETE" });
+                refresh();
+              });
+              return row;
+            }))))
+        : [el("p", { class: "muted" }, "Nothing filed yet.")]));
+    };
+    const filedChip = (f) => el("a", { class: `chip file${f.duplicate ? " dim" : ""}`, href: f.url, target: "_blank", rel: "noopener",
+      title: f.summary || "" }, f.duplicate ? `Already filed as ${f.tag}: ${f.path}` : `📁 ${f.path}`,
+      f.new_folder ? el("span", { class: "muted" }, " new folder") : null);
+    const upload = async (files) => {
+      if (!files.length) return;
+      zone.classList.add("over");
+      for (const [i, f] of files.entries()) {
+        label.textContent = `Filing ${i + 1} of ${files.length}: ${f.name}…`;
+        const form = new FormData();
+        form.append("files", f);
+        // A phone photo is 12 MP; the vision model reads a 1600 px copy, the vault keeps the original.
+        form.append("previews", f.type.startsWith("image/") ? await downscale(f, 1600).catch(() => "") : "");
+        try {
+          const r = await api(base, { method: "POST", body: form });
+          log.prepend(...r.filed.map(filedChip),
+            ...Object.entries(r.errors).map(([n, msg]) => el("span", { class: "chip bad", title: msg }, `⚠ ${n}: ${msg}`)));
+        } catch (e) {
+          log.prepend(el("span", { class: "chip bad", title: e.message }, `⚠ ${f.name}: ${e.message}`));
+        }
+      }
+      zone.classList.remove("over");
+      label.textContent = "Drop invoices, photos or paperwork here";
+      refresh().catch(() => {});
+    };
+
+    zone.addEventListener("click", () => input.click());
+    zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") input.click(); });
+    input.addEventListener("change", () => { upload([...input.files]); input.value = ""; });
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+    zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); upload([...e.dataTransfer.files]); });
+
+    root.append(zone, log, library);
+    $("#input").placeholder = "Ask, e.g. “Find the invoice for the washing machine I bought last year”";
+    refresh().catch(() => {});
+  },
+  collect() {
+    if (!$("#input").value.trim()) throw new Error("Type what you are looking for.");
+    return {};
+  },
+};
+
 async function toWav(blob) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const ctx = new Ctx();
@@ -306,6 +381,28 @@ const DATA_RENDERERS = [
       el("span", { class: "muted hint" }, data.grounding === "cag" ? "Cited:" : "Sources:"),
       ...data.sources.map((s) => el("span", { class: `chip${s.cited === false ? " dim" : ""}`, title: tip(s) }, label(s))),
       data.sources.length ? null : el("span", { class: "muted hint" }, "none")));
+    return true;
+  },
+  // vault: the documents the answer names (links to the files) and the passages it was found in.
+  (root, data) => {
+    if (!Array.isArray(data.passages)) return false;
+    const where = (p) => [p.date || "no date", p.path, p.page ? `p.${p.page}` : ""].filter(Boolean).join(" · ");
+    const quote = (p) => el("blockquote", { class: "passage" },
+      el("a", { href: p.url, target: "_blank", rel: "noopener" }, `${p.tag} ${p.title}`),
+      el("span", { class: "muted" }, ` ${where(p)}`), el("p", {}, p.text));
+    const cited = data.passages.filter((p) => p.cited);
+    const other = data.passages.filter((p) => !p.cited);
+    root.append(...[
+      data.documents.length
+        ? el("div", { class: "chips files" }, el("span", { class: "muted hint" }, "Documents:"),
+            ...data.documents.map((d) => el("a", { class: "chip file", href: d.url, target: "_blank", rel: "noopener", title: d.summary },
+              `📄 ${d.tag} ${d.title}`, el("span", { class: "muted" }, ` ${d.date || ""}`))))
+        : null,
+      ...cited.map(quote),
+      other.length
+        ? el("details", { class: "more" }, el("summary", { class: "muted hint" }, `${other.length} other match${other.length === 1 ? "" : "es"}`), ...other.map(quote))
+        : null,
+    ].filter(Boolean));
     return true;
   },
   // agent: the tool calls it made, in order, and which backend ran them.

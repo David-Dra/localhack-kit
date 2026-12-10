@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from kit import capabilities, llm, playground, sandbox, sessions
 from kit.access import Access, TokenGate, qr_svg
 from kit.apps import NotFound, RunRequest, list_apps, load_app
-from kit.capabilities import docs, voice
+from kit.capabilities import docs, vault, voice
 from kit.config import ROOT, Config
 from kit.playground import Variant
 
@@ -197,6 +197,61 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     @api.delete("/api/apps/{name}/docs")
     def docs_clear(name: str, session: str = "default"):
         return {"cleared": docs.clear(load_app(cfg.root, name), session)}
+
+    # ---------- vault: the open interface other tools use (LAN mode: send the token as a Bearer header) ----------
+    def vault_app(name: str):
+        app = load_app(cfg.root, name)
+        if app.entry != "vault":
+            raise NotFound(f"app '{name}' is not a vault (entry: {app.entry})")
+        return app
+
+    @api.get("/api/apps/{name}/vault", tags=["vault"])
+    def vault_list(name: str):
+        """Every filed document (newest first) and the folders."""
+        app = vault_app(name)
+        idx = vault.load(app)
+        docs_ = sorted(idx.docs, key=lambda d: (d.date or "", d.id), reverse=True)
+        return {"documents": [vault.public(app, d) for d in docs_], "folders": vault.folders(idx)}
+
+    @api.post("/api/apps/{name}/vault", tags=["vault"])
+    async def vault_add(name: str, files: list[UploadFile], previews: Annotated[list[str] | None, Form()] = None):
+        """File documents (.pdf .md .txt .jpg .png .webp). `previews`: optional smaller data URLs of photos, in the
+        same order as `files` ("" for the others); the vision model reads those instead of the full photo."""
+        app = vault_app(name)
+        filed, errors = [], {}
+        for i, f in enumerate(files):
+            data = await f.read()
+            preview = (previews or [])[i] if i < len(previews or []) else None
+            try:
+                filed.append(
+                    await run_in_threadpool(
+                        vault.ingest, capabilities.app_config(cfg, app), app, f.filename or "document", data, preview
+                    )
+                )
+            except (ValueError, llm.LemonadeError) as e:
+                errors[f.filename or f"file {i + 1}"] = str(e)
+        return {"filed": filed, "errors": errors}
+
+    @api.get("/api/apps/{name}/vault/search", tags=["vault"])
+    def vault_search(name: str, q: str, k: int = vault.TOP_K):
+        """The closest passages, without asking the chat model."""
+        app = vault_app(name)
+        hits = vault.search(capabilities.app_config(cfg, app), app, q, max(1, min(k, 50)))
+        return {"passages": [vault._passage(app, h, set()) for h in hits]}
+
+    @api.get("/api/apps/{name}/vault/{doc_id}", tags=["vault"])
+    def vault_get(name: str, doc_id: int):
+        """One document's details and the text the vault read from it."""
+        app = vault_app(name)
+        doc = vault.load(app).by_id().get(doc_id)
+        if doc is None:
+            raise NotFound(f"no document D{doc_id} in the vault")
+        return {**vault.public(app, doc), "text": vault.text_of(app, doc_id)}
+
+    @api.delete("/api/apps/{name}/vault/{doc_id}", tags=["vault"])
+    def vault_delete(name: str, doc_id: int):
+        """Remove a document: its file, its index entries and any folder left empty."""
+        return {"deleted": vault.delete(vault_app(name), doc_id)}
 
     @api.get("/api/models")
     def models():

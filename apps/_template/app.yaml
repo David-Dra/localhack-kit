@@ -13,11 +13,14 @@ description: One sentence on what it does for the user.
 #   imagegen  prompt in, one generated image out
 #   grounded  answers only from a reference you ship in knowledge/ (.md/.txt/.pdf), citing [S3]-style section ids;
 #             the prompt needs {{context}}. See apps/first-aid.
+#   vault     files dropped documents into named folders and finds them again (see apps/vault); ui: vault
 entry: chat
 
 # ui: the input widget on the page.
-#   text | docs (file upload + question) | image (photo/upload) | audio (record/upload)
+#   text | docs (file upload + question) | image (photo/upload) | audio (record/upload) | vault (filing + library)
 ui: text
+# Prompts named prompts/_something.md are steps the capability runs itself (the vault's _classify): they are not
+# offered in the page's prompt picker.
 
 # models: per-role overrides on top of profiles/<profile>.yaml. Leave out to use the profile's models.
 # models:

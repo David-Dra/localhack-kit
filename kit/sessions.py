@@ -30,9 +30,11 @@ ROLE = {
     "vision": "vision",
     "imagegen": "image",
     "grounded": "chat",
+    "vault": "chat",
 }
 LABEL = {
     "grounded": "chat",
+    "vault": "chat",
     "chat": "chat",
     "docs": "chat",
     "voice": "chat",
