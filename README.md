@@ -75,6 +75,7 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | **snap-sort** (`vision`) | Photo of a receipt, whiteboard or fridge → structured JSON and a short summary. |
 | **voice-notes** (`voice`) | Record a thought → transcript, summary and action items, read back to you. |
 | **desk-agent** (`agent`) | Sorts, reads and writes files, but only inside `apps/desk-agent/sandbox/`. Uses AMD GAIA when installed (`pip install amd-gaia`), else a built-in tool-calling loop. |
+| **sentinel** (`agent`) | Offline security triage for data that must not leave the device: phishing and prompt-injection checks (pasted text or `.eml`), SSH log triage, a local blocklist (`intel/blocklist.txt`), defanged reports. Deterministic detectors ground the model; tools only read evidence and write reports. Prompt `injection` checks text before it goes to another AI. |
 
 Switch apps with the picker at the top of the page, or start with `python -m kit --app snap-sort`.
 **Sessions**: every question and answer is saved per app in `runs/sessions/<app>/` (git-ignored, stays on this

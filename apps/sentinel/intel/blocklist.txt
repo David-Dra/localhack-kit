@@ -1,0 +1,9 @@
+# Local threat intel for sentinel. Air-gapped: update this file by hand or by sneakernet, never at runtime.
+# One value per line: IP, domain (also covers its subdomains), URL, email or file hash (sha256/sha1/md5).
+# Text after # is the note shown in findings. The entries below are documentation-reserved examples
+# (RFC 2606 domains, RFC 5737 addresses), so they are safe to ship. Replace them with your own feed.
+198.51.100.23            # SSH brute-force source seen across the sector (sample)
+203.0.113.45             # hosts a phishing kit imitating PayPal (sample)
+quick-refund.example     # payment-redirect phishing campaign (sample)
+collector.example        # data exfiltration endpoint (sample)
+c46a3fc444808f3b86a7e757e5202d16f8ea9bf1c6aff2cabc593e7d0f2c9ad2  # loader malware, invoice lure (sample)

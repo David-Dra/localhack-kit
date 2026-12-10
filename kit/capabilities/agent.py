@@ -284,11 +284,12 @@ def run_agent(
 
 def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     system = render(app.dir, req.prompt, input=req.input)
+    tools = load_tools(app.dir)  # before the snapshot: files a tools module sets up on import aren't this run's work
     before = sandbox.snapshot(app)
     result = run_agent(
         cfg,
         system,
-        load_tools(app.dir),
+        tools,
         req.input,
         max_steps=int(app.options.get("max_steps", DEFAULT_MAX_STEPS)),
         backend=str(app.options.get("agent_backend", "auto")),
