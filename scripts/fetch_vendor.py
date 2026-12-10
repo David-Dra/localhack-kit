@@ -30,6 +30,8 @@ Bundles:
   diarize   who spoke when (kit/diarize.py, with the sherpa-onnx package): pyannote segmentation-3.0 (MIT) and
             3D-Speaker's ERes2Net English speaker embedding (Apache-2.0) ONNX models from Hugging Face at fixed
             commits (~32 MB), into models/diarize/.
+  barcode   🔳 QR codes and barcodes in photos, read in the page (web/barcode.js): zxing-wasm 3.1.8's reader build
+            (JS + .wasm, ~1 MB) from the npm registry, into web/vendor/barcode/. MIT.
 """
 
 from __future__ import annotations
@@ -62,6 +64,16 @@ KATEX_FONTS = (
     "Main-Italic Main-Regular Math-BoldItalic Math-Italic SansSerif-Bold SansSerif-Italic SansSerif-Regular "
     "Script-Regular Size1-Regular Size2-Regular Size3-Regular Size4-Regular Typewriter-Regular"
 ).split()
+BARCODE_ARCHIVES = (  # (url, sha256, {member: name in web/vendor/barcode})
+    (
+        f"{NPM}/zxing-wasm/-/zxing-wasm-3.1.8.tgz",
+        "065e4b2a8130ea520428ca08510ca8ef48acb84d7900a64cfc1cf3909ed3695a",
+        {
+            "package/dist/iife/reader/index.js": "zxing-reader.js",
+            "package/dist/reader/zxing_reader.wasm": "zxing_reader.wasm",
+        },
+    ),
+)
 DIAGRAM_ARCHIVES = (  # (url, sha256, {member: name in web/vendor/diagrams})
     (
         f"{NPM}/mermaid/-/mermaid-12.3.0.tgz",
@@ -299,6 +311,20 @@ def fetch_diagrams() -> None:
     print(f"  ok   diagrams (mermaid 12.3.0, KaTeX 0.19.1) -> {diagrams_dir()}")
 
 
+# ---------- barcode ----------
+def barcode_dir() -> Path:
+    return VENDOR / "barcode"
+
+
+def barcode_missing() -> list[str]:
+    return _archives_missing(barcode_dir(), BARCODE_ARCHIVES)
+
+
+def fetch_barcode() -> None:
+    _fetch_archives(barcode_dir(), BARCODE_ARCHIVES)
+    print(f"  ok   barcode (zxing-wasm 3.1.8 reader) -> {barcode_dir()}")
+
+
 # ---------- wakeword ----------
 def wakeword_dir() -> Path:
     return MODELS / "openwakeword"
@@ -399,6 +425,7 @@ BUNDLES = {
     "faces": (fetch_faces, faces_missing),
     "injection": (fetch_injection, injection_missing),
     "diarize": (fetch_diarize, diarize_missing),
+    "barcode": (fetch_barcode, barcode_missing),
 }
 
 

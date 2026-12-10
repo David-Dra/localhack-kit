@@ -216,12 +216,19 @@ const UI = {
       const blur = el("button", { type: "button", class: "secondary cut-btn", hidden: "",
         title: "Pixelate every face in this photo before it is sent or saved (YuNet, on this machine)" }, "🙈 Blur faces");
       const blurNote = el("span", { class: "muted hint" });
+      const codes = el("div"); // 🔳 QR codes and barcodes found in the photo (web/barcode.js)
       const take = async (file) => {
         if (!file || !file.type.startsWith("image/")) return;
         state.image = await downscale(file);
+        state.codes = [];
+        codes.replaceChildren();
         preview.src = state.image;
         preview.hidden = false;
         zone.firstChild.textContent = `📷 ${file.name}`;
+        KitBarcode.scan(file).then((found) => { // the original file: small barcodes need its pixels
+          state.codes = found;
+          if (found.length) codes.replaceChildren(KitBarcode.view(found));
+        }).catch(() => {}); // no reader installed: photos still work
         blur.disabled = false;
         blurNote.textContent = "";
         actionReady["/api/faces"] ||= api("/api/faces").then((s) => s.available).catch(() => false);
@@ -249,12 +256,15 @@ const UI = {
       zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
       zone.addEventListener("dragleave", () => zone.classList.remove("over"));
       zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); take(e.dataTransfer.files[0]); });
-      root.append(zone, preview, el("div", { class: "pic-actions" }, blur, blurNote));
+      root.append(zone, preview, codes, el("div", { class: "pic-actions" }, blur, blurNote));
       $("#input").placeholder = "Optional note, e.g. \"only the drinks\"";
     },
     collect() {
       if (!state.image) throw new Error("Add a photo first.");
-      return { image: state.image, label: $("#input").value.trim() || `📷 photo (${$("#prompt-select").value})` };
+      const note = $("#input").value.trim();
+      const found = KitBarcode.asText(state.codes || []); // the codes travel with the question
+      return { image: state.image, label: note || `📷 photo (${$("#prompt-select").value})`,
+        ...(found ? { input: [note, found].filter(Boolean).join("\n\n") } : {}) };
     },
   },
 };

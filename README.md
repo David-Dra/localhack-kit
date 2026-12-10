@@ -238,6 +238,10 @@ gets one before it is sent: every face is pixelated on this machine (OpenCV Zoo'
 faces in a group photo are found in enlarged tiles). The result is re-encoded, so the photo's GPS and camera metadata
 are gone too. With 🛠 on, "blur the faces so I can share it" calls the `blur_faces` tool. Setup fetches the model
 (`scripts/fetch_vendor.py faces`).
+**🔳 QR codes and barcodes** (`web/barcode.js`): an attached photo is scanned in the browser (zxing-wasm, ~1 MB, no
+server round trip) for QR codes, EAN/UPC, Code 128, Data Matrix, PDF417 and more. Each code shows as a chip under
+the photo (a Wi-Fi QR as network and password), and the exact text goes along with the question, so the model never
+has to guess digits from pixels. Setup fetches the reader (`scripts/fetch_vendor.py barcode`).
 **New packages are vetted** before they are added (`tools/vet_deps.py`, record in `docs/dependencies.md`).
 **On every page** (`web/common.js`):
 - **⌘K / Ctrl+K** opens a command palette: open any app or page, switch the theme. On the app page it can also pick a model or prompt for the session, turn 🛠 Tools on or off, start a new session or export it.
