@@ -10,3 +10,27 @@ models:
   tts: kokoro-v1                       # verify on the Ryzen laptop
   image: SD-Turbo-GGUF                 # verify on the Ryzen laptop
 # Optional, not pulled by setup: user.MedGemma-2-E4B-it-GGUF (5.7 GB, medical, iGPU only). See docs/medgemma.md.
+
+# Lemonade's router (see profiles/mac.yaml): everyday prompts stay on the NPU model; medical and hard ones go to
+# larger GGUF models on the iGPU when they are downloaded. Verify the model names on the Ryzen laptop.
+router:
+  default: chat
+  topics:
+    medical: [my friend is bleeding heavily, a burn on my hand is blistering, what dose of ibuprofen is safe,
+      someone fainted and is breathing strangely, is this rash dangerous, symptoms of a heart attack]
+    reasoning: [solve this math problem, prove that this is true, plan this step by step, debug this code,
+      compare these options and pick the best, how many days are between two dates]
+  routes:
+    - id: photos-to-vision
+      match: {has_images: true}
+      to: vision
+    - id: medical-to-medgemma
+      match: {any: [{all: [{min_chars: 20}, {classifier: topic, label: medical, min_score: 0.55}]},
+        {keywords_any: [bleeding, burn, fainted, poison, allergic, dose, symptom]}]}
+      to: MedGemma-2-E4B-it-GGUF
+      optional: true
+    - id: hard-to-igpu
+      match: {any: [{all: [{min_chars: 20}, {classifier: topic, label: reasoning, min_score: 0.55}]},
+        {keywords_any: [step by step, prove, calculate, debug, traceback]}, {min_chars: 4000}]}
+      to: Qwen3-4B-GGUF
+      optional: true

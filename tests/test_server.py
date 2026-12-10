@@ -62,7 +62,9 @@ def test_run_chat_returns_text(api, lemonade):
         "backend",
         "ttft_s",
         "decode_tokens_per_s",
+        "route",
     }
+    assert body["route"] is None  # set only when Lemonade's router picked the model
     assert body["output_tokens"] == 11
     sent = json.loads(seen[0].content)["messages"]
     assert sent[0] == {"role": "system", "content": "Study helper. what is photosynthesis?"}

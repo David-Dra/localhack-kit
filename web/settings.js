@@ -66,6 +66,7 @@ async function save(key, changes, control) {
       method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(changes),
     });
     render();
+    if (changes.profile) loadRouter(); else renderRouter(); // another profile has other routes
     status(key, "✓ saved, applies now", "ok");
   } catch (e) {
     render(); // back to what the server has
@@ -84,7 +85,8 @@ const pinnedNote = (key, what) => (current.pinned[key]
 let loaded = {}; // model -> device, from /api/hardware
 
 function roleRow(r) {
-  const short = (m) => m.replace(/-GGUF$/, "");
+  const short = (m) => (routerState && m === routerState.name
+    ? "Kit-Router · Lemonade picks per prompt" : m.replace(/-GGUF$/, ""));
   const select = el("select", { id: `role-${r.role}`, "aria-label": r.name });
   select.append(el("option", { value: "" }, r.default ? `profile default · ${short(r.default)}` : "profile default · (none)"));
   for (const m of r.choices) if (m !== r.default) select.append(el("option", { value: m }, short(m)));
@@ -131,6 +133,92 @@ function render() {
     el("td", {}, a.hands_free ? "on" : "—"))));
 }
 
+// ---------- Lemonade's router (kit/router.py) ----------
+let routerState = null;
+const shortModel = (m) => String(m || "").replace(/-GGUF$/, "");
+
+async function loadRouter() {
+  try {
+    routerState = await api("/api/router");
+  } catch (e) {
+    routerState = { configured: false, error: e.message };
+  }
+  render(); // the chat model list names the router once its name is known
+  renderRouter();
+}
+
+function renderRouter() {
+  const r = routerState;
+  if (!r) return;
+  $("#router-profile").textContent = current.profile;
+  const inUse = current.roles.some((x) => x.role === "chat" && x.model === r.name);
+  const state = !r.configured ? "This profile has no router: block."
+    : r.error ? `✕ ${r.error}`
+    : r.current ? (inUse ? "✓ registered and answering chat" : "✓ registered in Lemonade")
+    : r.registered ? "registered, but older than the profile's routes" : "not registered in Lemonade yet";
+  $("#router-state").textContent = state;
+  $("#router-state").className = r.error ? "bad" : "";
+  $("#router-register").hidden = !r.configured || Boolean(r.error) || r.current;
+  $("#router-register").textContent = r.registered ? "Update in Lemonade" : "Register in Lemonade";
+  $("#router-use").hidden = !r.current;
+  $("#router-use").textContent = inUse ? "Stop using it for chat" : "Use it for chat";
+  $("#router-note").textContent = r.configured && !r.error
+    ? (inUse
+      ? "Answers show the rule and the model that answered. Apps with their own model in app.yaml keep it."
+      : "Registering only writes the router's definition into Lemonade; it downloads nothing.")
+    : "";
+  const routing = r.policy ? r.policy.routing : null;
+  $("#router-routes").replaceChildren(...(routing ? [
+    ...routing.rules.map((x) => el("li", {}, el("code", {}, x.id), " → ", el("span", { class: "model" }, shortModel(x.route_to)))),
+    el("li", {}, el("code", {}, "anything else"), " → ", el("span", { class: "model" }, shortModel(routing.default_model))),
+    ...(r.skipped || []).map((x) => el("li", { class: "muted" }, el("code", {}, x.id),
+      ` left out: ${shortModel(x.model)} is not downloaded (lemonade pull ${x.model})`)),
+  ] : []));
+  $("#router-test").hidden = !routing;
+}
+
+$("#router-register").addEventListener("click", async (e) => {
+  e.target.disabled = true;
+  status("router", "registering…");
+  try {
+    routerState = await api("/api/router/register", { method: "POST" });
+    current = await api("/api/settings"); // the router is now a chat model choice
+    render();
+    renderRouter();
+    status("router", "✓ registered", "ok");
+  } catch (err) {
+    status("router", `✕ ${err.message}`, "bad");
+  } finally {
+    e.target.disabled = false;
+  }
+});
+
+$("#router-use").addEventListener("click", async (e) => {
+  const inUse = current.roles.some((x) => x.role === "chat" && x.model === routerState.name);
+  await save("router", { models: { chat: inUse ? "" : routerState.name } }, e.target);
+  renderRouter();
+});
+
+$("#router-test").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const prompt = $("#router-prompt").value.trim() || $("#router-prompt").placeholder;
+  status("router-test", "asking Lemonade…");
+  try {
+    const d = await api("/api/router/explain", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }),
+    });
+    status("router-test", "");
+    const checks = d.trace.map((t) => el("li", { class: t.result ? "yes" : "muted" },
+      t.result ? "✓ " : "· ", t.label ? `${t.condition.replace("classifier:", "")} “${t.label}”` : t.condition,
+      t.score != null ? [` ${t.score.toFixed(2)}`, el("span", { class: "bar", style: `width:${Math.round(t.score * 80)}px` })] : null));
+    $("#router-result").replaceChildren(
+      el("div", {}, "→ ", el("span", { class: "model" }, shortModel(d.model)), " · rule ", el("code", {}, d.rule)),
+      el("ul", { class: "trace" }, checks));
+  } catch (err) {
+    status("router-test", `✕ ${err.message}`, "bad");
+  }
+});
+
 async function renderMachine() {
   const [health, access] = await Promise.all([api("/api/health").catch(() => null), api("/api/access").catch(() => null)]);
   const o = current.offline;
@@ -166,6 +254,7 @@ async function main() {
   } catch { /* no device notes */ }
   render();
   renderMachine();
+  loadRouter();
 }
 
 $("#profile").addEventListener("change", (e) => save("profile", { profile: e.target.value }, e.target));

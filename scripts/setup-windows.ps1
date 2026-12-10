@@ -168,6 +168,10 @@ foreach ($m in $Models) {
 Write-Host '== check'
 (Invoke-RestMethod "$Url/models").data | ForEach-Object { Write-Host "  - $($_.id)" }
 
+Write-Host '== Lemonade router (user.Kit-Router: registers a definition, downloads nothing)'
+& .venv\Scripts\python -m kit.router --profile $MachineProfile
+if ($LASTEXITCODE -ne 0) { Info 'router not registered (see above); the kit works without it' }
+
 Write-Host '== next'
 Write-Host "  .venv\Scripts\python -m kit.smoke --profile $MachineProfile"
 Write-Host "  .venv\Scripts\python -m kit --profile $MachineProfile      (then open http://127.0.0.1:8000)"

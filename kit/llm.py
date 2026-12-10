@@ -41,6 +41,9 @@ class Result:
     backend: str | None = None
     ttft_s: float | None = None  # time to first token
     decode_tokens_per_s: float | None = None  # generation speed alone, without reading the prompt
+    # Set when a Lemonade router (kit/router.py) picked the model: {"router", "rule", "model"}; `model` above is then
+    # the model that answered, not the router's name.
+    route: dict | None = None
 
     def __post_init__(self) -> None:
         if self.tokens_per_s is None:
@@ -167,15 +170,27 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
     msg = resp.choices[0].message if resp.choices else None
     usage = resp.usage
     details = getattr(usage, "prompt_tokens_details", None) if usage else None
+    answered, route = routed(name, resp)
     return Result(
         text=(msg.content or "") if msg else "",
         ms=ms,
-        model=name,
+        model=answered,
         tokens=usage.total_tokens if usage else None,
         output_tokens=usage.completion_tokens if usage else None,
         cached_tokens=getattr(details, "cached_tokens", None),
-        **performance(cfg, name),
+        route=route,
+        **performance(cfg, answered),
     )
+
+
+def routed(name: str, resp) -> tuple[str, dict | None]:
+    """(model that answered, route) for a chat completion. A Lemonade router (collection.router) adds
+    `x_lemonade_route` {route_to, matched_rule, default_used} to its reply; any other model answers as itself."""
+    decision = (getattr(resp, "model_extra", None) or {}).get("x_lemonade_route")
+    if not isinstance(decision, dict) or not decision.get("route_to"):
+        return name, None
+    rule = "default" if decision.get("default_used") or not decision.get("matched_rule") else decision["matched_rule"]
+    return str(decision["route_to"]), {"router": name, "rule": rule, "model": str(decision["route_to"])}
 
 
 # ---------- hardware: Lemonade's own endpoints, outside the OpenAI API ----------
@@ -202,6 +217,34 @@ def lemonade_get(cfg: Config, path: str) -> dict:
     except (httpx.HTTPError, ValueError):
         return {}
     return body if isinstance(body, dict) else {}
+
+
+def lemonade_post(cfg: Config, path: str, body: dict, timeout: float = 120.0) -> dict:
+    """POST JSON to {lemonade_url}/{path} (Lemonade's own endpoints: models/register, routing/validate). Unlike
+    lemonade_get this is an action the caller asked for, so failures raise a readable LemonadeError."""
+    url = f"{cfg.lemonade_url.rstrip('/')}/{path}"
+    headers = (
+        {"Authorization": f"Bearer {os.environ['LEMONADE_API_KEY']}"} if os.environ.get("LEMONADE_API_KEY") else {}
+    )
+    try:
+        if http_client is not None:
+            r = http_client.post(url, json=body, headers=headers, timeout=timeout)
+        else:
+            with httpx.Client(timeout=timeout) as c:
+                r = c.post(url, json=body, headers=headers)
+    except httpx.HTTPError as e:
+        raise LemonadeError(
+            f"Lemonade is not reachable at {cfg.lemonade_url}. Start the Lemonade app, then retry."
+        ) from e
+    try:
+        data = r.json()
+    except ValueError:
+        data = {}
+    if r.status_code >= 400:
+        err = data.get("error", data) if isinstance(data, dict) else {}
+        detail = err.get("message") if isinstance(err, dict) else str(err)
+        raise LemonadeError(f"Lemonade refused {path} (HTTP {r.status_code}): {detail or r.text[:300]}", status=400)
+    return data if isinstance(data, dict) else {}
 
 
 def loaded_models(cfg: Config) -> list[dict]:
