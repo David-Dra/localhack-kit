@@ -212,13 +212,36 @@ const UI = {
       const preview = el("img", { class: "preview", alt: "", hidden: "" });
       const zone = el("div", { class: "drop", tabindex: "0", role: "button" },
         el("strong", {}, "Drop a photo here"), " or click to choose / take one", input);
+      // 🙈 before sending: the photo is replaced by one with the faces pixelated (and no GPS or camera metadata).
+      const blur = el("button", { type: "button", class: "secondary cut-btn", hidden: "",
+        title: "Pixelate every face in this photo before it is sent or saved (YuNet, on this machine)" }, "🙈 Blur faces");
+      const blurNote = el("span", { class: "muted hint" });
       const take = async (file) => {
         if (!file || !file.type.startsWith("image/")) return;
         state.image = await downscale(file);
         preview.src = state.image;
         preview.hidden = false;
         zone.firstChild.textContent = `📷 ${file.name}`;
+        blur.disabled = false;
+        blurNote.textContent = "";
+        actionReady["/api/faces"] ||= api("/api/faces").then((s) => s.available).catch(() => false);
+        blur.hidden = !(await actionReady["/api/faces"]);
       };
+      blur.addEventListener("click", async () => {
+        blur.disabled = true;
+        blurNote.textContent = " looking for faces…";
+        try {
+          const r = await postImage("/api/faces", state.image);
+          if (r.faces) {
+            state.image = `data:image/png;base64,${r.image_b64}`;
+            preview.src = state.image;
+          }
+          blurNote.textContent = r.faces ? ` ${r.faces} face${r.faces === 1 ? "" : "s"} blurred` : " no faces found";
+        } catch (e) {
+          blur.disabled = false;
+          blurNote.textContent = ` ${e.message}`;
+        }
+      });
       state.image = null;
       zone.addEventListener("click", () => input.click());
       zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") input.click(); });
@@ -226,7 +249,7 @@ const UI = {
       zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
       zone.addEventListener("dragleave", () => zone.classList.remove("over"));
       zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); take(e.dataTransfer.files[0]); });
-      root.append(zone, preview);
+      root.append(zone, preview, el("div", { class: "pic-actions" }, blur, blurNote));
       $("#input").placeholder = "Optional note, e.g. \"only the drinks\"";
     },
     collect() {
@@ -476,36 +499,49 @@ function widget() { return UI[state.app.ui] || UI.text; }
 const SESSION_WIDGETS = new Set(["docs", "table"]); // widgets that list what was uploaded in the open session
 
 // ---------- result rendering ----------
-// ✂ Cut out under a picture: the background removed on this machine (kit/cutout.py), shown on a checkerboard.
-let cutoutReady = null; // fetched once: is the cut-out model installed?
+// Buttons under a picture, each run on this machine and shown as a new picture below it:
+// ✂ Cut out (kit/cutout.py, on a checkerboard) and 🙈 Blur faces (kit/faces.py).
+const PICTURE_ACTIONS = [
+  { path: "/api/cutout", label: "✂ Cut out", busy: "✂ Cutting…", title: "Remove the background (IS-Net, on this machine)",
+    suffix: "cutout", alt: "background removed", cls: "cutout", done: (r) => `✂ done in ${(r.ms / 1000).toFixed(1)} s` },
+  { path: "/api/faces", label: "🙈 Blur faces", busy: "🙈 Looking…", title: "Pixelate every face, to share it (YuNet, on this machine)",
+    suffix: "faces-blurred", alt: "faces pixelated", cls: "",
+    done: (r) => (r.faces ? `🙈 ${r.faces} face${r.faces === 1 ? "" : "s"} blurred` : "🙈 no faces found"),
+    keep: (r) => r.faces > 0 },
+];
+const actionReady = {}; // path -> promise: is its model installed? (asked once)
+const postImage = (path, image) => api(path, {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image }),
+});
 function pictureFigure(b64, name, alt) {
   const src = `data:image/png;base64,${b64}`;
   const links = el("div", { class: "pic-actions" },
     el("a", { class: "muted hint", href: src, download: `${name}.png` }, "Download PNG"));
   const fig = el("figure", { class: "gen-figure" }, el("img", { class: "gen-image", src, alt }), links);
-  cutoutReady ||= api("/api/cutout").then((s) => s.available).catch(() => false);
-  cutoutReady.then((ok) => {
-    if (!ok) return;
-    const btn = el("button", { type: "button", class: "secondary cut-btn", title: "Remove the background (IS-Net, on this machine)" }, "✂ Cut out");
+  for (const a of PICTURE_ACTIONS) {
+    actionReady[a.path] ||= api(a.path).then((s) => s.available).catch(() => false);
+    const btn = el("button", { type: "button", class: "secondary cut-btn", title: a.title, hidden: "" }, a.label);
+    links.append(btn); // in a fixed order, shown once the model is known to be there
+    actionReady[a.path].then((ok) => { btn.hidden = !ok; });
     btn.addEventListener("click", async () => {
       btn.disabled = true;
-      btn.textContent = "✂ Cutting…";
+      btn.textContent = a.busy;
       try {
-        const r = await api("/api/cutout", {
-          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: src }),
-        });
-        fig.after(pictureFigure(r.image_b64, `${name}-cutout`, `${alt}, background removed`));
-        fig.nextElementSibling.classList.add("cutout");
-        btn.textContent = `✂ done in ${(r.ms / 1000).toFixed(1)} s`;
+        const r = await postImage(a.path, src);
+        if (!a.keep || a.keep(r)) {
+          const out = pictureFigure(r.image_b64, `${name}-${a.suffix}`, `${alt}, ${a.alt}`);
+          if (a.cls) out.classList.add(a.cls);
+          fig.after(out);
+        }
+        btn.textContent = a.done(r);
       } catch (e) {
         btn.disabled = false;
-        btn.textContent = "✂ Cut out";
-        btn.title = `Could not cut out: ${e.message}`;
+        btn.textContent = a.label;
+        btn.title = `Could not do it: ${e.message}`;
         links.append(el("span", { class: "muted hint" }, ` ${e.message}`));
       }
     });
-    links.append(btn);
-  });
+  }
   return fig;
 }
 

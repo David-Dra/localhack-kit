@@ -17,6 +17,7 @@ from kit import (
     bench,
     capabilities,
     cutout,
+    faces,
     llm,
     offline,
     perf,
@@ -452,6 +453,20 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             raise ValueError(cutout.MISSING)
         b64, ms = cutout.cut_out_b64(image if image.startswith("data:") else f"data:image/png;base64,{image}")
         return {"image_b64": b64, "ms": ms}
+
+    # ---------- 🙈 blur faces (kit/faces.py): YuNet face detection on this machine ----------
+    @api.get("/api/faces", tags=["images"])
+    def faces_status():
+        """Whether 🙈 can blur faces here (the YuNet model is fetched by setup), and if not, why."""
+        return {"available": True} if faces.available() else {"available": False, "reason": faces.MISSING}
+
+    @api.post("/api/faces", tags=["images"])
+    def faces_run(image: Annotated[str, Body(embed=True)]):
+        """A photo or picture (data:image/... URL) -> the same with every face pixelated (base64 PNG, no metadata)."""
+        if not faces.available():
+            raise ValueError(faces.MISSING)
+        b64, n, ms = faces.blur_faces_b64(image if image.startswith("data:") else f"data:image/png;base64,{image}")
+        return {"image_b64": b64, "faces": n, "ms": ms}
 
     # ---------- 👂 hands-free: the wake word (kit/wake.py), heard on this machine ----------
     @api.get("/api/wake", tags=["voice"])

@@ -62,12 +62,14 @@ def _clean_env(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _no_ocr_models(monkeypatch, tmp_path_factory):
-    """Tests behave the same whether or not setup fetched the OCR models: they count as missing unless a test
-    points kit.ocr.DIR at real (tests/test_ocr.py) or fake ones."""
-    from kit import ocr
+def _no_local_models(monkeypatch, tmp_path_factory):
+    """Tests behave the same whether or not setup fetched the OCR and face models: they count as missing unless a
+    test points kit.ocr.DIR / kit.faces.MODEL at real (tests/test_ocr.py, tests/test_faces.py) or fake ones."""
+    from kit import faces, ocr
 
-    monkeypatch.setattr(ocr, "DIR", tmp_path_factory.getbasetemp() / "no-ocr-models")
+    missing = tmp_path_factory.getbasetemp() / "no-local-models"
+    monkeypatch.setattr(ocr, "DIR", missing)
+    monkeypatch.setattr(faces, "MODEL", missing / "face.onnx")
 
 
 @pytest.fixture
