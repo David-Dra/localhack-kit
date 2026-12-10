@@ -11,6 +11,20 @@ models:
   image: SD-Turbo-GGUF                 # verify on the Ryzen laptop
 # Optional, not pulled by setup: user.MedGemma-2-E4B-it-GGUF (5.7 GB, medical, iGPU only). See docs/medgemma.md.
 
+# Extra chat models for the benchmark page: the same GGUF spread as profiles/mac.yaml (iGPU), so the NPU chat model
+# above can be compared with them. Pulled only by `setup-windows.ps1 -Bench`; names this Lemonade doesn't list are
+# skipped. Add NPU variants here once `lemonade list` on the Ryzen laptop shows them.
+bench:
+  - Qwen3.5-0.8B-GGUF
+  - K2-Horizon-0.9B-GGUF
+  - LFM3-1.7B-GGUF
+  - Llama-3.2-3B-Instruct-GGUF
+  - Phi-4-mini-instruct-GGUF
+  - Qwen3.5-4B-GGUF
+  - Gemma-4-E2B-it-GGUF
+  - granite-4.0-h-tiny-GGUF
+  - Qwen3-4B-Instruct-2507-GGUF  # the NPU chat model's GGUF twin: NPU vs iGPU, same weights family
+
 # Lemonade's router (see profiles/mac.yaml): everyday prompts stay on the NPU model; medical and hard ones go to
 # larger GGUF models on the iGPU when they are downloaded. Verify the model names on the Ryzen laptop.
 router:

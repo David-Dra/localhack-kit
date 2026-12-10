@@ -69,6 +69,14 @@ def default_models(root: Path, profile: str) -> dict[str, str]:
     return models
 
 
+def bench_models(root: Path, profile: str) -> list[str]:
+    """The profile's `bench:` list: extra chat models for the benchmark page (pulled by setup's --bench)."""
+    names = _read_yaml(Path(root) / "profiles" / f"{profile}.yaml").get("bench") or []
+    if not isinstance(names, list):
+        raise ValueError(f"profiles/{profile}.yaml: bench must be a list of model names")
+    return list(dict.fromkeys(str(n) for n in names if n))
+
+
 def load_config(profile: str | None = None, app: str | None = None, root: Path = ROOT) -> Config:
     root = Path(root)
     base = _read_yaml(root / "config.yaml")

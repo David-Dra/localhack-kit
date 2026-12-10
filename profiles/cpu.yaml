@@ -7,3 +7,11 @@ models:
   stt: Whisper-Base                    # 0.15 GB
   tts: kokoro-v1                       # 0.35 GB
   image: SD-Turbo-GGUF                 # 2.0 GB, slow on CPU
+
+# Extra chat models for the benchmark page: small ones that still answer in seconds on a CPU.
+# Pulled only by `--bench` / `-Bench` in the setup scripts.
+bench:
+  - Qwen3.5-0.8B-GGUF            # 0.8 GB
+  - K2-Horizon-0.9B-GGUF         # 0.7 GB
+  - LFM3-1.7B-GGUF               # 1.1 GB
+  - Llama-3.2-3B-Instruct-GGUF   # 2.1 GB
