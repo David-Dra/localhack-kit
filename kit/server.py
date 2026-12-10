@@ -170,7 +170,7 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def sessions_delete(name: str, sid: str):
         app = load_app(cfg.root, name)
         sessions.delete(cfg, app, sid)
-        docs.clear(app, sid)  # documents and tables uploaded in that session go with it
+        docs.clear(cfg, app, sid)  # documents and tables uploaded in that session go with it
         data.clear(app, sid)
         return {"deleted": sid}
 
@@ -303,12 +303,18 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     @api.get("/api/apps/{name}/docs")
     def docs_list(name: str, session: str = "default"):
         app = load_app(cfg.root, name)
-        counts = docs.files(app, session)
-        return {"files": counts, "chunks": sum(counts.values()), "max_chunks": docs.MAX_CHUNKS}
+        counts = docs.files(cfg, app, session)
+        return {
+            "files": counts,
+            "chunks": sum(counts.values()),
+            "max_chunks": docs.MAX_CHUNKS,
+            "types": list(docs.TYPES),
+            "ranked_by": docs.reranker(capabilities.app_config(cfg, app)) or "similarity",
+        }
 
     @api.delete("/api/apps/{name}/docs")
     def docs_clear(name: str, session: str = "default"):
-        return {"cleared": docs.clear(load_app(cfg.root, name), session)}
+        return {"cleared": docs.clear(cfg, load_app(cfg.root, name), session)}
 
     # ---------- vault: the open interface other tools use (LAN mode: send the token as a Bearer header) ----------
     def vault_app(name: str):

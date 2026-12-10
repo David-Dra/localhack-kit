@@ -133,8 +133,13 @@ def retrieve(cfg: Config, app: AppSpec, query: str, k: int) -> list[tuple[Sectio
         return []
     q = docs._unit(llm.embed(cfg, [query]))[0]
     scores = matrix @ q
-    order = np.argsort(-scores, kind="stable")[:k]
-    return [(secs[i], float(scores[i])) for i in sorted(order)]  # reference order reads better than score order
+    order = np.argsort(-scores, kind="stable")[: k * docs.CANDIDATES if docs.reranker(cfg) else k]
+    ranked = docs.rerank(cfg, query, [f"{secs[i].title}\n{secs[i].text}" for i in order], k)
+    if ranked is not None:  # the reranker read each candidate with the question: its order wins
+        picked = {int(order[j]): s for j, s in ranked}
+    else:
+        picked = {int(i): float(scores[i]) for i in order[:k]}
+    return [(secs[i], picked[i]) for i in sorted(picked)]  # reference order reads better than score order
 
 
 def _source(s: Section, score: float | None = None) -> dict:
@@ -174,5 +179,6 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
         "grounding": how,
         "reference": {"sections": len(secs), "tokens_estimate": estimate_tokens(secs), "used": len(chosen)},
         "sources": sources,
+        **({"ranked_by": docs.reranker(cfg) or "similarity"} if how != "cag" else {}),
     }
     return result

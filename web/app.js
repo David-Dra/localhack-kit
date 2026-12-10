@@ -91,11 +91,12 @@ const UI = {
   docs: {
     // Drop zone: files upload right away to /api/apps/<app>/docs; questions then run against them.
     mount(root, app) {
-      const input = el("input", { type: "file", multiple: "", accept: ".pdf,.md,.txt", hidden: "" });
+      const DROP = "Drop PDFs, Word, PowerPoint, Excel, .md or .txt here";
+      const input = el("input", { type: "file", multiple: "", accept: ".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.txt", hidden: "" });
       const chips = el("div", { class: "chips" });
       const clearBtn = el("button", { type: "button", class: "secondary", hidden: "" }, "Clear documents");
-      const zone = el("div", { class: "drop", tabindex: "0", role: "button" },
-        el("strong", {}, "Drop PDFs, .md or .txt here"), " or click to choose files", input);
+      const zone = el("div", { class: "drop", tabindex: "0", role: "button", title: "Scanned PDF pages are read by the vision model. Documents are kept with this session until you clear them." },
+        el("strong", {}, DROP), " or click to choose files", input);
 
       const docsUrl = `/api/apps/${encodeURIComponent(app.name)}/docs`;
       const show = (files, errors = {}) => {
@@ -120,7 +121,7 @@ const UI = {
           show({}, { upload: e.message });
         } finally {
           zone.classList.remove("over");
-          zone.firstChild.textContent = "Drop PDFs, .md or .txt here";
+          zone.firstChild.textContent = DROP;
         }
       };
 
@@ -496,10 +497,12 @@ const DATA_RENDERERS = [
           `RAG · ${ref.used} of ${ref.sections} sections retrieved`)
         : null;
     const label = (s) => (s.page ? `${s.file} p.${s.page}` : s.file);
-    const tip = (s) => [s.source_file, s.score != null ? `similarity ${s.score}` : "", s.cited === false ? "not cited" : ""].filter(Boolean).join(" · ");
+    const reranked = data.ranked_by && data.ranked_by !== "similarity";
+    const tip = (s) => [s.source_file, s.score != null ? `${reranked ? "relevance" : "similarity"} ${s.score}` : "", s.cited === false ? "not cited" : ""].filter(Boolean).join(" · ");
     root.append(el("div", { class: "chips" },
       how,
-      el("span", { class: "muted hint" }, data.grounding === "cag" ? "Cited:" : "Sources:"),
+      el("span", { class: "muted hint", title: reranked ? `Ordered by the reranker (${data.ranked_by})` : "" },
+        data.grounding === "cag" ? "Cited:" : reranked ? "Sources (reranked):" : "Sources:"),
       ...data.sources.map((s) => el("span", { class: `chip${s.cited === false ? " dim" : ""}`, title: tip(s) }, label(s))),
       data.sources.length ? null : el("span", { class: "muted hint" }, "none")));
     return true;

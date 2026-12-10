@@ -12,6 +12,8 @@ import sys
 from kit import llm, offline, router
 from kit.config import ROLES, load_config
 
+OPTIONAL = {"rerank": "document search then uses embedding order alone"}
+
 
 class Smoke:
     def __init__(self) -> None:
@@ -59,7 +61,10 @@ def _checks(cfg, guarded: bool) -> int:
     present = {}
     for role in ROLES:
         model = cfg.models.get(role, "")
-        if not model:
+        if not model and role in OPTIONAL:
+            print(f"INFO model {role}  not set (optional: {OPTIONAL[role]})")
+            present[role] = False
+        elif not model:
             present[role] = s.check(f"model {role}", False, f"no model set in profiles/{cfg.profile}.yaml")
         else:
             present[role] = s.check(
@@ -86,6 +91,13 @@ def _checks(cfg, guarded: bool) -> int:
             s.check("embedding call", False, str(e))
     else:
         s.check("embedding call", False, "skipped: embed model not downloaded")
+
+    if present["rerank"]:
+        try:
+            scores = llm.rerank(cfg, "what colour are apples", ["Cars have wheels.", "Apples are red or green."])
+            s.check("rerank call", scores[1] > scores[0], f"{cfg.models['rerank']} put the apple sentence first")
+        except llm.LemonadeError as e:
+            s.check("rerank call", False, str(e))
 
     _router(cfg, s)
     print(f"INFO hardware  {hardware_line(llm.hardware(cfg))}")
