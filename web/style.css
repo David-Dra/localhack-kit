@@ -13,6 +13,9 @@
   --warn: #8a5a00;
   --warn-soft: #fff1d6;
   --ok: #1d7a3d;
+  /* chart marks (bars): the accent hue, stepped per mode so it passes the dataviz lightness band (light needs the
+     value labels and table view it always has: 2.45:1 against white) */
+  --chart: #c9a100;
   --radius: 12px;
   --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 4%);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -33,6 +36,7 @@
     --warn: #ffc266;
     --warn-soft: #33270f;
     --ok: #6fdc8c;
+    --chart: #b89300;
     --shadow: none;
     color-scheme: dark;
   }
@@ -51,6 +55,7 @@
   --warn: #ffc266;
   --warn-soft: #33270f;
   --ok: #6fdc8c;
+  --chart: #b89300;
   --shadow: none;
   color-scheme: dark;
 }
@@ -150,8 +155,8 @@ button.secondary { background: transparent; color: var(--text); border: 1px soli
 .bars { display: grid; gap: .3rem; margin-top: .7rem; }
 .bar-row { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) auto; gap: .5rem; align-items: center; font-size: .85rem; }
 .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-track { height: .8rem; background: var(--bg); border-radius: 4px; overflow: hidden; }
-.bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.bar-track { height: .8rem; }
+.bar-fill { display: block; height: 100%; min-width: 2px; background: var(--chart); border-radius: 0 4px 4px 0; }
 .bar-value { font-variant-numeric: tabular-nums; color: var(--muted); }
 
 /* health banner */
