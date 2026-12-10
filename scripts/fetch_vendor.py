@@ -15,6 +15,8 @@ Bundles:
             @ricky0123/vad-web and onnxruntime-web, from the npm registry (tarball hashes = npm's integrity).
   wakeword  "Hey Jarvis" before a hands-free question (kit/wake.py): openWakeWord's v0.5.1 ONNX models, into
             models/openwakeword/ (git-ignored). The models are CC BY-NC-SA 4.0: not for commercial use.
+  cutout    ✂ background removal (kit/cutout.py): IS-Net "isnet-general-use" from rembg's release (~180 MB),
+            into models/rembg/.
 """
 
 from __future__ import annotations
@@ -63,6 +65,11 @@ WAKEWORD_FILES = {  # SHA-256 of the first download (the release publishes none)
     "embedding_model.onnx": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f",
     "hey_jarvis_v0.1.onnx": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb",
 }
+
+CUTOUT_FILE = "isnet-general-use.onnx"
+CUTOUT_URL = f"https://github.com/danielgatis/rembg/releases/download/v0.0.0/{CUTOUT_FILE}"
+# rembg 2.0.91 pins md5 fc16ebd8b0c10d971d3513d564d01e29 for this file; the download matched it, 2026-12-10.
+CUTOUT_SHA256 = "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"
 
 
 class Mismatch(Exception):
@@ -208,10 +215,25 @@ def fetch_wakeword() -> None:
     print(f"  ok   wakeword (openWakeWord v0.5.1: hey_jarvis) -> {out}")
 
 
+# ---------- cutout ----------
+def cutout_path() -> Path:
+    return MODELS / "rembg" / CUTOUT_FILE
+
+
+def cutout_missing() -> list[str]:
+    return [] if cutout_path().is_file() else [CUTOUT_FILE]
+
+
+def fetch_cutout() -> None:
+    download(CUTOUT_URL, CUTOUT_SHA256, cutout_path())
+    print(f"  ok   cutout (IS-Net, isnet-general-use) -> {cutout_path()}")
+
+
 BUNDLES = {
     "pyodide": (fetch_pyodide, pyodide_missing),
     "vad": (fetch_vad, vad_missing),
     "wakeword": (fetch_wakeword, wakeword_missing),
+    "cutout": (fetch_cutout, cutout_missing),
 }
 
 

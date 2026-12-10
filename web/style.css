@@ -105,6 +105,14 @@ button.secondary.on { background: var(--accent-soft); border-color: var(--accent
 button.linkish { background: none; border: 0; padding: 0; font-weight: 400; color: var(--accent); text-decoration: underline; }
 .tools-line { margin: .5rem 0 0; }
 .gen-figure { margin: 0 0 .5rem; }
+.pic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.pic-actions .cut-btn { padding: .2rem .6rem; font-size: .85rem; }
+/* a cut-out: transparency shown as a checkerboard */
+.gen-figure.cutout .gen-image {
+  background-color: var(--surface);
+  background-image: conic-gradient(var(--border) 25%, transparent 0 50%, var(--border) 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
 
 /* layout */
 .layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
