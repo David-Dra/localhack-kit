@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agent guard hook (Claude Code PreToolUse). Blocks tool calls that caused real damage before, and says the safe way.
+"""Agent guard: blocks agent actions that caused real damage before, and says the safe way. Works with any harness.
 
 Rules (each one came from a real incident, see docs/lessons.md):
 - tests piped (`| tail`) or `;`-chained into `git commit`: the pipe hides the exit code, so it commits on red;
@@ -8,9 +8,13 @@ Rules (each one came from a real incident, see docs/lessons.md):
 - printing or grepping `.env` files: tokens leaked into chats;
 - a Write that turns a CRLF file into LF: a whole-file diff.
 
-Contract: reads the hook event JSON on stdin. On a block it prints the reason to stderr and exits 2 (Claude Code shows
-it to the agent). Anything it can't parse passes (exit 0): a broken guard must never stop work.
-Stdlib only, Python 3.9+ (macOS's system python3), run through .claude/hooks/py.sh so it works on Mac and Windows.
+Contract, for any agent harness that can run a command before a tool call (a pre-exec hook):
+- `python tools/guard.py --command "<shell command>"`: checks one shell command;
+- or JSON on stdin: `{"command": "...", "cwd": "..."}`, or a tool event shaped
+  `{"tool_name": "Bash|PowerShell|Read|Grep|Write", "tool_input": {...}, "cwd": "..."}`.
+On a block it prints the reason to stderr and exits 2 (harnesses show that to the agent). Anything it can't parse
+passes (exit 0): a broken guard must never stop work. Wired up so far: `.claude/settings.json` (a PreToolUse hook).
+Stdlib only, Python 3.9+ (macOS's system python3), run through tools/py.sh so it works on Mac and Windows.
 """
 
 from __future__ import annotations
@@ -225,10 +229,12 @@ def check_write(inp: dict, cwd: str) -> str | None:
 
 
 def check(event) -> str | None:
-    """The block reason for one PreToolUse event, or None to let it run."""
+    """The block reason for one event (a plain command or a tool call), or None to let it run."""
     try:
         if not isinstance(event, dict):
             return None
+        if isinstance(event.get("command"), str) and "tool_name" not in event:  # {"command": ..., "cwd": ...}
+            return check_command(event["command"], str(event.get("cwd") or os.getcwd()))
         name, inp, cwd = event.get("tool_name"), event.get("tool_input"), str(event.get("cwd") or "")
         if not isinstance(inp, dict):
             return None
@@ -246,10 +252,13 @@ def check(event) -> str | None:
 
 
 def main() -> None:
-    try:
-        event = json.loads(sys.stdin.read())
-    except Exception:
-        sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == "--command":
+        event = {"command": sys.argv[2], "cwd": os.getcwd()}
+    else:
+        try:
+            event = json.loads(sys.stdin.read())
+        except Exception:
+            sys.exit(0)
     reason = check(event)
     if reason:
         print(f"guard: {reason}", file=sys.stderr)

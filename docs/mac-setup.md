@@ -18,8 +18,7 @@ bash scripts/setup-mac.sh --profile cpu
 4. **Backends and models**: installs the Lemonade backends the profile needs (llama.cpp, whisper.cpp, kokoro,
    sd-cpp on Metal) and runs `lemonade pull` for every model in `profiles/<profile>.yaml` (~9.3 GB for `mac`).
    **Run this before the event**: venue Wi-Fi may be bad, and nothing at runtime needs internet.
-5. **Check**: lists the models the server reports, prints which coding-agent CLIs are on the PATH
-   (`claude`, `codex`, `agy`) and ends with `setup ok`.
+5. **Check**: lists the models the server reports, registers the Lemonade router and ends with `setup ok`.
 
 ## Notes
 - Non-admin macOS accounts can't run `sudo`. Use an admin account for the Lemonade `.pkg` step (or ask an admin),

@@ -9,8 +9,8 @@ extend-exclude = ["apps/*/sandbox", "runs", "uploads"]
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
-# The guard hook runs under the system python3 (3.9 on macOS), so it keeps 3.9-compatible syntax.
-".claude/hooks/guard.py" = ["UP"]
+# The agent guard runs under the system python3 (3.9 on macOS), so it keeps 3.9-compatible syntax.
+"tools/guard.py" = ["UP"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["kit", "conftest"]

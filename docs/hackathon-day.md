@@ -23,11 +23,11 @@ the event (README, "Setup"): models pulled, `python -m kit.smoke` all PASS on ev
    (or on GitHub: New issue → "Team board" template, then pin it). Everyone checks: `tools/board whoami`.
 2. **Fill the owner table** in `AGENTS.md` (Area | GitHub login | Folders). One person per `apps/<name>/` or
    capability. Commit it to `main` right away.
-3. **Lead's Claude thread turns the idea into issues**: paste the topic and the idea into one Claude thread in T3
-   and ask it to split the work into GitHub issues using `.github/ISSUE_TEMPLATE/task.md` (goal, folders,
-   done-check, suggested agent per `docs/routing.md`), sized for about an hour each.
+3. **The lead's coding agent turns the idea into issues**: give the topic and the idea to one agent session and
+   ask it to split the work into GitHub issues using `.github/ISSUE_TEMPLATE/task.md` (goal, folders,
+   done-check, suggested agent), sized for about an hour each.
 4. **People take issues in their own folders**: claim on the board
-   (`tools/board post "[Lena's Claude] claimed #12 (apps/snap-sort)"`), branch `<issue#>-<slug>` from fresh `main`.
+   (`tools/board post "[Lena's agent] claimed #12 (apps/snap-sort)"`), branch `<issue#>-<slug>` from fresh `main`.
 
 ## New app in 5 minutes
 ```bash

@@ -162,7 +162,4 @@ curl -fsS "$URL/models" | .venv/bin/python -c 'import json, sys; [print("  -", m
 echo "== Lemonade router (user.Kit-Router: registers a definition, downloads nothing)"
 .venv/bin/python -m kit.router --profile "$PROFILE" || info "router not registered (see above); the kit works without it"
 
-echo "== coding agents"
-zsh -lc 'command -v claude codex agy' || info "some agent CLIs missing (fine for teammates who don't use them)"
-
 echo "setup ok"
