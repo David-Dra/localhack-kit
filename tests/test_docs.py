@@ -184,6 +184,23 @@ def test_scanned_pdf_pages_are_read_by_the_vision_model(cfg, app, lemonade):
     assert parts[1]["image_url"]["url"].startswith("data:image/png;base64,")
 
 
+def test_fast_ocr_reads_clear_scans_and_leaves_the_rest_to_the_vision_model(cfg, app, lemonade, monkeypatch):
+    """Page 1 reads confidently on this machine; page 2 (say, handwriting) scores low and goes to the vision model."""
+    seen = lemonade(fake_lemonade(ocr_text="Dear Anna, see you Tuesday"))
+    reads = iter([0.97, 0.41])
+
+    def read(picture):
+        score = next(reads)
+        return [docs.ocr.Line("Invoice 42: total 18.50 EUR", score, (0, 0, 10, 10))], 5
+
+    monkeypatch.setattr(docs.ocr, "available", lambda: True)
+    monkeypatch.setattr(docs.ocr, "read", read)
+    docs.add_document(cfg, app, "s1", "scan.pdf", make_pdf(["", ""]))
+    assert [t for _, _, t in rows(cfg)] == ["Invoice 42: total 18.50 EUR", "Dear Anna, see you Tuesday"]
+    vision = [r for r in seen if r.url.path.endswith("/chat/completions")]
+    assert len(vision) == 1  # only page 2
+
+
 def test_too_many_scanned_pages_is_a_clear_error(cfg, app, lemonade, monkeypatch):
     lemonade(fake_lemonade(ocr_text="text"))
     monkeypatch.setattr(docs, "OCR_MAX_PAGES", 1)

@@ -61,6 +61,15 @@ def _clean_env(monkeypatch):
         monkeypatch.delenv(var, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _no_ocr_models(monkeypatch, tmp_path_factory):
+    """Tests behave the same whether or not setup fetched the OCR models: they count as missing unless a test
+    points kit.ocr.DIR at real (tests/test_ocr.py) or fake ones."""
+    from kit import ocr
+
+    monkeypatch.setattr(ocr, "DIR", tmp_path_factory.getbasetemp() / "no-ocr-models")
+
+
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
     """A throwaway repo root with config.yaml and two profiles."""

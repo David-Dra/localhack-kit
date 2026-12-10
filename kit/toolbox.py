@@ -30,7 +30,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 
-from kit import cutout, llm, mcp_tools, sandbox, web
+from kit import cutout, llm, mcp_tools, ocr, sandbox, web
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config, read_settings
 from kit.prompts import render
@@ -416,6 +416,26 @@ def model_tools(ctx: Context) -> list[Callable]:
 
         tools.append(cut_out)
 
+    if ocr.available():
+
+        def read_text(image: str = "photo") -> str:
+            """Read the exact text in a picture, line by line, on this computer (fast OCR, about a second). Use it to
+            copy text, numbers or codes; use look_at_image to understand what a picture shows.
+
+            Args:
+                image: 'photo' for the photo the user attached, or 'last' for the last picture made with make_image
+            """
+            photo = ctx.req.image if ctx.req.image and ctx.req.image.startswith("data:image/") else None
+            source = ctx.images[-1] if ctx.images and (str(image).strip().lower() != "photo" or not photo) else photo
+            if not source:
+                raise ValueError("there is no photo on this request and no picture made yet: attach one first")
+            text, score, ms = ocr.read_data_url(source)
+            if not text:
+                return f"no text found in the picture ({ms} ms)"
+            return f"text read in {ms} ms (confidence {score:.0%}), top to bottom:\n{text}"
+
+        tools.append(read_text)
+
     if ctx.req.image and ctx.req.image.startswith("data:image/"):
 
         def look_at_image(question: str) -> str:
@@ -499,6 +519,7 @@ CATALOG = {
     "recall": "Look up saved notes",
     "make_image": "Draw a picture (image model)",
     "cut_out": "✂ Remove the background of the photo or a drawn picture",
+    "read_text": "🔤 Read the exact text in the photo (fast OCR)",
     "look_at_image": "Ask the vision model about the attached photo",
     "search_documents": "Search this session's uploaded documents",
     "read_url": "Read a web page's main text",
@@ -507,6 +528,7 @@ CATALOG = {
 }
 NEEDS = {
     "cut_out": "the cut-out model (setup, or python scripts/fetch_vendor.py cutout)",
+    "read_text": "the OCR models (setup, or python scripts/fetch_vendor.py ocr)",
     "look_at_image": "a photo on the request",
     "search_documents": "documents uploaded to the session",
     "read_url": "the kit started with --online",
@@ -558,7 +580,8 @@ def info(cfg: Config, app: AppSpec) -> dict:
 def _describe(cfg: Config, name: str) -> dict:
     """One line of the page's tool list. `needs` is None when the tool is ready to use right now."""
     about, needs = CATALOG[name], NEEDS.get(name)
-    if name == "read_url" and web.enabled() or name == "cut_out" and cutout.available():
+    ready = {"read_url": web.enabled, "cut_out": cutout.available, "read_text": ocr.available}
+    if name in ready and ready[name]():
         needs = None
     elif name == "web_search" and web.enabled() and web.searxng_up(cfg):
         needs = None

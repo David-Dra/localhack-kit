@@ -170,6 +170,26 @@ def test_diagrams_bundle_keeps_fonts_in_their_folder(web, monkeypatch):
     assert (fv.diagrams_dir() / "fonts" / "M.woff2").read_bytes() == b"f" and fv.diagrams_missing() == []
 
 
+def test_ocr_models_are_pinned_by_commit_and_hash(web, monkeypatch):
+    files, _ = web
+    monkeypatch.setattr(fv, "OCR_FILES", {"det.onnx": ("det_repo", "c0ffee", "inference.onnx", sha(b"det"))})
+    url = fv.OCR_HF.format(repo="det_repo", rev="c0ffee", file="inference.onnx")
+    assert url == "https://huggingface.co/PaddlePaddle/det_repo/resolve/c0ffee/inference.onnx"
+    files[url] = b"tampered"
+    with pytest.raises(fv.Mismatch):
+        fv.fetch_ocr()
+    files[url] = b"det"
+    fv.fetch_ocr()
+    assert fv.ocr_missing() == [] and (fv.MODELS / "ppocr" / "det.onnx").read_bytes() == b"det"
+
+
+def test_ocr_file_names_are_the_ones_kit_ocr_loads():
+    from kit import ocr
+
+    assert set(fv.OCR_FILES) == {ocr.DET, ocr.REC, ocr.REC_CONFIG}
+    assert all(len(rev) == 40 and len(want) == 64 for _, rev, _, want in fv.OCR_FILES.values())
+
+
 def test_pinned_diagram_files_cover_what_the_page_loads():
     """web/diagrams.js loads these names from vendor/diagrams/; the KaTeX CSS needs every woff2 font."""
     js = (ROOT / "web" / "diagrams.js").read_text(encoding="utf-8")
