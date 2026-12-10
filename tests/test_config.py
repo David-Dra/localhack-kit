@@ -40,6 +40,21 @@ def test_arg_overrides_env(root, monkeypatch):
     assert cfg.models["chat"] == "mac-chat"
 
 
+def test_bench_models(root):
+    from kit.config import ROOT, available_profiles, bench_models
+
+    assert bench_models(root, "mac") == []  # the test profiles have none
+    (root / "profiles" / "cpu.yaml").write_text("models: {chat: a}\nbench: [a-GGUF, b-GGUF, a-GGUF]\n")
+    assert bench_models(root, "cpu") == ["a-GGUF", "b-GGUF"]
+    (root / "profiles" / "cpu.yaml").write_text("bench: a-GGUF\n")
+    with pytest.raises(ValueError, match="must be a list"):
+        bench_models(root, "cpu")
+    # the shipped profiles: each has a bench list of real-looking names, none repeated
+    for p in available_profiles(ROOT):
+        names = bench_models(ROOT, p)
+        assert names and all(n and " " not in n for n in names), p
+
+
 def test_unknown_profile_raises(root):
     with pytest.raises(ValueError) as exc:
         load_config(profile="nope", root=root)

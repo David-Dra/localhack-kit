@@ -11,6 +11,18 @@ models:
   image: SD-Turbo-GGUF                 # 2.0 GB, 4 steps at 512x512
 # Optional, not pulled by setup: user.MedGemma-2-E4B-it-GGUF (5.7 GB, medical). See docs/medgemma.md.
 
+# Extra chat models for the benchmark page (web/bench.html) and the model picker: a spread of sizes and families,
+# all small enough for 16 GB. Pulled only by `bash scripts/setup-mac.sh --bench` (~19 GB). Labels from Lemonade.
+bench:
+  - Qwen3.5-0.8B-GGUF            # 0.8 GB  chat, vision, tool-calling
+  - K2-Horizon-0.9B-GGUF         # 0.7 GB  chat, reasoning, tool-calling
+  - LFM3-1.7B-GGUF               # 1.1 GB  chat, reasoning, tool-calling (Liquid)
+  - Llama-3.2-3B-Instruct-GGUF   # 2.1 GB  chat (Meta)
+  - Phi-4-mini-instruct-GGUF     # 2.5 GB  chat (Microsoft)
+  - Qwen3.5-4B-GGUF              # 3.6 GB  chat, vision, tool-calling
+  - Gemma-4-E2B-it-GGUF          # 4.1 GB  chat, vision, tool-calling (Google)
+  - granite-4.0-h-tiny-GGUF      # 4.3 GB  chat, tool-calling (IBM, hybrid Mamba MoE)
+
 # Lemonade's router (collection.router): one model name, user.Kit-Router, that picks a model for every prompt.
 # `python -m kit.router` (or the settings page) registers it from models already downloaded; it downloads nothing,
 # and an `optional` route whose model is missing is left out. `to:` is a role above or a model name. `match:` is
