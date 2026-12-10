@@ -22,6 +22,15 @@ def test_env_overrides_file(root, monkeypatch):
     assert cfg.lemonade_url == "http://127.0.0.1:9999/api/v1"
 
 
+def test_lemonade_url_env_overrides_profile_and_config(root, monkeypatch):
+    (root / "config.yaml").write_text("profile: mac\nlemonade_url: http://127.0.0.1:1111/api/v1\n")
+    assert load_config(root=root).lemonade_url == "http://127.0.0.1:1111/api/v1"
+    monkeypatch.setenv("LOCALHACK_LEMONADE_URL", "http://host.docker.internal:13305/api/v1/")
+    assert load_config(root=root).lemonade_url == "http://host.docker.internal:13305/api/v1"
+    monkeypatch.setenv("LOCALHACK_LEMONADE_URL", "")  # empty = not set (compose passes empty values)
+    assert load_config(root=root).lemonade_url == "http://127.0.0.1:1111/api/v1"
+
+
 def test_arg_overrides_env(root, monkeypatch):
     monkeypatch.setenv("LOCALHACK_PROFILE", "cpu")
     monkeypatch.setenv("LOCALHACK_APP", "snap-sort")

@@ -1,0 +1,32 @@
+# docker compose up --build   ->   http://127.0.0.1:8000
+#
+# Only the kit runs in the container. Lemonade keeps running on this machine (the setup scripts install it) because
+# the models need the Mac's GPU (Metal) or the Ryzen NPU, and a container can't reach either.
+#
+#   docker compose run --rm kit python -m kit.smoke    # proves the container can reach Lemonade
+#   docker compose run --rm kit python -m pytest       # unit tests inside the container
+#   WITH_GAIA=1 docker compose up --build              # include AMD GAIA for agent apps
+#
+# Values come from your shell or a .env file next to this one (compose reads it; it is git-ignored).
+services:
+  kit:
+    build:
+      context: .
+      args:
+        WITH_GAIA: ${WITH_GAIA:-0}
+    image: localhack-kit
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000" # this machine only, like `python -m kit`
+    environment:
+      # localhost inside the container is the container itself; host.docker.internal is this machine.
+      LOCALHACK_LEMONADE_URL: ${LOCALHACK_LEMONADE_URL:-http://host.docker.internal:13305/api/v1}
+      LOCALHACK_PROFILE: ${LOCALHACK_PROFILE:-}
+      LOCALHACK_APP: ${LOCALHACK_APP:-}
+      LEMONADE_API_KEY: ${LEMONADE_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Linux needs this; Docker Desktop and colima already have it
+    volumes:
+      # The repo itself: edit prompts, apps and the page on your machine and press Run again (restart the
+      # container after changing kit/). Sessions, logs and agent sandboxes land in your checkout as usual.
+      - .:/kit
+    restart: unless-stopped
