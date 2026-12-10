@@ -111,6 +111,16 @@ Measured (warm): answer 6.6 s, first spoken step 1.2–1.4 s after it. Typing th
 4. On the Ryzen laptop the same routes keep everyday prompts on the **NPU** model and send hard ones to the **iGPU**
    (`profiles/ryzen.yaml`). Afterwards set the chat model back to the profile default.
 
+## 10. ⚡ Performance: the numbers, from Lemonade itself (AMD)
+"No benchmark slide: this page asks Lemonade on this laptop."
+1. **Right now**: generation speed and first-token time of the last answer, and **prompt cache reuse**: on the Mac,
+   66 % of all prompt tokens came from Lemonade's KV cache, which is why a follow-up question starts in 0.1 s.
+2. **Compare chat models**: tick two, press **Run the comparison**. On the Mac (Apple M4): Qwen3-4B 31 tok/s,
+   Qwen3-4B-Instruct 29 tok/s, first token 0.1 s, load about 5 s each. Hover a bar for device and load time.
+3. **What Lemonade can run**: the runtimes this machine runs, the ones it could add, and the line that matters for
+   AMD: what a Ryzen AI PC adds (Ryzen AI NPU through FastFlowLM and ryzenai-llm, Radeon through ROCm). On the Ryzen
+   laptop those move up into "Runs on this machine". Re-time steps 1–2 there before the demo.
+
 ## If something goes wrong
 | You see | Do |
 |---------|----|

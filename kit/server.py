@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, offline, playground, router, sandbox, sessions, settings
+from kit import capabilities, llm, offline, perf, playground, router, sandbox, sessions, settings
 from kit.access import Access, TokenGate, qr_svg
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import data, docs, vault, voice
@@ -359,6 +359,26 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def settings_put(changes: Annotated[dict, Body()]):
         """Change any of: profile, app, models {role: name or "" for the profile's}, thinking, voice."""
         return settings.update(cfg, changes)
+
+    # ---------- performance page (web/performance.html, kit/perf.py) ----------
+    @api.get("/api/perf", tags=["performance"])
+    def perf_page():
+        """Lemonade's counters, every runtime with its state here, the hardware and the chat models to compare."""
+        out = {"live": perf.live(cfg), "runtimes": perf.runtimes(cfg), "hardware": llm.hardware(cfg), "models": []}
+        try:
+            out["models"] = perf.chat_models(cfg)
+        except llm.LemonadeError as e:
+            out["error"] = str(e)
+        return out
+
+    @api.get("/api/perf/live", tags=["performance"])
+    def perf_live():
+        return perf.live(cfg)
+
+    @api.post("/api/perf/bench", tags=["performance"])
+    def perf_bench(model: Annotated[str, Body()], prompt: Annotated[str, Body()]):
+        """Load `model`, then answer `prompt` (up to 160 tokens): speed, first token, device. One model per call."""
+        return perf.bench(cfg, model, prompt)
 
     # ---------- Lemonade's router (kit/router.py): one model name that picks a model per prompt ----------
     @api.get("/api/router", tags=["router"])

@@ -98,6 +98,12 @@ nothing and leaves out an `optional` route whose model is missing. Pick it as th
 the rule and the model that answered (`↪ medical-to-medgemma`); Settings → Router also explains any test prompt.
 Optional medical model: MedGemma 2 E4B (install, measurements and limits in [docs/medgemma.md](docs/medgemma.md)).
 
+**⚡ Performance** (`/performance.html`) shows Lemonade's own counters every 3 s (`/stats`: generation speed, time to
+first token, how much of every prompt came from Lemonade's KV cache, requests, router decisions), runs one prompt on
+the chat models you tick (each loaded first, then up to 160 tokens at temperature 0) as bars plus a table, and lists
+Lemonade's runtimes (`/system-info`) that run here, can be added, or need other hardware, with what AMD hardware adds
+(Ryzen AI NPU, Radeon ROCm). Nothing is installed from the page.
+
 ## Capabilities
 An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`.
 
