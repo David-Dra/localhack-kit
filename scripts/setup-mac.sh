@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # localhack-kit Mac setup. Safe to run again: every step checks before it acts.
-#   bash scripts/setup-mac.sh [--profile mac|ryzen|cpu] [--yes]
+#   bash scripts/setup-mac.sh [--profile mac|ryzen|cpu] [--yes] [--bench]
 # --yes answers "y" to install prompts (Python via brew, Lemonade .pkg).
+# --bench also pulls the profile's `bench:` models (extra chat models for the benchmark page, ~19 GB on mac).
 set -euo pipefail
 
 PROFILE="mac"
 ASSUME_YES=0
+BENCH=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile) PROFILE="$2"; shift 2 ;;
     --yes|-y) ASSUME_YES=1; shift ;;
-    -h|--help) sed -n '2,4p' "$0"; exit 0 ;;
+    --bench) BENCH=1; shift ;;
+    -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -92,7 +95,11 @@ ok "git hooks on (.githooks: ruff on commit, no co-author lines)"
 PROFILE_FILE="profiles/$PROFILE.yaml"
 [[ -f "$PROFILE_FILE" ]] || fail "no such profile: $PROFILE_FILE"
 URL="$(.venv/bin/python -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["lemonade_url"].rstrip("/"))' "$PROFILE_FILE")"
-MODELS="$(.venv/bin/python -c 'import sys, yaml; print("\n".join(dict.fromkeys(yaml.safe_load(open(sys.argv[1]))["models"].values())))' "$PROFILE_FILE")"
+MODELS="$(.venv/bin/python -c '
+import sys, yaml
+p = yaml.safe_load(open(sys.argv[1]))
+extra = (p.get("bench") or []) if sys.argv[2] == "1" else []
+print("\n".join(dict.fromkeys([*p["models"].values(), *extra])))' "$PROFILE_FILE" "$BENCH")"
 
 echo "== Lemonade server ($URL)"
 for _ in $(seq 1 20); do

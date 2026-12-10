@@ -84,6 +84,11 @@ LOCALHACK_BIND=0.0.0.0 LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) docker comp
 
 Per run: `python -m kit --profile cpu`. Per app: a `models:` block in `apps/<name>/app.yaml` overrides single roles.
 
+**More models to compare**: each profile has a `bench:` list. On `mac` it holds eight small chat models of different
+families and sizes: Qwen3.5 0.8B and 4B, K2-Horizon 0.9B, LFM3 1.7B, Llama 3.2 3B, Phi-4-mini, Gemma 4 E2B and
+granite-4.0-h-tiny, about 19 GB. `bash scripts/setup-mac.sh --bench` (Windows: `-Bench`) pulls them; the default setup
+stays small. Once downloaded they show up in every model picker and on the 🏁 Benchmark page.
+
 **⚙ Settings** (`/settings.html`, linked from the page and the playground) changes the profile, the model per role
 (downloaded models only), thinking, the voice and the start page while the kit runs, with no restart. Choices are saved
 to `runs/settings.json` (git-ignored, this machine only). Order: profile < `config.yaml` < settings page < env vars and
