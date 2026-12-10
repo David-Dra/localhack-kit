@@ -128,6 +128,7 @@ def run_openai(
 
     def result(text: str, **extra) -> llm.Result:
         ms = int((time.perf_counter() - t0) * 1000)
+        device, backend = llm.placement(cfg, name)
         return llm.Result(
             text=text,
             ms=ms,
@@ -135,6 +136,8 @@ def run_openai(
             tokens=tokens or None,
             output_tokens=output_tokens or None,
             data={"steps": steps, "backend": "openai", **extra},
+            device=device,
+            backend=backend,
         )
 
     for _ in range(max_steps):
@@ -245,6 +248,7 @@ def run_gaia(
         {"tool": c.get("name"), "args": c.get("args") or {}, "result": _as_text(c.get("result"))}
         for c in res.get("tool_calls") or []
     ]
+    device, backend = llm.placement(cfg, name)  # GAIA calls Lemonade itself; ask Lemonade where the model ran
     return llm.Result(
         text=str(res.get("result") or ""),
         ms=int((time.perf_counter() - t0) * 1000),
@@ -252,6 +256,8 @@ def run_gaia(
         tokens=res.get("total_tokens"),
         output_tokens=res.get("output_tokens"),
         data={"steps": steps, "backend": "gaia", "max_steps_reached": bool(res.get("max_steps_reached"))},
+        device=device,
+        backend=backend,
     )
 
 

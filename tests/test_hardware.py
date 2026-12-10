@@ -43,6 +43,37 @@ def test_answer_says_where_it_ran_and_how_fast(cfg, lemonade):
     assert (r.device, r.backend, r.ttft_s, r.decode_tokens_per_s) == ("NPU", "ryzenai-llm", 0.421, 31.3)
 
 
+def test_agent_answers_say_where_they_ran(cfg, lemonade):
+    """The agent loop (and GAIA) call Lemonade directly, not through llm.chat: they still get the device."""
+    from kit.capabilities import agent
+
+    def tool_free() -> str:
+        """Unused."""
+        return ""
+
+    lemonade(ok, info={"health": HEALTH})
+    r = agent.run_openai(cfg, "sys", [tool_free], "hi")
+    assert (r.device, r.backend) == ("NPU", "ryzenai-llm")
+
+
+def test_voice_answers_say_where_they_ran(cfg, lemonade):
+    from conftest import make_app
+    from kit.apps import load_app
+    from kit.capabilities import voice
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/audio/transcriptions"):
+            return httpx.Response(200, json={"text": "buy milk"})
+        if req.url.path.endswith("/audio/speech"):
+            return httpx.Response(200, content=b"RIFF")
+        return ok(req)
+
+    lemonade(handler, info={"health": HEALTH, "stats": STATS})
+    make_app(cfg.root, "notes", entry="voice", ui="audio")
+    r = voice.pipeline(cfg, load_app(cfg.root, "notes"), b"RIFFwav", "n.wav")
+    assert (r["device"], r["backend"], r["ttft_s"], r["decode_tokens_per_s"]) == ("NPU", "ryzenai-llm", 0.421, 31.3)
+
+
 def test_custom_user_models_are_found_without_their_prefix(cfg, lemonade):
     health = {"all_models_loaded": [{"model_name": "MedGemma-2-E4B-it-GGUF", "device": "gpu", "recipe": "llamacpp"}]}
     lemonade(ok, info={"health": health})
