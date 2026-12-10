@@ -10,7 +10,7 @@ the event (README, "Setup"): models pulled, `python -m kit.smoke` all PASS on ev
 | **12:30** | **Idea locked.** Issues written, owners filled in. |
 | **15:00** | **Demo path works** end to end on one machine, even if ugly. |
 | **17:00** | **Feature freeze.** Only fixes, prompts and polish after this. |
-| **17:30** | **Rehearse** the demo twice, on the demo machine, with Wi-Fi off. |
+| **17:30** | **Rehearse** the demo twice, on the demo machine, with Wi-Fi off (warm-up and what to point at: [demo.md](demo.md)). |
 | 18:00 | Demo. |
 
 ## Kickoff checklist (12:00–12:30)
