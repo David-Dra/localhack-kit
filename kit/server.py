@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from kit import capabilities, llm, offline, playground, sandbox, sessions, settings
+from kit import capabilities, llm, offline, playground, router, sandbox, sessions, settings
 from kit.access import Access, TokenGate, qr_svg
 from kit.apps import NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import docs, vault, voice
@@ -330,6 +330,21 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def settings_put(changes: Annotated[dict, Body()]):
         """Change any of: profile, app, models {role: name or "" for the profile's}, thinking, voice."""
         return settings.update(cfg, changes)
+
+    # ---------- Lemonade's router (kit/router.py): one model name that picks a model per prompt ----------
+    @api.get("/api/router", tags=["router"])
+    def router_status():
+        return router.status(cfg)
+
+    @api.post("/api/router/register", tags=["router"])
+    def router_register():
+        """Register or update user.Kit-Router in Lemonade from the profile's routes. Downloads nothing."""
+        return router.register(cfg)
+
+    @api.post("/api/router/explain", tags=["router"])
+    def router_explain(prompt: Annotated[str, Body(embed=True)]):
+        """Which model Lemonade's router would pick for `prompt`, and why (rule, topic scores). Answers nothing."""
+        return router.explain(cfg, prompt)
 
     @api.get("/api/models")
     def models():
