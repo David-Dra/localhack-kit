@@ -1,7 +1,8 @@
 """docs: ask-my-documents. Upload files, chunk, embed via Lemonade, answer from the best matches.
 
 Files: .pdf .md .txt, plus .docx .pptx .xlsx .html read by Microsoft's markitdown. PDF pages without a text layer
-(scans, photos of pages) are rendered with pypdfium2 and read by the vision model (apps/_docs/prompts/ocr.md).
+(scans, photos of pages) are rendered with pypdfium2 and read by the fast OCR on this machine (kit/ocr.py); pages
+it can't read confidently (handwriting, a blurry photo) go to the vision model (apps/_docs/prompts/ocr.md).
 
 Store: runs/docs.sqlite, one row per chunk with its embedding, so documents survive a restart. sqlite-vec's
 vec_distance_cosine ranks them inside SQLite; without the extension (a Python built without extension loading) the
@@ -25,7 +26,7 @@ from pathlib import Path, PurePath
 
 import numpy as np
 
-from kit import llm
+from kit import llm, ocr
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config
 from kit.prompts import render
@@ -41,6 +42,7 @@ MARKITDOWN = (".docx", ".pptx", ".xlsx", ".html", ".htm")
 OCR_MAX_PAGES = 20  # scanned pages per upload read by the vision model (each takes a few seconds)
 OCR_MIN_CHARS = 8  # a PDF page with less text than this (none, or only a page number) is treated as a scan
 OCR_PIXELS = 1600  # longest side of the page image sent to the vision model
+FAST_OCR_MIN_SCORE = 0.85  # kit/ocr.py's mean character confidence needed to keep its text without the vision model
 DOCS_DIR = ROOT / "apps" / "_docs"  # the OCR prompt (a folder starting with "_" is not an app)
 DB_FILE = Path("runs") / "docs.sqlite"
 USE_SQLITE_VEC = True  # False: rank with numpy (what happens anyway when the extension can't load)
@@ -99,10 +101,38 @@ def _pdf(cfg: Config | None, filename: str, data: bytes) -> list[tuple[int | Non
     except Exception as e:  # noqa: BLE001 - pypdf raises many types on broken files
         raise ValueError(f"could not read {filename}: {e}") from e
     scans = [n for n, t in pages if len(t) < OCR_MIN_CHARS]
-    if scans and cfg is not None and cfg.models.get("vision"):
+    if scans and ocr.available():  # fast OCR on this machine first (~1 s a page)
+        read = _fast_ocr(filename, data, scans)
+        pages = [(n, read.get(n, t)) for n, t in pages]
+        scans = [n for n in scans if n not in read]
+    if scans and cfg is not None and cfg.models.get("vision"):  # what OCR couldn't read well: the vision model
         read = _ocr(cfg, filename, data, scans)
         pages = [(n, read.get(n, t)) for n, t in pages]
     return pages
+
+
+def _fast_ocr(filename: str, data: bytes, numbers: list[int]) -> dict[int, str]:
+    """Text of the given PDF pages read by kit/ocr.py, for the pages it reads confidently (enough characters, mean
+    confidence >= FAST_OCR_MIN_SCORE). Handwriting or a blurry photo of a page is left to the vision model."""
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(data)
+    out = {}
+    try:
+        for n in numbers[:OCR_MAX_PAGES]:
+            page = pdf[n - 1]
+            w, h = page.get_size()
+            lines, _ = ocr.read(page.render(scale=min(3.0, OCR_PIXELS / max(w, h, 1))).to_pil())
+            text = ocr.as_text(lines)
+            chars = sum(len(b.text) for b in lines) or 1
+            score = sum(b.score * len(b.text) for b in lines) / chars
+            if len(text) >= OCR_MIN_CHARS and score >= FAST_OCR_MIN_SCORE:
+                out[n] = text
+    except Exception:  # noqa: BLE001 - a page OCR can't handle goes to the vision model instead
+        pass
+    finally:
+        pdf.close()
+    return out
 
 
 def _markitdown(filename: str, data: bytes, ext: str) -> list[tuple[int | None, str]]:

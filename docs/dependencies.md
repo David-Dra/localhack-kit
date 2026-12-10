@@ -54,6 +54,7 @@ checked. To add or bump one, run the same checks first:
 | onnxruntime-web | 1.31.1 | runs the VAD model in the page | MIT | github.com/microsoft/onnxruntime |
 | mermaid | 12.3.0 | diagrams in answers (#67) | MIT | github.com/mermaid-js/mermaid |
 | KaTeX | 0.19.1 | formulas in answers (#67) | MIT | github.com/KaTeX/KaTeX |
+| PP-OCRv5 mobile det + latin rec (ONNX) | HF commits `e6f4fa85`, `89d3a50e` | 🔤 fast OCR (#69), models only | Apache-2.0 | huggingface.co/PaddlePaddle |
 
 Round 2 (#65–#74), npm files, 2026-12-10: each tarball matched the registry's sha512 `integrity`; each version was
 at least two weeks old (mermaid 12.4.x, 9 days old, was skipped for 12.3.0). GuardDog's npm scan found only
@@ -61,6 +62,11 @@ Unicode tables (mermaid's XML name ranges, KaTeX's subscript characters) and a J
 in KaTeX's package.json. Every `fetch(` in the shipped mermaid and KaTeX files is the TeX parser's own
 `this.fetch()` token method: neither makes network requests. Mermaid runs with `securityLevel: "strict"` and KaTeX
 with `trust: false`, so a model's diagram or formula can't add links, HTML or scripts to the page.
+
+PP-OCRv5 (#69): the ONNX exports in PaddlePaddle's own Hugging Face repos, pinned to a commit; each `.onnx` matched
+the SHA-256 Hugging Face records for the LFS file, and the small `inference.yml` (the character list) was read and
+its SHA-256 pinned. `kit/ocr.py` reads that file with `yaml.safe_load` and runs both models with onnxruntime,
+already installed: no PaddlePaddle or PaddleOCR package.
 
 ## Rejected
 
