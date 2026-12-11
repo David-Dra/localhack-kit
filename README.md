@@ -2,19 +2,34 @@
 
 [![CI](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml)
 
-A starter kit for building **AI apps that run entirely on your own laptop**. A small Python server (FastAPI) and a
-plain web page, with every model call going to [Lemonade](https://lemonade-server.ai), AMD's local model server.
-No cloud APIs, no accounts, no build step.
+**Your inbox, handled on your own laptop.** Homebase reads your emails, letters and phone photos. It sorts each one and
+prepares the next step: a reply draft, a payment QR code, a calendar file. A local agent does this with over 100 tools.
+Nothing is paid, and sending or deleting waits for your approval. Wi-Fi can be off.
 
-Clone it, run one setup script, and you have eleven working example apps, a prompt playground, a model benchmark and
-building blocks to make your own app by copying a folder and editing a prompt:
+Homebase is built on **localhack-kit**, a starter kit for AI apps that run only on your own laptop. It is a small Python
+server (FastAPI) and a plain web page. Every model call goes to [Lemonade](https://lemonade-server.ai), AMD's local
+model server, which can run a model on the NPU, the integrated GPU or the CPU. No cloud APIs, no accounts, no build
+step.
+
+**In progress: Hand Picked**, Homebase's trust check. When may the agent act alone? Hand Picked tests local models on
+your own past choices and picks the smallest one that is good enough. If none is, it says the cloud is better.
+[More below](#hand-picked-homebases-trust-check-in-progress).
+
+Try Homebase after [setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event):
+```bash
+.venv/bin/python -m kit --app homebase    # then open http://127.0.0.1:8000/homebase.html
+```
+
+The kit also has eleven example apps, a prompt playground, a model benchmark and building blocks for your own app
+(copy a folder, edit a prompt):
 - chat and documents with cited answers;
 - photos, OCR, QR codes and screen capture;
 - voice in and out, with live captions;
 - agents with tools, and MCP;
 - picture generation, cut-outs and blurred faces.
 
-Everything runs offline by default, and the page also works from a phone on the same Wi-Fi.
+Everything runs offline by default, and the page also works from a phone on the same Wi-Fi. CI runs over 900 unit tests
+on every pull request, with Lemonade faked and the network blocked.
 
 **Contents:** [Setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event) ·
 [Profiles](#profiles-one-file-per-kind-of-machine) · [Capabilities](#capabilities) · [Example apps](#example-apps) ·
