@@ -276,6 +276,14 @@ def test_reranker_reorders_the_candidates(cfg, app, lemonade):
     assert r.data["ranked_by"] == "test-reranker" and r.data["sources"][0]["file"] == "cars4.txt"
 
 
+def test_the_reranker_is_found_in_the_first_minute_after_boot(cfg, lemonade, monkeypatch):
+    """time.monotonic() counts from boot: on a fresh CI runner it is under 60, and the first lookup still asks."""
+    with_reranker(cfg)
+    lemonade(fake_lemonade(downloaded=["test-reranker"]))
+    monkeypatch.setattr(docs.time, "monotonic", lambda: 5.0)
+    assert docs.reranker(cfg) == "test-reranker"
+
+
 def test_a_reranker_that_is_not_downloaded_is_never_called(cfg, app, lemonade):
     with_reranker(cfg)
     seen = lemonade(fake_lemonade(rerank=lambda q, ds: [0.0] * len(ds), downloaded=["mac-embed"]))

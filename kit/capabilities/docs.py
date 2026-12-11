@@ -333,8 +333,11 @@ def reranker(cfg: Config) -> str | None:
     if not name:
         return None
     key = f"{cfg.lemonade_url}|{name}"
-    at, ok = _reranker_cache.get(key, (0.0, False))
-    if time.monotonic() - at > 60:
+    hit = _reranker_cache.get(key)
+    # Not asked yet means ask now. (A default "checked at 0.0" read as fresh while time.monotonic(), the time since
+    # boot, was under 60 s, so a machine in its first minute never used its reranker.)
+    ok = hit[1] if hit else False
+    if hit is None or time.monotonic() - hit[0] > 60:
         try:
             ok = name in llm.downloaded_models(cfg)
         except llm.LemonadeError:
