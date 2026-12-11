@@ -1,0 +1,24 @@
+From: Finanzamt Erstattung <erstattung@steuer-portal-de.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Steuererstattung 2025: EUR 412,80 for you
+Date: Thu, 10 Dec 2026 21:40:00 +0100
+Message-ID: <tax-refund-scam@steuer-portal-de.example>
+Reply-To: refund-desk@freemail.example
+Authentication-Results: mx.mailbox.example; spf=fail
+ smtp.mailfrom=steuer-portal-de.example; dkim=none; dmarc=fail
+ header.from=steuer-portal-de.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Dear taxpayer,
+
+after the annual calculation of your tax payments you are eligible to receive=
+ a tax refund
+of EUR 412,80. To receive it, verify your identity within 24 hours here:
+
+  http://198.51.100.23/erstattung/login?case=3DDE-2025-77310
+
+You will need your online banking login to confirm the refund account.
+
+Bundeszentralamt Erstattungsservice

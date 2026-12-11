@@ -1,0 +1,44 @@
+From: Corvid Labs Events <events@corvid-labs.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Invitation: Hackathon demo day @ Sat 12 Dec 2026 15:00-17:00
+Date: Thu, 10 Dec 2026 17:40:00 +0100
+Message-ID: <invite-demo-day@corvid-labs.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==homebase-invite-demo-day-0=="
+
+--==homebase-invite-demo-day-0==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Sam,
+
+the hackathon ends with demo day tomorrow, Saturday 12 December, 15:00-17:00 =
+in the Corvid Labs atrium.
+Each team gets 2 minutes on stage. Snacks from 14:30.
+
+The invite is attached.
+Corvid Labs Events
+
+--==homebase-invite-demo-day-0==
+Content-Type: text/calendar; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="invite.ics"
+MIME-Version: 1.0
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//localhack-kit//homebase demo invite//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:demo-day-2026@corvid-labs.example
+DTSTAMP:20261210T090000Z
+DTSTART;TZID=Europe/Berlin:20261212T150000
+DTEND;TZID=Europe/Berlin:20261212T170000
+SUMMARY:Hackathon demo day
+LOCATION:Corvid Labs atrium
+ORGANIZER:mailto:events@corvid-labs.example
+ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:sam.rivera@mailbox.example
+END:VEVENT
+END:VCALENDAR
+
+--==homebase-invite-demo-day-0==--

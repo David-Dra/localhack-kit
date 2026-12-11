@@ -1,0 +1,23 @@
+From: Brightwater Energy <billing@brightwater-energy.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Your invoice BW-2026-098311 for September
+Date: Fri, 02 Oct 2026 06:00:00 +0200
+Message-ID: <brightwater-invoice-sep@brightwater-energy.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Dear Sam Rivera,
+
+your electricity invoice for September 2026 is ready.
+
+Customer number:  7731-0042
+Invoice number:   BW-2026-098311
+Consumption:      194 kWh (01.09.2026 - 30.09.2026)
+Amount due:       EUR 68.12
+Due date:         16 October 2026
+
+Please transfer to:
+Account holder:   Brightwater Energy GmbH
+IBAN:             DE89 3704 0044 0532 0130 00
+Reference:        BW-2026-098311 / 7731-0042

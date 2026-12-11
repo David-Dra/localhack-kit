@@ -1,0 +1,10 @@
+From: Tellio Mobile <billing@tellio.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Your bill for November: EUR 24.99
+Date: Tue, 03 Nov 2026 07:15:00 +0100
+Message-ID: <tellio-bill-nov@tellio.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Plan: Tellio 20 GB. Amount EUR 24.99 will be debited on 16 November 2026.

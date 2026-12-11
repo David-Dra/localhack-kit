@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 827 >>
+stream
+BT /F1 11 Tf 60 790 Td 15 TL
+/F1 14 Tf (CORVID LABS GMBH - PAYSLIP SEPTEMBER 2026) '
+/F1 11 Tf (Employee: Sam Rivera   Personnel no. 10482   Tax class 1   Entry date 01.04.2022) '
+/F1 11 Tf () '
+/F1 11 Tf (Gross salary                     5,200.00) '
+/F1 11 Tf (Income tax                        -914.25) '
+/F1 11 Tf (Health insurance                  -421.20) '
+/F1 11 Tf (Care insurance                     -93.60) '
+/F1 11 Tf (Pension insurance                 -483.60) '
+/F1 11 Tf (Unemployment insurance             -67.60) '
+/F1 11 Tf (Net salary                       3,219.75) '
+/F1 11 Tf (Job ticket                         -29.00) '
+/F1 11 Tf (Payout                           3,190.75   to IBAN DE44 5001 0517 5407 3249 31) '
+/F1 11 Tf () '
+/F1 11 Tf (Year to date gross: 46,800.00   Remaining holiday days: 11) '
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001119 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1216
+%%EOF

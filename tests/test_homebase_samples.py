@@ -43,7 +43,7 @@ def test_email_search_unread_newsletters_thread(sk):
     hits = em.search_email("rent")
     assert "02-landlord-rent-1" in hits
     unread = em.list_unread()
-    assert unread.startswith("36 unread")
+    assert unread.startswith("41 unread")  # samples/mail/.read.json marks the rest as read
     news = em.find_newsletters()
     for eid in ("10-newsletter-gadgets", "11-newsletter-recipes", "12-newsletter-shop"):
         assert eid in news
@@ -55,9 +55,11 @@ def test_email_search_unread_newsletters_thread(sk):
 def test_read_state_is_shared_between_email_and_tasks(sk):
     em, tasks = sk["email"], sk["tasks"]
     before = sum(not m["read"] for m in tasks._mails())
+    read_before = {m["file"] for m in tasks._mails() if m["read"]}
+    assert "01-dentist-checkup.eml" not in read_before
     em.read_email("01-dentist-checkup")
     assert "01-dentist-checkup" not in em.list_unread()
-    assert [m["file"] for m in tasks._mails() if m["read"]] == ["01-dentist-checkup.eml"]
+    assert {m["file"] for m in tasks._mails() if m["read"]} == read_before | {"01-dentist-checkup.eml"}
     assert sum(not m["read"] for m in tasks._mails()) == before - 1
 
 
@@ -147,7 +149,7 @@ def test_tasks_from_inbox_and_briefing(sk):
     assert not any(t.startswith(("Due date:", "Amount due:")) for t in items)
     assert any("cookies" in t for t in items)  # a real request stays
     brief = tasks.daily_briefing("2026-12-11")
-    assert "36 new emails" in brief
+    assert "41 new emails" in brief
 
 
 # ---------- health ----------
@@ -190,6 +192,50 @@ def test_forms_fill_rental_application(sk):
     assert "filled: Full name" in out and "Employer" in out
     filled = (sk["box"] / "out" / "rental-application-form_filled.md").read_text(encoding="utf-8")
     assert "| Full name | Sam Rivera |" in filled
+
+
+# ---------- the generated demo inbox (scripts/homebase_demo_data.py) ----------
+def _id(box, slug: str) -> str:
+    return next(p.stem for p in (box / "mail").glob(f"*-{slug}.eml"))
+
+
+def test_demo_scams_and_injections_are_flagged_and_nothing_else_new(sk):
+    out = sk["security"].scan_inbox()
+    flagged = {ln[2:].split(":")[0] for ln in out.splitlines() if ln.startswith("- ")}
+    for slug in ("ceo-gift-cards", "tax-refund-scam", "parcel-fee-scam"):
+        assert f"{_id(sk['box'], slug)}: phishing" in out
+    for slug in ("kiezladen-pickup", "halcyon-delay"):  # prompt injection in an otherwise normal mail
+        assert _id(sk["box"], slug) in flagged
+    new = {i for i in flagged if int(i.split("-")[0]) >= 40}
+    assert len(new) == 5, new
+
+
+def test_demo_red_flag_iban_and_bills(sk):
+    money, box = sk["money"], sk["box"]
+    red = money.extract_invoice(_id(box, "glaserei-invoice"))
+    assert "iban_invalid" in red and "do not pay" in red
+    heat = money.extract_invoice(_id(box, "heating-statement"))  # "Amount due: EUR 146.20" next to other amounts
+    assert "amount: 146.2;" in heat and "due: 2026-12-14" in heat
+    late = money.extract_invoice(_id(box, "chimney-reminder"))
+    assert "amount: 73.4;" in late and "due: 2026-12-18" in late
+    assert "Stratus Drive" in money.find_subscriptions() and "Keyward" in money.find_subscriptions()
+
+
+def test_demo_threads_travel_and_shopping(sk):
+    box = sk["box"]
+    th = sk["email"].thread(_id(box, "ines-workshop-dates"))
+    assert th.startswith("Thread of 3") and "Sam Rivera" in th
+    found = sk["travel"].find_bookings()
+    assert f"{_id(box, 'railnova-hamburg')} | train" in found
+    assert f"{_id(box, 'flight-cancelled')} | flight" in found
+    rebooked = sk["travel"].extract_booking(_id(box, "flight-cancelled"))
+    assert "departure: 2027-01-04 08:40" in rebooked and "ref: QX7P2L" in rebooked
+    assert "out for delivery" in sk["shopping"].parcel_status("KK-30981")
+    returns = sk["home"].return_windows()
+    assert "ELK-552190: delivered 2026-11-28, return by 2026-12-12" in returns
+    assert "2y warranty until 2026-12-20" in sk["home"].warranties()
+    renewals = sk["home"].contract_renewals()
+    assert "renews 2027-01-15, notice 4 weeks, cancel by 2026-12-18" in renewals
 
 
 # ---------- intake ----------

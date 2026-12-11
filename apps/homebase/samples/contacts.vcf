@@ -84,3 +84,205 @@ EMAIL;TYPE=INTERNET:grace.rivera@mailbox.example
 TEL;TYPE=CELL:+49 176 5550 3030
 NOTE:Sister
 END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-01@homebase.example
+N:Rivera;Rosa;;;
+FN:Rosa Rivera
+EMAIL;TYPE=INTERNET:rosa.rivera@mailbox.example
+TEL;TYPE=CELL:+49 331 5550 7012
+BDAY:1956-12-20
+NOTE:Mum\, turns 70 on 20 Dec
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-02@homebase.example
+N:Nandakumar;Priya;;;
+FN:Priya Nandakumar
+ORG:Corvid Labs
+EMAIL;TYPE=INTERNET:priya.nandakumar@corvid-labs.example
+TEL;TYPE=CELL:+49 151 5550 7788
+BDAY:1990-12-14
+NOTE:Senior Product Designer
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-03@homebase.example
+N:Berg;Hanna;;;
+FN:Hanna Berg
+EMAIL;TYPE=INTERNET:hanna.berg@mailbox.example
+TEL;TYPE=CELL:+49 157 5550 2231
+BDAY:1988-12-23
+NOTE:Book club
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-04@homebase.example
+N:Whitfield;Dana;;;
+FN:Dana Whitfield
+ORG:Corvid Labs
+EMAIL;TYPE=INTERNET:dana.whitfield@corvid-labs.example
+TEL;TYPE=CELL:+49 30 5550 1000
+NOTE:CEO. Only ever mails from @corvid-labs.example
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-05@homebase.example
+N:Kowalski;Ines;;;
+FN:Ines Kowalski
+ORG:Brightline Studio
+EMAIL;TYPE=INTERNET:ines@brightline-studio.example
+TEL;TYPE=CELL:+49 176 5550 3141
+NOTE:Freelance workshop in January
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-06@homebase.example
+N:Lind;Oskar;;;
+FN:Oskar Lind
+ORG:Halcyon Bakery Co.
+EMAIL;TYPE=INTERNET:oskar.lind@halcyon-bakery.example
+TEL;TYPE=CELL:+49 30 5550 8841
+NOTE:Client\, invoice SR-2026-014
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-07@homebase.example
+N:Moreau;Jules;;;
+FN:Jules Moreau
+EMAIL;TYPE=INTERNET:jules.moreau@mailbox.example
+TEL;TYPE=CELL:+49 152 5550 6620
+BDAY:1995-01-09
+NOTE:Flatmate since Oct 2026
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-08@homebase.example
+N:Hoffmann;Petra;;;
+FN:Petra Hoffmann
+ORG:Pfotenpraxis Prenzlauer Berg
+EMAIL;TYPE=INTERNET:praxis@pfotenpraxis.example
+TEL;TYPE=CELL:+49 30 5550 7731
+NOTE:Vet (Biscuit)
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-09@homebase.example
+N:Tran;Kim;;;
+FN:Kim Tran
+ORG:Salon Schere
+EMAIL;TYPE=INTERNET:termine@salon-schere.example
+TEL;TYPE=CELL:+49 30 5550 2323
+NOTE:Hairdresser
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-10@homebase.example
+N:Feldmann;Werkstatt;;;
+FN:Autohaus Feldmann
+ORG:Autohaus Feldmann
+EMAIL;TYPE=INTERNET:werkstatt@feldmann-auto.example
+TEL;TYPE=CELL:+49 30 5550 9090
+NOTE:Garage\, tyre hotel no. 118
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-11@homebase.example
+N:am Park;Apotheke;;;
+FN:Apotheke am Park
+ORG:Apotheke am Park
+EMAIL;TYPE=INTERNET:rezept@apotheke-am-park.example
+TEL;TYPE=CELL:+49 30 5550 8800
+NOTE:Pharmacy
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-12@homebase.example
+N:Brandt;Uwe;;;
+FN:Uwe Brandt
+ORG:Glaserei Brandt
+EMAIL;TYPE=INTERNET:rechnung@glaserei-brandt.example
+TEL;TYPE=CELL:+49 30 5550 6161
+NOTE:Glazier. IBAN on file: DE28 9105 0010 0004 4178 20
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-13@homebase.example
+N:Krause;Paul;;;
+FN:Paul Krause
+ORG:Schornsteinfeger Krause
+EMAIL;TYPE=INTERNET:buero@krause-schornstein.example
+TEL;TYPE=CELL:+49 30 5550 4114
+NOTE:Chimney sweep
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-14@homebase.example
+N:Álvarez;Lucía;;;
+FN:Lucía Álvarez
+ORG:Academia Sol
+EMAIL;TYPE=INTERNET:secretaria@academia-sol.example
+TEL;TYPE=CELL:+49 30 5550 3434
+NOTE:Spanish course
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-15@homebase.example
+N:Weber;Sabine;;;
+FN:Sabine Weber
+ORG:Maple Grove Primary
+EMAIL;TYPE=INTERNET:office@maplegrove-school.example
+TEL;TYPE=CELL:+49 30 5550 1212
+NOTE:Mia's class teacher\, 2b
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-16@homebase.example
+N:Lange;Tobi;;;
+FN:Tobi Lange
+ORG:Aquakids Swim School
+EMAIL;TYPE=INTERNET:kurse@aquakids.example
+TEL;TYPE=CELL:+49 30 5550 5656
+NOTE:Swim coach
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-17@homebase.example
+N:Haddad;Nadia;;;
+FN:Nadia Haddad
+EMAIL;TYPE=INTERNET:nadia.haddad@mailbox.example
+TEL;TYPE=CELL:+49 160 5550 8090
+BDAY:1992-01-02
+NOTE:Friend from uni
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-18@homebase.example
+N:Wagner;Felix;;;
+FN:Felix Wagner
+ORG:Spree Runners
+EMAIL;TYPE=INTERNET:club@spree-runners.example
+TEL;TYPE=CELL:+49 171 5550 4321
+BDAY:1985-02-11
+NOTE:Running club
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-19@homebase.example
+N:Rossi;Elena;;;
+FN:Elena Rossi
+ORG:Lumen Co.
+EMAIL;TYPE=INTERNET:elena.rossi@lumen-co.example
+TEL;TYPE=CELL:+49 40 5550 7272
+NOTE:Hamburg workshop
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:demo-20@homebase.example
+N:Okoro;Ben;;;
+FN:Ben Okoro
+EMAIL;TYPE=INTERNET:ben.okoro@mailbox.example
+TEL;TYPE=CELL:+49 163 5550 1199
+BDAY:1987-12-29
+NOTE:Noah's dad (Mia's friend)
+END:VCARD

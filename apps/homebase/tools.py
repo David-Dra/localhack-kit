@@ -22,11 +22,14 @@ SANDBOX = HERE / "sandbox"
 
 
 def seed_sandbox(sandbox: Path = SANDBOX, samples: Path = SAMPLES) -> bool:
-    """Copy samples/ into the sandbox once (when sandbox/mail is missing). Returns True when it copied."""
+    """Copy samples/ into the sandbox once (when sandbox/mail is missing). Returns True when it copied.
+
+    samples/arrivals/ (files dropped live during the demo) and COVERAGE.md stay out, so search doesn't find them early.
+    """
     if (sandbox / "mail").exists() or not samples.is_dir():
         return False
     sandbox.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(samples, sandbox, dirs_exist_ok=True)
+    shutil.copytree(samples, sandbox, dirs_exist_ok=True, ignore=shutil.ignore_patterns("arrivals", "COVERAGE.md"))
     return True
 
 

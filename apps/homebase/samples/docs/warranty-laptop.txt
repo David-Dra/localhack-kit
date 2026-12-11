@@ -1,0 +1,11 @@
+NIMBUS COMPUTERS - WARRANTY CARD
+
+Product:        Nimbus Air 14 laptop, 16 GB / 512 GB
+Serial number:  NA14-23-55120874
+Purchase date:  2024-01-15, Nimbus Store Berlin, price EUR 1,249.00
+Warranty:       3 years warranty (2 years standard + 1 year registered extension)
+Warranty ends:  2027-01-15
+
+Covered: mainboard, display, keyboard, battery (to 80% capacity).
+Not covered: accidental damage, liquid damage.
+Support: support@nimbus-computers.example
