@@ -1,0 +1,21 @@
+From: RailNova <tickets@railnova.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Booking confirmation: Berlin - Hamburg, ref RN-H7K2PX
+Date: Thu, 10 Dec 2026 08:12:00 +0100
+Message-ID: <railnova-hamburg@railnova.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hello Sam Rivera,
+
+your train tickets are booked. Booking reference: RN-H7K2PX
+
+From:       Berlin Hbf
+To:         Hamburg Hbf
+Departure:  2026-12-17 06:52 Europe/Berlin
+Arrival:    2026-12-17 08:41 Europe/Berlin
+
+Return: Thu 17 Dec 2026, Hamburg Hbf 15:04 -> Berlin Hbf 16:50, coach 5, plac=
+e 61
+Total paid: EUR 79.80 (card ending 4417). This e-mail is your receipt.

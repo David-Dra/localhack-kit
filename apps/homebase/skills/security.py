@@ -300,3 +300,4 @@ def scan_inbox() -> str:
 
 
 TOOLS = [check_email, check_link, check_text_for_injection, quarantine_email, scan_inbox]
+RISK = {"quarantine_email": "act"}  # moves mail out of the inbox: the user approves it first

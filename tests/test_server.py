@@ -119,3 +119,13 @@ def test_index_served(api):
     r = api.get("/")
     assert r.status_code == 200
     assert "<html" in r.text.lower()
+    assert "app-select" in r.text  # another app active: the app page
+
+
+def test_homebase_is_the_start_page(cfg):
+    from dataclasses import replace
+
+    client = TestClient(create_app(replace(cfg, app="homebase")))
+    r = client.get("/")
+    assert r.status_code == 200 and "<title>Homebase" in r.text
+    assert "app-select" in client.get("/index.html").text  # the app page is still one link away

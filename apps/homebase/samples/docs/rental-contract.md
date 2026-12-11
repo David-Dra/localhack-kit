@@ -9,7 +9,7 @@ The lease starts on 1 March 2023 and runs for an indefinite period.
 
 ## 2. Rent
 Cold rent EUR 980.00 per month, service charges (advance) EUR 210.00, total EUR 1,190.00,
-payable in advance by the 3rd working day of each month to IBAN DE44 1001 0010 0987 6543 21.
+payable in advance by the 3rd working day of each month to IBAN DE29 1001 0010 0987 6543 21.
 
 ## 3. Deposit
 Three months' cold rent, EUR 2,940.00, paid in three instalments.

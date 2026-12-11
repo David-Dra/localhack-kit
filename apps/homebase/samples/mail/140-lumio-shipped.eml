@@ -1,0 +1,18 @@
+From: Lumio Lights <orders@lumio-lights.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Your order LM-2231 has shipped
+Date: Wed, 09 Dec 2026 19:30:00 +0100
+Message-ID: <lumio-shipped@lumio-lights.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hi Sam,
+
+your order LM-2231 is on its way.
+
+- Lumio Arc desk lamp, oak, 1 x EUR 59.90
+Total: EUR 59.90
+Tracking number: 004487120334
+Status: in transit, at the sorting centre in Leipzig
+Estimated delivery: 2026-12-14

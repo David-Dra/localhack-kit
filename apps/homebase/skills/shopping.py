@@ -251,3 +251,4 @@ def split_bill(total: float, people: int, tip_percent: float = 0.0) -> str:
 
 
 TOOLS = [add_to_list, show_list, remove_from_list, orders, parcel_status, receipt_items, split_bill]
+RISK = {"add_to_list": "prepare", "remove_from_list": "prepare"}

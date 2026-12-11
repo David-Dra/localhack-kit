@@ -75,6 +75,14 @@ def _no_local_models(monkeypatch, tmp_path_factory):
     monkeypatch.setattr(injection, "MODEL_DIR", missing)
 
 
+@pytest.fixture(autouse=True)
+def _no_homebase_heartbeat(monkeypatch):
+    """The server's background Homebase check never runs in tests; a test that needs it sets BACKGROUND back on."""
+    from kit import homebase
+
+    monkeypatch.setattr(homebase, "BACKGROUND", False)
+
+
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
     """A throwaway repo root with config.yaml and two profiles."""

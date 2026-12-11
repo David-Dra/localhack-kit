@@ -5,6 +5,11 @@ Two backends run the same tools:
 - openai: a plain OpenAI-style tool-calling loop against Lemonade, no extra dependency.
 app.yaml `agent_backend: auto` (default) tries GAIA and falls back to the plain loop if GAIA is missing or its run
 fails, so the app code never changes. Tool errors go back to the model as "error: ..." and never crash the loop.
+
+Risk tiers (optional): a tool may carry `fn.risk` = "read" | "prepare" | "act" | "blocked". "act" (leaves the machine
+or is hard to undo) never runs inside the loop: the app's approvals.py files an approval request and the model is told
+it waits for the user. "blocked" is refused, approved or not. Tools without the attribute run as before.
+app.yaml `activity: true` records every tool call in runs/activity/<app>.jsonl (kit/activity.py).
 """
 
 from __future__ import annotations
@@ -20,12 +25,25 @@ import typing
 from collections.abc import Callable
 from pathlib import Path
 
-from kit import llm, sandbox
+from kit import activity, llm, sandbox
 from kit.apps import AppSpec, RunRequest
 from kit.config import ROOT, Config
 from kit.prompts import render
 
-__all__ = ["ROOT", "load_tools", "run", "run_agent", "run_gaia", "run_openai", "tool_schema"]
+__all__ = [
+    "RISKS",
+    "ROOT",
+    "guard_tools",
+    "load_approvals",
+    "load_tools",
+    "run",
+    "run_agent",
+    "run_gaia",
+    "run_openai",
+    "tool_schema",
+]
+
+RISKS = ("read", "prepare", "act", "blocked")
 
 DEFAULT_MAX_STEPS = 8
 _JSON_TYPES = {str: "string", int: "integer", float: "number", bool: "boolean"}
@@ -47,6 +65,81 @@ def load_tools(app_dir: Path) -> list[Callable]:
     if not tools:
         raise ValueError(f"{path} defines no TOOLS list")
     return tools
+
+
+def load_approvals(app_dir: Path):
+    """Import apps/<name>/approvals.py fresh, or None when the app has none. It must define
+    request(tool, args, request_text) -> dict with at least `id` and `summary`."""
+    path = Path(app_dir) / "approvals.py"
+    if not path.is_file():
+        return None
+    mod_name = f"kit_app_approvals_{Path(app_dir).name.replace('-', '_')}"
+    spec = importlib.util.spec_from_file_location(mod_name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _bound_args(fn: Callable, args: tuple, kwargs: dict) -> dict:
+    try:
+        return dict(inspect.signature(fn).bind_partial(*args, **kwargs).arguments)
+    except (TypeError, ValueError):
+        return dict(kwargs)
+
+
+def guard_tools(
+    cfg: Config, app: AppSpec, tools: list[Callable], request_text: str, approvals=None
+) -> tuple[list[Callable], list[dict]]:
+    """Wrap the tools that need it: "act" ones file an approval request instead of running, "blocked" ones are
+    refused, and with app.yaml `activity: true` every call is logged. Returns (tools, approvals filed this run; the
+    list fills while the agent runs). A tool that needs no wrapper is returned as is, so an app without risk tiers
+    or activity gets exactly its own functions back."""
+    log_on = bool(app.options.get("activity"))
+    filed: list[dict] = []
+
+    def log(name: str, args: dict, risk: str | None, result, status: str, **extra) -> None:
+        if log_on:
+            event = {"tool": name, "args": args, "risk": risk, "result": result, "status": status, **extra}
+            activity.record(cfg, app.name, event)
+
+    def wrap(fn: Callable) -> Callable:
+        risk = getattr(fn, "risk", None)
+        if risk not in ("act", "blocked") and not log_on:
+            return fn
+        name = fn.__name__
+
+        @functools.wraps(fn)
+        def gated(*args, **kwargs):
+            call = _bound_args(fn, args, kwargs)
+            if risk == "blocked":
+                out = f"refused: {name} is blocked in this app and never runs, not even with approval."
+                log(name, call, risk, out, "blocked")
+                return out
+            if risk == "act":
+                if approvals is None:
+                    out = f"refused: {name} needs the user's approval and this app has no approvals.py."
+                    log(name, call, risk, out, "refused")
+                    return out
+                item = approvals.request(name, call, request_text)
+                filed.append(item)
+                out = (
+                    f"waiting for the user's approval (id {item['id']}): {item.get('summary') or name}. "
+                    "Nothing has been done yet. Tell the user it needs their approval; do not call it again."
+                )
+                log(name, call, risk, out, "pending", approval=item["id"])
+                return out
+            try:
+                value = fn(*args, **kwargs)
+            except Exception as e:
+                log(name, call, risk, f"error: {e}", "error")
+                raise
+            log(name, call, risk, _as_text(value), "ok")
+            return value
+
+        return gated
+
+    return [wrap(fn) for fn in tools], filed
 
 
 def _doc_parts(fn: Callable) -> tuple[str, dict[str, str]]:
@@ -374,6 +467,9 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     system = render(app.dir, req.prompt, input=req.input)
     tools = load_tools(app.dir)  # before the snapshot: files a tools module sets up on import aren't this run's work
     tools, route_step = route_tools(cfg, app, req.input, tools, model=req.model)
+    gates = any(getattr(fn, "risk", None) in ("act", "blocked") for fn in tools)
+    approvals = load_approvals(app.dir) if gates else None
+    tools, filed = guard_tools(cfg, app, tools, req.input, approvals)
     before = sandbox.snapshot(app)
     result = run_agent(
         cfg,
@@ -388,5 +484,7 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
         result.data["steps"] = [route_step, *result.data.get("steps", [])]
         if "groups" in route_step:
             result.data["groups"] = route_step["groups"]
+    if filed:
+        result.data["approvals"] = filed
     result.data["files"] = sandbox.changed(app, before)
     return result

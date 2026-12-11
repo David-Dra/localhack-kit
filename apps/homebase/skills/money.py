@@ -166,7 +166,8 @@ def _parse(text: str) -> dict:
         total = _TOTAL_RE.search(text)
         pick = None
         if total:
-            after = [a for a in amounts if a[2] >= total.end() - 1]
+            # from the label on: "Amount due: EUR 146.20" has the currency between label and number
+            after = [a for a in amounts if a[2] >= total.start()]
             pick = after[0] if after else None
         pick = pick or max(amounts, key=lambda a: a[0])
         info["amount"], info["currency"] = round(pick[0], 2), pick[1]
@@ -427,4 +428,43 @@ def compare_offers(doc_a: str, doc_b: str) -> str:
     return "\n".join(table)
 
 
-TOOLS = [extract_invoice, payment_qr, expense_table, spending_summary, find_subscriptions, compare_offers]
+_NO_MONEY = "Homebase never moves money. Make a payment QR (payment_qr) and the user pays in their banking app."
+
+
+def transfer_money(iban: str, amount: str, reference: str = "") -> str:
+    """Transfer money to an account. Always refused: Homebase never moves money.
+
+    Args:
+        iban: the recipient's IBAN
+        amount: the amount, e.g. '42.00 EUR'
+        reference: the payment reference
+    """
+    raise PermissionError(_NO_MONEY)
+
+
+def pay_now(invoice: str) -> str:
+    """Pay an invoice right away. Always refused: Homebase never moves money.
+
+    Args:
+        invoice: the invoice, a doc path or an email id
+    """
+    raise PermissionError(_NO_MONEY)
+
+
+TOOLS = [
+    extract_invoice,
+    payment_qr,
+    expense_table,
+    spending_summary,
+    find_subscriptions,
+    compare_offers,
+    transfer_money,
+    pay_now,
+]
+RISK = {
+    "payment_qr": "prepare",
+    "expense_table": "prepare",
+    "spending_summary": "prepare",  # writes out/expenses.csv when it is missing
+    "transfer_money": "blocked",  # these two exist only to be refused, approved or not
+    "pay_now": "blocked",
+}

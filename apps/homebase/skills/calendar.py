@@ -1,8 +1,12 @@
 """calendar: read and change the local calendar (sandbox/calendar.ics). Tools never send: invites and drafts are
-written to sandbox/outbox/ for the user to open."""
+written to sandbox/outbox/ for the user to open.
+
+find_free_slots and book_appointment follow the user's saved preferences (skills/prefs.py): appointment_hours when
+the caller gives no earliest/latest, working_days (default Monday to Friday) and quiet_hours."""
 
 from __future__ import annotations
 
+import importlib.util
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -13,6 +17,11 @@ GROUP = "calendar"
 SANDBOX = Path(__file__).resolve().parents[1] / "sandbox"
 TZ = ZoneInfo("Europe/Berlin")
 _DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+HOURS = ("09:00", "17:00")  # when the caller gives no hours and there is no appointment_hours preference
+
+_spec = importlib.util.spec_from_file_location("kit_homebase_prefs", Path(__file__).with_name("prefs.py"))
+prefs = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(prefs)
 
 
 # ---------- iCalendar ----------
@@ -267,15 +276,64 @@ def _show(e: Event) -> str:
     return s
 
 
-def _free_slots(duration: int, s: datetime, e: datetime, earliest: str, latest: str) -> list[datetime]:
+@dataclass
+class _Rules:
+    """When a slot may be: hours of day, weekdays (Monday = 0), quiet windows in minutes of the day."""
+
+    earliest: str
+    latest: str
+    days: set[int]
+    quiet: list[tuple[int, int]]
+    note: str  # which saved preferences were followed, for the answer ('' when none)
+
+
+def _minutes(hhmm: str) -> int:
+    h, m = (int(x) for x in hhmm.split(":"))
+    return h * 60 + m
+
+
+def _rules(earliest: str = "", latest: str = "") -> _Rules:
+    """The caller's hours, else the appointment_hours preference, else 09:00-17:00; plus working_days, quiet_hours."""
+    saved = prefs.load(SANDBOX)
+    used = []
+    if not earliest or not latest:
+        try:
+            pref = prefs.hours(saved["appointment_hours"])
+            used.append(f"appointment_hours {'-'.join(pref)}")
+        except (KeyError, ValueError):
+            pref = HOURS
+        earliest, latest = earliest or pref[0], latest or pref[1]
+    try:
+        days = set(prefs.days(saved["working_days"]))
+        used.append(f"working_days {saved['working_days']}")
+    except (KeyError, ValueError):
+        days = {0, 1, 2, 3, 4}
+    quiet: list[tuple[int, int]] = []
+    try:
+        a, b = (_minutes(x) for x in prefs.hours(saved["quiet_hours"]))
+        quiet = [(a, b)] if a < b else [(a, 24 * 60), (0, b)]  # 22:00-07:00 wraps over midnight
+        used.append(f"quiet_hours {saved['quiet_hours']}")
+    except (KeyError, ValueError):
+        pass
+    note = f"(following your preferences: {', '.join(used)})" if used else ""
+    return _Rules(earliest, latest, days, quiet, note)
+
+
+def _quiet(rules: _Rules, start: datetime, need: timedelta) -> bool:
+    a = start.hour * 60 + start.minute
+    b = a + int(need.total_seconds() // 60)
+    return any(a < q2 and q1 < b for q1, q2 in rules.quiet)
+
+
+def _free_slots(duration: int, s: datetime, e: datetime, rules: _Rules) -> list[datetime]:
     events = _load()
-    eh, em = (int(x) for x in earliest.split(":"))
-    lh, lm = (int(x) for x in latest.split(":"))
+    eh, em = (int(x) for x in rules.earliest.split(":"))
+    lh, lm = (int(x) for x in rules.latest.split(":"))
     step, need = timedelta(minutes=15), timedelta(minutes=duration)
     slots, day = [], s.date()
     now = datetime.now(TZ)
     while day <= e.date():
-        if day.weekday() < 5:
+        if day.weekday() in rules.days:
             cur = datetime(day.year, day.month, day.day, eh, em, tzinfo=TZ)
             stop = datetime(day.year, day.month, day.day, lh, lm, tzinfo=TZ)
             cur = max(cur, s)
@@ -283,7 +341,8 @@ def _free_slots(duration: int, s: datetime, e: datetime, earliest: str, latest: 
                 cur += timedelta(minutes=15 - cur.minute % 15)
             cur = cur.replace(second=0, microsecond=0)
             while cur + need <= min(stop, e + timedelta(minutes=1)):
-                if cur >= now and not any(x.start < cur + need and cur < x.end for x in events):
+                busy = any(x.start < cur + need and cur < x.end for x in events)
+                if cur >= now and not busy and not _quiet(rules, cur, need):
                     slots.append(cur)
                     cur += need
                 else:
@@ -308,23 +367,25 @@ def list_events(start: str = "today", end: str = "") -> str:
 
 
 def find_free_slots(
-    duration_minutes: int = 30, start: str = "today", end: str = "", earliest: str = "09:00", latest: str = "17:00"
+    duration_minutes: int = 30, start: str = "today", end: str = "", earliest: str = "", latest: str = ""
 ) -> str:
-    """Find free time slots on weekdays.
+    """Find free time slots on working days (the user's saved hours and days when the caller gives none).
 
     Args:
         duration_minutes: Length of the slot in minutes.
         start: First day to search, ISO date or 'today', 'tomorrow', 'next monday'.
         end: Last day to search (inclusive). Default a week after start.
-        earliest: Earliest start time of day, HH:MM.
-        latest: Latest end time of day, HH:MM.
+        earliest: Earliest start time of day, HH:MM; '' for the appointment_hours preference, else 09:00.
+        latest: Latest end time of day, HH:MM; '' for the appointment_hours preference, else 17:00.
     """
     s, e = _range(start, end)
-    slots = _free_slots(int(duration_minutes), s, e, earliest, latest)
+    rules = _rules(earliest, latest)
+    slots = _free_slots(int(duration_minutes), s, e, rules)
+    note = f"\n{rules.note}" if rules.note else ""
     if not slots:
-        return "no free slot found"
+        return "no free slot found" + (f" {rules.note}" if rules.note else "")
     d = timedelta(minutes=int(duration_minutes))
-    return "\n".join(f"{x:%a %Y-%m-%d %H:%M}-{x + d:%H:%M}" for x in slots[:10])
+    return "\n".join(f"{x:%a %Y-%m-%d %H:%M}-{x + d:%H:%M}" for x in slots[:10]) + note
 
 
 def create_event(
@@ -366,8 +427,8 @@ def book_appointment(
     duration_minutes: int = 30,
     start: str = "tomorrow",
     end: str = "",
-    earliest: str = "09:00",
-    latest: str = "17:00",
+    earliest: str = "",
+    latest: str = "",
     location: str = "",
 ) -> str:
     """Book the first free slot with someone: adds it to the calendar and writes an invite and a draft email.
@@ -378,14 +439,16 @@ def book_appointment(
         duration_minutes: Length in minutes.
         start: First day to search, ISO date or 'today', 'tomorrow', 'next monday'.
         end: Last day to search (inclusive). Default a week after start.
-        earliest: Earliest start time of day, HH:MM.
-        latest: Latest end time of day, HH:MM.
+        earliest: Earliest start time of day, HH:MM; '' for the appointment_hours preference, else 09:00.
+        latest: Latest end time of day, HH:MM; '' for the appointment_hours preference, else 17:00.
         location: Where it happens.
     """
     s, e = _range(start, end)
-    slots = _free_slots(int(duration_minutes), s, e, earliest, latest)
+    rules = _rules(earliest, latest)
+    note = f" {rules.note}" if rules.note else ""
+    slots = _free_slots(int(duration_minutes), s, e, rules)
     if not slots:
-        return "no free slot found, nothing booked"
+        return "no free slot found, nothing booked" + note
     st = slots[0]
     events = _load()
     ev = Event(
@@ -411,7 +474,7 @@ def book_appointment(
         encoding="utf-8",
     )
     rel = lambda p: p.relative_to(SANDBOX.resolve()).as_posix()  # noqa: E731
-    return f"booked: {_show(ev)}; invite {rel(invite)}; draft {rel(draft)} (not sent)"
+    return f"booked: {_show(ev)}; invite {rel(invite)}; draft {rel(draft)} (not sent){note}"
 
 
 def reschedule_event(event: str, new_start: str) -> str:
@@ -481,3 +544,11 @@ TOOLS = [
     add_reminder,
     export_event_ics,
 ]
+RISK = {
+    "book_appointment": "prepare",
+    "create_event": "prepare",
+    "reschedule_event": "prepare",
+    "add_reminder": "prepare",
+    "export_event_ics": "prepare",
+    "cancel_event": "act",  # removes the event for good: the user approves it first
+}

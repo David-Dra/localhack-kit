@@ -2,11 +2,13 @@
 
 OCR and face blurring run locally (kit/ocr.py, kit/faces.py); describe_photo asks the profile's vision model through
 kit/llm.py. Every path stays inside the sandbox; outputs go to sandbox/docs/ and sandbox/out/.
+Text read from a photo (OCR or the vision model's answer) comes back as an untrusted block (skills/_trust.py).
 """
 
 from __future__ import annotations
 
 import base64
+import importlib.util
 import re
 from pathlib import Path
 
@@ -18,6 +20,10 @@ SANDBOX = Path(__file__).resolve().parents[1] / "sandbox"
 APP_DIR = Path(__file__).resolve().parents[1]
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif", ".tif", ".tiff"}
 MIME = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".webp": "webp", ".gif": "gif", ".bmp": "bmp"}
+
+_spec = importlib.util.spec_from_file_location("kit_homebase_trust", Path(__file__).with_name("_trust.py"))
+trust = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(trust)
 
 # Words that mark each document type; the type with the most hits wins.
 TYPES = {
@@ -108,8 +114,9 @@ def read_photo_text(path: str) -> str:
     Args:
         path: the photo, as list_photos shows it, e.g. 'photos/receipt.jpg'
     """
-    text = _ocr_text(_photo(path))
-    return text or "no text found in the photo"
+    full = _photo(path)
+    text = _ocr_text(full)
+    return trust.wrap(text, f"photo {_rel(full)} (text read by OCR)") if text else "no text found in the photo"
 
 
 def describe_photo(path: str, question: str = "What does this photo show?") -> str:
@@ -130,7 +137,9 @@ def describe_photo(path: str, question: str = "What does this photo show?") -> s
         }
     ]
     r = llm.chat(_cfg(), messages, role="vision")
-    return r.text or "(the vision model gave no answer)"
+    if not r.text:
+        return "(the vision model gave no answer)"
+    return trust.wrap(r.text, f"photo {_rel(full)} (the vision model's description)")
 
 
 def photo_to_document(path: str) -> str:
@@ -192,3 +201,4 @@ def strip_metadata(path: str) -> str:
 
 
 TOOLS = [list_photos, read_photo_text, describe_photo, photo_to_document, blur_faces_in_photo, strip_metadata]
+RISK = {"photo_to_document": "prepare", "blur_faces_in_photo": "prepare", "strip_metadata": "prepare"}

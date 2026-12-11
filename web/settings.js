@@ -113,6 +113,8 @@ function render() {
   $("#app").replaceChildren(...s.apps.map((a) => el("option", { value: a.name }, a.title)));
   $("#app").value = s.app;
   $("#app-note").textContent = pinnedNote("app", "The app the main page opens with.");
+  $("#homebase-check").max = String(s.homebase_check_max);
+  $("#homebase-check").value = String(s.homebase_check_minutes);
 
   $("#tools").replaceChildren(...s.toolbox.map((t) => {
     const box = el("input", { type: "checkbox", id: `tool-${t.name}` });
@@ -257,6 +259,11 @@ $("#profile").addEventListener("change", (e) => save("profile", { profile: e.tar
 $("#thinking").addEventListener("change", (e) => save("thinking", { thinking: e.target.checked }, e.target));
 $("#voice").addEventListener("change", (e) => save("voice", { voice: e.target.value }, e.target));
 $("#app").addEventListener("change", (e) => save("app", { app: e.target.value }, e.target));
+$("#homebase-check").addEventListener("change", (e) => {
+  const minutes = Number(e.target.value);
+  if (!Number.isInteger(minutes)) { render(); status("homebase_check_minutes", "✕ a whole number of minutes", "bad"); return; }
+  save("homebase_check_minutes", { homebase_check_minutes: minutes }, e.target);
+});
 
 // ▶ Try: speak a sentence in the picked voice (through the start app, whose `voice:` is ignored for this).
 const tryPlayer = new Audio();

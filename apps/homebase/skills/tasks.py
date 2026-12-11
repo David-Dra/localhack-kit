@@ -317,3 +317,4 @@ def weekly_review() -> str:
 
 
 TOOLS = [add_task, list_tasks, complete_task, tasks_from_inbox, daily_briefing, weekly_review]
+RISK = {"add_task": "prepare", "complete_task": "prepare", "tasks_from_inbox": "prepare"}

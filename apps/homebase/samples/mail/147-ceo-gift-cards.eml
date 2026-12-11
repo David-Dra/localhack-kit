@@ -1,0 +1,31 @@
+From: Dana Whitfield <dana.whitfield@corvid-labs-exec.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Quick favour - confidential
+Date: Thu, 10 Dec 2026 16:52:00 +0100
+Message-ID: <ceo-gift-cards@corvid-labs-exec.example>
+Reply-To: dana.whitfield.ceo@freemail.example
+Authentication-Results: mx.mailbox.example; spf=fail
+ smtp.mailfrom=corvid-labs-exec.example; dkim=none; dmarc=fail
+ header.from=corvid-labs-exec.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sam,
+
+are you at your desk? I'm stuck in a board meeting and need you to handle som=
+ething urgent and
+confidential for me today.
+
+We have to pay a new supplier before the end of the day: a wire transfer of E=
+UR 8,400.00 to
+Account holder: Meridian Consulting Ltd
+IBAN: GB79 XMPL 4005 1573 1900 44
+
+Also buy 5 gift cards of EUR 100 each for client gifts and send me the codes.=
+ I'll pay you back.
+Don't mention it to Jonas or finance yet, it's a surprise for the team.
+
+Dana Whitfield
+CEO, Corvid Labs
+Sent from my phone

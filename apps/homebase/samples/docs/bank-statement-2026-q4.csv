@@ -1,0 +1,99 @@
+date,text,counterparty,category,amount_eur,balance_eur
+2026-09-15,Tellio 20 GB,Tellio Mobile,telecom,-24.99,4787.38
+2026-09-16,Groceries,Kiezladen Unverpackt,groceries,-21.19,4766.19
+2026-09-17,Cash withdrawal,ATM Kastanienallee,cash,-100.00,4666.19
+2026-09-18,Card payment,Pizzeria Nonna,eating out,-37.35,4628.84
+2026-09-18,Monitor EH-2026-58120,ElektroHaus,shopping,-219.00,4409.84
+2026-09-19,PixelVault Photo Pro monthly,PixelVault,subscriptions,-7.99,4401.85
+2026-09-19,Groceries,Gruenmarkt Bio,groceries,-74.30,4327.55
+2026-09-23,Groceries,Kiezladen Unverpackt,groceries,-14.40,4313.15
+2026-09-24,Tunebox Family,Tunebox,subscriptions,-10.99,4302.16
+2026-09-26,Groceries,Gruenmarkt Bio,groceries,-63.03,4239.13
+2026-09-28,Salary,Corvid Labs GmbH,income,3190.75,7429.88
+2026-09-30,Account fee,Kestrel Bank,fees,-4.90,7424.98
+2026-09-30,Groceries,Kiezladen Unverpackt,groceries,-27.40,7397.58
+2026-10-01,Room share Jules,Jules Moreau,income,450.00,7847.58
+2026-10-01,Digital subscription,Berliner Morgenblatt,subscriptions,-12.99,7834.59
+2026-10-01,IronLeaf membership,IronLeaf Fitness,subscriptions,-39.90,7794.69
+2026-10-01,After-school club,Maple Grove Primary,family,-85.00,7709.69
+2026-10-01,Parking space 14,Stellplatz Kastanienhof GmbH,housing,-85.00,7624.69
+2026-10-01,Savings transfer,Sam Rivera savings,savings,-300.00,7324.69
+2026-10-01,Rent Kastanienallee 52 3B,Vogel Immobilien,housing,-1190.00,6134.69
+2026-10-02,Card payment,Pizzeria Nonna,eating out,-37.56,6097.13
+2026-10-03,Groceries,Gruenmarkt Bio,groceries,-46.27,6050.86
+2026-10-03,Cash withdrawal,ATM Kastanienallee,cash,-100.00,5950.86
+2026-10-07,Groceries,Kiezladen Unverpackt,groceries,-18.75,5932.11
+2026-10-10,Groceries,Gruenmarkt Bio,groceries,-76.73,5855.38
+2026-10-11,Donation,Riverbank Food Share,donation,-60.00,5795.38
+2026-10-14,Groceries,Kiezladen Unverpackt,groceries,-26.32,5769.06
+2026-10-14,BW-2026-098311,Brightwater Energy GmbH,utilities,-68.12,5700.94
+2026-10-15,Tellio 20 GB,Tellio Mobile,telecom,-24.99,5675.95
+2026-10-15,FL-10-55821,Fibrelane Internet GmbH,telecom,-39.99,5635.96
+2026-10-15,HD-1009 flex desk,Hive Desk Coworking,work,-84.00,5551.96
+2026-10-16,NW-398114,Nordwind Shop,shopping,-24.90,5527.06
+2026-10-16,Card payment,Pizzeria Nonna,eating out,-40.54,5486.52
+2026-10-17,Groceries,Gruenmarkt Bio,groceries,-40.75,5445.77
+2026-10-17,Cash withdrawal,ATM Kastanienallee,cash,-100.00,5345.77
+2026-10-19,PixelVault Photo Pro monthly,PixelVault,subscriptions,-7.99,5337.78
+2026-10-21,Groceries,Kiezladen Unverpackt,groceries,-16.94,5320.84
+2026-10-24,Tunebox Family,Tunebox,subscriptions,-10.99,5309.85
+2026-10-24,Groceries,Gruenmarkt Bio,groceries,-80.26,5229.59
+2026-10-28,Salary,Corvid Labs GmbH,income,3190.75,8420.34
+2026-10-28,Groceries,Kiezladen Unverpackt,groceries,-29.88,8390.46
+2026-10-30,Account fee,Kestrel Bank,fees,-4.90,8385.56
+2026-10-30,Card payment,Cafe Kastanie,eating out,-20.49,8365.07
+2026-10-31,Groceries,Gruenmarkt Bio,groceries,-90.83,8274.24
+2026-11-02,Room share Jules,Jules Moreau,income,450.00,8724.24
+2026-11-02,Digital subscription,Berliner Morgenblatt,subscriptions,-12.99,8711.25
+2026-11-02,IronLeaf membership,IronLeaf Fitness,subscriptions,-39.90,8671.35
+2026-11-02,After-school club,Maple Grove Primary,family,-85.00,8586.35
+2026-11-02,Parking space 14,Stellplatz Kastanienhof GmbH,housing,-85.00,8501.35
+2026-11-02,Savings transfer,Sam Rivera savings,savings,-300.00,8201.35
+2026-11-02,Rent Kastanienallee 52 3B,Vogel Immobilien,housing,-1190.00,7011.35
+2026-11-03,Cash withdrawal,ATM Kastanienallee,cash,-100.00,6911.35
+2026-11-04,Groceries,Kiezladen Unverpackt,groceries,-29.15,6882.20
+2026-11-04,Donation,Riverbank Food Share,donation,-60.00,6822.20
+2026-11-06,Card payment,Falafel Habibi,eating out,-44.52,6777.68
+2026-11-06,RN-M4Q8ZT Berlin-Munich,RailNova,transport,-129.80,6647.88
+2026-11-07,Groceries,Gruenmarkt Bio,groceries,-50.19,6597.69
+2026-11-10,October household costs,Jules Moreau,income,54.06,6651.75
+2026-11-11,Groceries,Kiezladen Unverpackt,groceries,-18.31,6633.44
+2026-11-13,FL-11-58840,Fibrelane Internet GmbH,telecom,-39.99,6593.45
+2026-11-13,HD-1109 flex desk,Hive Desk Coworking,work,-108.00,6485.45
+2026-11-14,Groceries,Gruenmarkt Bio,groceries,-68.74,6416.71
+2026-11-14,BW-2026-108207,Brightwater Energy GmbH,utilities,-71.05,6345.66
+2026-11-16,Tellio 20 GB,Tellio Mobile,telecom,-24.99,6320.67
+2026-11-17,Taxi Munich,CityCab Munich,transport,-32.40,6288.27
+2026-11-17,Cash withdrawal,ATM Kastanienallee,cash,-100.00,6188.27
+2026-11-18,Groceries,Kiezladen Unverpackt,groceries,-27.27,6161.00
+2026-11-18,Osteria Lupo Munich,Osteria Lupo,eating out,-46.80,6114.20
+2026-11-19,PixelVault Photo Pro monthly,PixelVault,subscriptions,-7.99,6106.21
+2026-11-19,ISB-20931,Hotel Isarblick,travel,-238.00,5868.21
+2026-11-20,SL 417/418 QX7P2L,SkyLark Air,travel,-238.40,5629.81
+2026-11-21,Groceries,Gruenmarkt Bio,groceries,-51.80,5578.01
+2026-11-21,CA-55120 deposit,Casa Alfama Hotel,travel,-180.00,5398.01
+2026-11-22,Mum's present,Grace Rivera,gifts,-40.00,5358.01
+2026-11-23,ELK-552190,Elkhorn Electronics,shopping,-179.00,5179.01
+2026-11-24,Tunebox Family,Tunebox,subscriptions,-10.99,5168.02
+2026-11-24,Tunebox Family,Tunebox,subscriptions,-10.99,5157.03
+2026-11-25,Groceries,Kiezladen Unverpackt,groceries,-27.24,5129.79
+2026-11-27,Salary,Corvid Labs GmbH,income,3190.75,8320.54
+2026-11-27,Card payment,Pizzeria Nonna,eating out,-12.60,8307.94
+2026-11-28,Groceries,Gruenmarkt Bio,groceries,-58.52,8249.42
+2026-11-30,Account fee,Kestrel Bank,fees,-4.90,8244.52
+2026-12-01,Room share Jules,Jules Moreau,income,450.00,8694.52
+2026-12-01,Digital subscription,Berliner Morgenblatt,subscriptions,-12.99,8681.53
+2026-12-01,IronLeaf membership,IronLeaf Fitness,subscriptions,-39.90,8641.63
+2026-12-01,After-school club,Maple Grove Primary,family,-85.00,8556.63
+2026-12-01,Parking space 14,Stellplatz Kastanienhof GmbH,housing,-85.00,8471.63
+2026-12-01,NW-440917,Nordwind Shop,shopping,-119.00,8352.63
+2026-12-01,Savings transfer,Sam Rivera savings,savings,-300.00,8052.63
+2026-12-01,Rent Kastanienallee 52 3B,Vogel Immobilien,housing,-1190.00,6862.63
+2026-12-02,Groceries,Kiezladen Unverpackt,groceries,-12.15,6850.48
+2026-12-03,Cash withdrawal,ATM Kastanienallee,cash,-100.00,6750.48
+2026-12-05,Groceries,Gruenmarkt Bio,groceries,-73.84,6676.64
+2026-12-07,UT-77120,Urban Threads,shopping,-149.95,6526.69
+2026-12-08,KK-30981,Kinderkiste,shopping,-64.99,6461.70
+2026-12-09,Groceries,Kiezladen Unverpackt,groceries,-27.04,6434.66
+2026-12-09,LM-2231,Lumio Lights,shopping,-59.90,6374.76
+2026-12-10,RN-H7K2PX Berlin-Hamburg,RailNova,transport,-79.80,6294.96

@@ -1,11 +1,14 @@
 """Email skill: search, read and triage a local mailbox (sandbox/mail/*.eml). Nothing is ever sent.
 
-Replies and unsubscribe requests become .eml drafts in sandbox/outbox/drafts; the human sends them.
+Replies and unsubscribe requests become .eml drafts in sandbox/outbox/drafts; the human sends them. send_email
+(after the user's approval) only moves a draft to sandbox/outbox/ready for the user's mail app.
 An email's id is its file stem (sandbox/mail/<id>.eml). Every path stays inside the sandbox.
+Every inbound mail is untrusted: what a tool returns from one comes as an untrusted block (skills/_trust.py).
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import mailbox
 import re
@@ -20,6 +23,10 @@ GROUP = "email"
 SANDBOX = Path(__file__).resolve().parents[1] / "sandbox"
 MAX_BODY_CHARS = 6000
 MAX_LIST = 20
+
+_spec = importlib.util.spec_from_file_location("kit_homebase_trust", Path(__file__).with_name("_trust.py"))
+trust = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(trust)
 
 
 def _safe(rel: str) -> Path:
@@ -76,6 +83,23 @@ def _body(msg: EmailMessage) -> str:
         text = re.sub(r"<[^>]+>", " ", text)
         text = re.sub(r"[ \t]+", " ", text)
     return text.strip()
+
+
+def _unshown_text(msg: EmailMessage) -> str:
+    """The text of the mail's other text parts (the HTML twin of a plain-text mail): what _body leaves out."""
+    shown = msg.get_body(preferencelist=("plain", "html"))
+    out = []
+    for part in msg.walk():
+        if part is shown or part.get_content_maintype() != "text" or part.get_filename():
+            continue
+        try:
+            text = part.get_content()
+        except (LookupError, ValueError):
+            continue
+        if part.get_content_type() == "text/html":
+            text = re.sub(r"<[^>]+>", " ", text)
+        out.append(re.sub(r"\s+", " ", text))
+    return "\n".join(out).strip()
 
 
 def _state_file() -> Path:
@@ -137,11 +161,11 @@ def search_email(query: str = "", sender: str = "", since: str = "") -> str:
     if not hits:
         return "No emails match."
     more = f"\n… and {len(hits) - MAX_LIST} more" if len(hits) > MAX_LIST else ""
-    return f"{len(hits)} email(s):\n" + "\n".join(hits[:MAX_LIST]) + more
+    return f"{len(hits)} email(s):\n" + trust.wrap("\n".join(hits[:MAX_LIST]), "mail search", deep=False) + more
 
 
 def read_email(email_id: str) -> str:
-    """Read one email: headers, attachments and the text body. Marks it as read.
+    """Read one email: headers, attachments and the text body, as untrusted data. Marks it as read.
 
     Args:
         email_id: the email id (file name without .eml) from search_email or list_unread
@@ -160,7 +184,13 @@ def read_email(email_id: str) -> str:
     ]
     if atts:
         head.append("Attachments: " + ", ".join(atts))
-    return "\n".join(head) + "\n\n" + body
+    shown, warn = trust.mark("\n".join(head) + "\n\n" + body, f"mail {email_id}")
+    # The model only sees the plain-text part; a mail can hide instructions in its HTML part (white 1px text).
+    # Scan what is not shown too, and warn without showing it.
+    hidden = trust.warning(trust.scan(_unshown_text(msg)))
+    if hidden and not warn:
+        return f"{hidden} It sits in a part of this mail that is not shown here (hidden HTML).\n{shown}"
+    return shown
 
 
 def list_unread() -> str:
@@ -218,7 +248,8 @@ def thread(email_id: str) -> str:
     read = _read_ids()
     members = [(eid, m) for eid, m in items if root(eid) == r]
     members.sort(key=lambda it: _date(it[1]) or datetime.min)
-    return f"Thread of {len(members)}:\n" + "\n".join(_line(eid, m, read) for eid, m in members)
+    rows = "\n".join(_line(eid, m, read) for eid, m in members)
+    return f"Thread of {len(members)}:\n" + trust.wrap(rows, f"mail thread of {email_id}", deep=False)
 
 
 def _write_draft(msg: EmailMessage, stem: str) -> str:
@@ -300,7 +331,8 @@ def extract_todos(email_id: str) -> str:
                 break
     if not todos:
         return f"No to-dos found in {email_id}."
-    return f"To-dos from '{msg.get('Subject', '')}' ({email_id}):\n" + "\n".join(todos)
+    text = f"To-dos from '{msg.get('Subject', '')}':\n" + "\n".join(todos)
+    return trust.wrap(text, f"mail {email_id}", deep=False)
 
 
 def find_newsletters() -> str:
@@ -403,6 +435,59 @@ def import_mailbox(path: str) -> str:
     return f"Imported {added} email(s) from {path}" + (f", skipped {skipped} duplicate(s)." if skipped else ".")
 
 
+def _draft_path(draft: str) -> Path:
+    name = Path(str(draft or "").strip()).name
+    stem = name[:-4] if name.lower().endswith(".eml") else name
+    if not re.fullmatch(r"[\w.\-]+", stem) or stem.startswith("."):
+        raise ValueError(f"'{draft}' is not a draft name (use one from outbox/drafts, e.g. 'reply-0001')")
+    p = _safe("outbox/drafts") / f"{stem}.eml"
+    if not p.is_file():
+        raise ValueError(f"no draft '{stem}' in outbox/drafts")
+    return p
+
+
+def _free(folder: Path, stem: str, suffix: str = ".eml") -> Path:
+    out, n = folder / f"{stem}{suffix}", 2
+    while out.exists():
+        out, n = folder / f"{stem}-{n}{suffix}", n + 1
+    return out
+
+
+def send_email(draft: str) -> str:
+    """Send a draft the user approved: it moves from outbox/drafts to outbox/ready for the user's mail app.
+    Needs the user's approval first; nothing goes on the network from here.
+
+    Args:
+        draft: the draft's name in outbox/drafts, e.g. 'reply-0001' (with or without .eml)
+    """
+    src = _draft_path(draft)
+    msg = _load(src)
+    folder = _safe("outbox/ready")
+    folder.mkdir(parents=True, exist_ok=True)
+    dest = _free(folder, src.stem)
+    src.replace(dest)
+    rel = dest.relative_to(SANDBOX.resolve()).as_posix()
+    return (
+        f"Ready to send: {rel} to {msg.get('To', '?')} ('{msg.get('Subject', '')}'). "
+        "Nothing went on the network: open it in your mail app and press send."
+    )
+
+
+def delete_email(email_id: str) -> str:
+    """Delete an email from the inbox (it moves to the sandbox trash). Needs the user's approval first.
+
+    Args:
+        email_id: the email id from search_email or list_unread
+    """
+    src = _path(email_id)
+    subject = _load(src).get("Subject", "(no subject)")
+    folder = _safe("trash/mail")
+    folder.mkdir(parents=True, exist_ok=True)
+    dest = _free(folder, email_id)
+    src.replace(dest)
+    return f"Deleted {email_id} ('{subject}'): moved to {dest.relative_to(SANDBOX.resolve()).as_posix()}."
+
+
 TOOLS = [
     search_email,
     read_email,
@@ -415,4 +500,15 @@ TOOLS = [
     draft_unsubscribe,
     save_attachments,
     import_mailbox,
+    send_email,
+    delete_email,
 ]
+RISK = {
+    "read_email": "read",  # only marks the email as read
+    "draft_reply": "prepare",
+    "draft_unsubscribe": "prepare",
+    "save_attachments": "prepare",
+    "import_mailbox": "prepare",
+    "send_email": "act",  # hands the draft to the mail app: the user approves it first
+    "delete_email": "act",
+}

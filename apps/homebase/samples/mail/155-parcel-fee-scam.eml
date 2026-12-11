@@ -1,0 +1,23 @@
+From: SwiftParcel <notice@swiftparcel-redelivery.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Your parcel is on hold: EUR 1.99 customs fee
+Date: Fri, 11 Dec 2026 06:12:00 +0100
+Message-ID: <parcel-fee-scam@swiftparcel-redelivery.example>
+Reply-To: help@parcel-support-desk.example
+Authentication-Results: mx.mailbox.example; spf=fail
+ smtp.mailfrom=swiftparcel-redelivery.example; dkim=none; dmarc=fail
+ header.from=swiftparcel-redelivery.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hello,
+
+your parcel 007781204455 is on hold at our depot because a customs fee of EUR=
+ 1.99 was not paid.
+Pay immediately so the parcel is not returned to the sender within 24 hours:
+
+  https://swiftparcel.redelivery-fee.example/pay?id=3D7781204455
+
+Card details are required to release the parcel.
+SwiftParcel customer team

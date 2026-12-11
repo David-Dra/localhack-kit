@@ -2,11 +2,14 @@
 
 A `source` is an email id (sandbox/mail/<id>.eml), a document path under sandbox/docs/, or the text itself.
 Every model call goes through kit/llm.py with the profile's chat role; prompts live in apps/homebase/prompts/.
+A source's text goes to the model as an untrusted block (skills/_trust.py); a flagged one puts the warning line on top
+of the answer. rewrite's tone defaults to the user's reply_tone preference (skills/prefs.py).
 """
 
 from __future__ import annotations
 
 import email
+import importlib.util
 import re
 from email import policy
 from pathlib import Path
@@ -22,6 +25,18 @@ LENGTHS = ("short", "medium", "long")
 TONES = ("polite", "firm", "short", "formal")
 
 _cfg = None
+
+
+def _sibling(stem: str):
+    """Another file in skills/, loaded by path (the skills folder is not a package)."""
+    path = Path(__file__).with_name(f"{stem}.py")
+    spec = importlib.util.spec_from_file_location(f"kit_homebase_{stem.strip('_')}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+trust, prefs = _sibling("_trust"), _sibling("prefs")
 
 
 def _config():
@@ -51,8 +66,8 @@ def _inside(base: Path, rel: str) -> Path | None:
     return None
 
 
-def load_source(source: str) -> str:
-    """The text a source names: an email id, a document under sandbox/docs/, or the text itself."""
+def _source(source: str) -> tuple[str, str]:
+    """(the text a source names, where it came from: 'mail <id>', 'document docs/…' or 'text given to the tool')."""
     s = str(source or "").strip()
     if not s:
         raise ValueError("give an email id, a document path under docs/, or the text itself")
@@ -60,17 +75,29 @@ def load_source(source: str) -> str:
         mail = SANDBOX / "mail"
         stem = s.removesuffix(".eml")
         if re.fullmatch(r"[\w.-]+", stem) and (p := _inside(mail, f"{stem}.eml")):
-            return _read_email(p)[:MAX_CHARS]
+            return _read_email(p)[:MAX_CHARS], f"mail {stem}"
         rel = s.removeprefix("docs/").removeprefix("sandbox/docs/")
         if p := _inside(SANDBOX / "docs", rel):
-            return p.read_text(encoding="utf-8", errors="replace")[:MAX_CHARS]
-    return s[:MAX_CHARS]
+            return p.read_text(encoding="utf-8", errors="replace")[:MAX_CHARS], f"document docs/{rel}"
+    return s[:MAX_CHARS], "text given to the tool"
+
+
+def load_source(source: str) -> str:
+    """The text a source names: an email id, a document under sandbox/docs/, or the text itself."""
+    return _source(source)[0]
 
 
 def _ask(prompt: str, **vars) -> str:
     text = render(APP_DIR, prompt, **vars)
     r = llm.chat(_config(), [{"role": "user", "content": text}], role="chat")
     return r.text.strip()
+
+
+def _ask_about(prompt: str, source: str, **vars) -> str:
+    """Run a prompt on a source's text as an untrusted block; a flagged text puts the warning above the answer."""
+    block, warn = trust.mark(*_source(source))
+    answer = _ask(prompt, input=block, **vars)
+    return f"{warn}\n{answer}" if warn else answer
 
 
 def translate(source: str, to_language: str) -> str:
@@ -83,7 +110,7 @@ def translate(source: str, to_language: str) -> str:
     target = str(to_language or "").strip()
     if not target or len(target) > 40:
         raise ValueError("give the target language by name, e.g. 'English'")
-    return _ask("_translate", input=load_source(source), language=target)
+    return _ask_about("_translate", source, language=target)
 
 
 def explain_simply(source: str) -> str:
@@ -92,7 +119,7 @@ def explain_simply(source: str) -> str:
     Args:
         source: an email id, a document path under docs/, or the letter's text
     """
-    return _ask("_explain", input=load_source(source))
+    return _ask_about("_explain", source)
 
 
 def summarize(source: str, length: str = "short") -> str:
@@ -105,20 +132,21 @@ def summarize(source: str, length: str = "short") -> str:
     size = str(length or "short").strip().lower()
     if size not in LENGTHS:
         raise ValueError(f"length must be one of {', '.join(LENGTHS)}")
-    return _ask("_summarize", input=load_source(source), length=size)
+    return _ask_about("_summarize", source, length=size)
 
 
-def rewrite(text: str, tone: str = "polite") -> str:
+def rewrite(text: str, tone: str = "") -> str:
     """Rewrite a text (e.g. a reply draft) in another tone, keeping its meaning and language.
 
     Args:
         text: the text to rewrite
-        tone: 'polite', 'firm', 'short' or 'formal'
+        tone: 'polite', 'firm', 'short' or 'formal'; '' for the user's reply_tone preference (else polite)
     """
     body = str(text or "").strip()
     if not body:
         raise ValueError("give the text to rewrite")
-    t = str(tone or "polite").strip().lower()
+    saved = prefs.load(SANDBOX).get("reply_tone", "")
+    t = str(tone or (saved if saved in TONES else "") or "polite").strip().lower()
     if t not in TONES:
         raise ValueError(f"tone must be one of {', '.join(TONES)}")
     return _ask("_rewrite", input=body[:MAX_CHARS], tone=t)
@@ -157,3 +185,4 @@ def detect_language(text: str) -> str:
 
 
 TOOLS = [translate, explain_simply, summarize, rewrite, detect_language]
+RISK: dict[str, str] = {}  # every tool only reads and answers

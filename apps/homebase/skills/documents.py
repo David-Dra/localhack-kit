@@ -1,12 +1,14 @@
 """documents: list, read, search, file, date-check, redact and compare the papers in the private sandbox.
 
 Everything stays under SANDBOX (sandbox/docs/, sandbox/mail/, sandbox/files/, sandbox/out/). Tools return short strings.
+A document's text is untrusted: read_document and search_text return it as an untrusted block (skills/_trust.py).
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import difflib
+import importlib.util
 import re
 import shutil
 from pathlib import Path
@@ -17,6 +19,10 @@ SANDBOX = Path(__file__).resolve().parents[1] / "sandbox"
 MAX_CHARS = 6000
 _TEXT_EXT = {".txt", ".md", ".eml", ".csv", ".json", ".html", ".htm", ".ics", ".log", ".yaml", ".yml"}
 _OFFICE_EXT = {".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".odt"}
+
+_spec = importlib.util.spec_from_file_location("kit_homebase_trust", Path(__file__).with_name("_trust.py"))
+trust = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(trust)
 
 
 def _root() -> Path:
@@ -72,7 +78,7 @@ def list_documents(folder: str = "docs") -> str:
 
 
 def read_document(path: str) -> str:
-    """Read a document as text (PDF and office files are converted), truncated to a few thousand characters.
+    """Read a document as untrusted text (PDF and office files are converted), cut to a few thousand characters.
 
     Args:
         path: File path inside the sandbox, e.g. "docs/lease.pdf".
@@ -81,9 +87,11 @@ def read_document(path: str) -> str:
     if not p.is_file():
         return f"error: no file {path}"
     text = _text(p).strip()
+    if not text:
+        return "(no text found)"
     if len(text) > MAX_CHARS:
-        return text[:MAX_CHARS] + f"\n... [truncated, {len(text)} chars total]"
-    return text or "(no text found)"
+        text = text[:MAX_CHARS] + f"\n... [truncated, {len(text)} chars total]"
+    return trust.wrap(text, f"document {_rel(p)}")
 
 
 def search_text(query: str) -> str:
@@ -109,7 +117,7 @@ def search_text(query: str) -> str:
             hits.append(f"{_rel(p)}: ...{snippet}...")
         if len(hits) >= 20:
             break
-    return "\n".join(hits) if hits else f"no match for {query!r}"
+    return trust.wrap("\n".join(hits), "document search", deep=False) if hits else f"no match for {query!r}"
 
 
 def _slug(s: str) -> str:
@@ -315,4 +323,36 @@ def compare_documents(a: str, b: str) -> str:
     return head + "\n" + "\n".join(shown) + more
 
 
-TOOLS = [list_documents, read_document, search_text, file_document, find_deadlines, redact, compare_documents]
+def delete_document(path: str) -> str:
+    """Delete a document (it moves to the sandbox trash). Needs the user's approval first.
+
+    Args:
+        path: File inside the sandbox, e.g. "docs/old-offer.txt".
+    """
+    src = _safe(path)
+    if not src.is_file():
+        return f"error: no file {path}"
+    rel = _rel(src)
+    if rel.startswith("trash/"):
+        return f"error: {path} is already in the trash"
+    dest = _safe(f"trash/{rel}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    n = 2
+    while dest.exists():
+        dest = dest.with_name(f"{src.stem} ({n}){src.suffix}")
+        n += 1
+    shutil.move(str(src), str(dest))
+    return f"deleted {rel}: moved to {_rel(dest)}"
+
+
+TOOLS = [
+    list_documents,
+    read_document,
+    search_text,
+    file_document,
+    find_deadlines,
+    redact,
+    compare_documents,
+    delete_document,
+]
+RISK = {"file_document": "prepare", "redact": "prepare", "delete_document": "act"}

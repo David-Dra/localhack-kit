@@ -172,7 +172,7 @@
     {
       id: "platform", title: "Pages and platform", intro: "Around the apps: the other pages, what keeps data on the machine, and team tools.",
       items: [
-        { icon: "🏠", name: "Homebase page", line: "A private inbox: emails, documents and photos in one timeline, each with an action card; 106 tools in 17 groups.",
+        { icon: "🏠", name: "Homebase page", line: "A private inbox: emails, documents and photos in one timeline, each with an action card; 114 tools in 18 groups.",
           how: "`python -m kit --app homebase`, then `/homebase.html`: ask box, inbox timeline, tool wall, ▶ Demo reel. Nothing is sent or paid.",
           api: "`GET /api/homebase/tools`, `GET /api/homebase/feed`, `GET /api/homebase/demo`", files: "`web/homebase.html`, `apps/homebase/`" },
         { icon: "🧪", name: "Prompt playground", line: "Two prompts or two models on the same input, side by side, with time and tokens.",
@@ -276,6 +276,16 @@
         ["`GET /api/homebase/tools`", "Every Homebase tool by group (the tool wall)"],
         ["`GET /api/homebase/feed`", "Newest Homebase action cards from the inbox feed"],
         ["`GET /api/homebase/demo`", "The Homebase demo reel's prompts (`apps/homebase/demo.yaml`)"],
+        ["`GET /api/homebase/briefing`", "Homebase's briefing for today (`?date=YYYY-MM-DD` for another day)"],
+        ["`GET /api/homebase/notifications`", "What the heartbeat noticed, newest first (`?include_acked=true` for seen ones too)"],
+        ["`POST /api/homebase/notifications/{notification_id}/ack`", "Mark a Homebase notification as seen"],
+        ["`POST /api/homebase/check`", "Run Homebase's heartbeat check now; returns the new notifications"],
+        ["`GET /api/homebase/approvals`", "Actions Homebase prepared that wait for your yes or no"],
+        ["`POST /api/homebase/approvals/{approval_id}`", "Approve or reject one (`{\"approve\": true}`)"],
+        ["`GET /api/homebase/activity`", "What the Homebase agent did lately"],
+        ["`GET /api/homebase/made`", "Files Homebase wrote for you (`sandbox/outbox`, `sandbox/out`)"],
+        ["`GET /api/homebase/made/{path:path}`", "One of those files, shown or downloaded"],
+        ["`POST /api/homebase/inbox`", "Upload photos or files into Homebase's inbox (20 MB each; from a phone in LAN mode)"],
       ],
     },
     {

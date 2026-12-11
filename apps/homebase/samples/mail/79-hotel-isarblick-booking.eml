@@ -1,0 +1,17 @@
+From: Hotel Isarblick <stay@isarblick-hotel.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Reservation confirmed: 17-19 November
+Date: Fri, 06 Nov 2026 12:58:00 +0100
+Message-ID: <hotel-isarblick-booking@isarblick-hotel.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Dear Sam Rivera,
+
+your reservation is confirmed. Confirmation number: ISB-20931
+
+Check-in:   2026-11-17 15:00 Europe/Berlin
+Check-out:  2026-11-19 11:00 Europe/Berlin
+Address:    Isarstrasse 40, 80469 Munich
+Room: single, breakfast included, 2 nights.
