@@ -77,7 +77,7 @@
       ],
     },
     {
-      id: "apps", title: "Example apps", intro: "Ten working apps in `apps/`. Switch with the App picker, or start one: `python -m kit --app snap-sort`.",
+      id: "apps", title: "Example apps", intro: "Eleven working apps in `apps/`. Switch with the App picker, or start one: `python -m kit --app snap-sort`.",
       items: [
         { icon: "📚", name: "study-buddy", line: "Drop PDFs or notes, ask with cited answers, or pick the quiz prompt.", how: "`docs`. Prompts: system, quiz.", roles: ["chat", "embed", "rerank?"] },
         { icon: "🧾", name: "snap-sort", line: "Photo of a receipt, whiteboard or fridge: structured JSON and a short summary.", how: "`vision`. Prompts: system, receipt, whiteboard (each with a schema).", roles: ["vision"] },

@@ -4,7 +4,7 @@ A starter kit for building **AI apps that run entirely on your own laptop**. A s
 plain web page, with every model call going to [Lemonade](https://lemonade-server.ai), AMD's local model server.
 No cloud APIs, no accounts, no build step.
 
-Clone it, run one setup script, and you have ten working example apps, a prompt playground, a model benchmark and
+Clone it, run one setup script, and you have eleven working example apps, a prompt playground, a model benchmark and
 building blocks to make your own app by copying a folder and editing a prompt:
 - chat and documents with cited answers;
 - photos, OCR, QR codes and screen capture;
