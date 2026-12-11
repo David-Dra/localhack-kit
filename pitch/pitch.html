@@ -143,6 +143,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   .cmp div span { color: var(--mute); }
   .cmp div.us { border-bottom: 0; }
   .cmp div.us b, .cmp div.us span { color: var(--finish-d); font-weight: 800; }
+  .cmp.tight div { padding: .75cqw 0; font-size: 1.5cqw; }
   .line { font-size: 2.1cqw; font-weight: 700; letter-spacing: -.02em; margin-top: 2.4cqw; }
 
   /* slide 6: business */
@@ -196,9 +197,9 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
       </div>
       <div class="mtab">
         <div><span>Model</span><span>Fits in RAM</span><span>Does my job well</span></div>
-        <div><span>Small model</span><span>Yes</span><span class="q">?</span></div>
-        <div><span>Medium model</span><span>Yes</span><span class="q">?</span></div>
-        <div><span>Large model</span><span>No</span><span class="q">?</span></div>
+        <div><span>Qwen3.5-0.8B</span><span>Yes</span><span class="q">?</span></div>
+        <div><span>Qwen3.5-4B</span><span>Yes</span><span class="q">?</span></div>
+        <div><span>A 30B model</span><span>No</span><span class="q">?</span></div>
       </div>
     </div>
     <div class="foot">Local Hack Berlin · AMD x Copernicus · 11 Dec 2026</div>
@@ -243,28 +244,30 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
     <p class="p" style="margin-top:1.2cqw">Each local model is scored on 48 of my own sorting decisions. The smallest model that reaches the bar wins.</p>
     <div class="rows" style="margin-top:2.4cqw">
       <div class="r cloud"><div class="who">The bar to beat<small>Cloud, GLM 5.3 flash</small></div><div class="cells" style="--c:var(--cloud-d)"></div><div class="v">58.3 %</div></div>
-      <div class="r" data-scan><div class="who">Small local model<small>With harness</small></div><div class="cells" style="--c:#188038"></div><div class="v run">Scoring</div></div>
-      <div class="r" data-scan><div class="who">Bigger local model<small>With harness</small></div><div class="cells" style="--c:#e37400"></div><div class="v run">Scoring</div></div>
+      <div class="r" data-scan><div class="who">Qwen3.5-0.8B<small>Small, 0.8 GB, with harness</small></div><div class="cells" style="--c:#188038"></div><div class="v run">Scoring</div></div>
+      <div class="r" data-scan><div class="who">Qwen3.5-4B<small>5x bigger, 2.8 GB, with harness</small></div><div class="cells" style="--c:#e37400"></div><div class="v run">Scoring</div></div>
     </div>
     <div class="steps3">
-      <div><b>1. Score</b>48 of my real tab and download decisions, sorted by hand. Two local models.</div>
+      <div><b>1. Score</b>48 of my real tab and download decisions, sorted by hand. Two local models: Qwen3.5-0.8B and Qwen3.5-4B.</div>
       <div><b>2. Add a harness</b>Examples and output rules. Then score again.</div>
       <div><b>3. Pick the smallest that passes</b>The smallest model close to the best score wins. If none is good enough: the cloud. The local run sends nothing to the cloud.</div>
     </div>
     <div class="pg">4 / 8</div>
   </section>
 
-  <!-- 5 Comparison -->
-  <section class="slide" data-title="Others" data-path="compared" data-notes="10 s. Not a rival to GAIA: we build on its Hardware Advisor. GAIA uses a 70 % RAM rule.">
-    <div class="kicker" style="--k:var(--ref)"><i></i>How tools help you choose</div>
-    <div class="h">Other tools pick by size.<br>Hand Picked picks by results.</div>
-    <div class="cmp">
-      <div><b>DreamServer</b><span>Installs a full local AI stack</span></div>
-      <div><b>ODS</b><span>Installs a stack</span></div>
-      <div><b>GAIA Hardware Advisor</b><span>Picks a model that fits your RAM</span></div>
-      <div class="us"><b>Hand Picked</b><span>Picks the smallest model that does your job well, measured on your own choices</span></div>
+  <!-- 5 How far it goes -->
+  <section class="slide" data-title="More jobs" data-path="more-jobs" data-notes="15 s. Tabs are only our demo. Any job where you already made the choices works: those choices are the answer key. Built on AMD GAIA: its Hardware Advisor says what fits in RAM. Hand Picked then tests what is good enough for your job. These jobs are examples, not built today.">
+    <div class="kicker" style="--k:var(--learn)"><i></i>How far it goes</div>
+    <div class="h">Any job with past choices.<br>Your choices are the answer key.</div>
+    <div class="cmp tight">
+      <div class="us"><b>Sort tabs and downloads</b><span>How I sorted them before. Today's demo.</span></div>
+      <div><b>Sort receipts for taxes</b><span>Last year's categories</span></div>
+      <div><b>Triage a doctor's inbox</b><span>Labels the staff already gave: appointment, prescription, invoice</span></div>
+      <div><b>File email into folders</b><span>The folders you already use</span></div>
+      <div><b>Draft replies in your voice</b><span>The messages you already sent</span></div>
+      <div><b>Pre-check papers for an office</b><span>The official list of required documents</span></div>
     </div>
-    <p class="line">We build on GAIA. GAIA says what fits. Hand Picked says what is enough.</p>
+    <p class="line" style="margin-top:1.6cqw">Built on AMD GAIA. GAIA tells you which models fit your laptop.<br>Hand Picked tests which one really works for the task at hand.</p>
     <div class="pg">5 / 8</div>
   </section>
 
@@ -326,6 +329,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   });
   // Count-up: the score text runs from 0 to its value while the cells fill.
   const STILL = /still/.test(location.search); // ?still = final state, no animation (used for the PDF)
+  if (STILL) document.head.insertAdjacentHTML('beforeend', '<style>.blk{transition:none!important}.cells.scan i{animation:none!important}</style>');
   function countUp(slide, on) {
     slide.querySelectorAll('.v[data-to]').forEach(v => {
       const to = parseFloat(v.dataset.to), dec = (v.dataset.to.split('.')[1] || '').length;
@@ -351,11 +355,12 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   const MEM = {
     'the-problem':   [['big', 'Biggest model that fits', 70], ['apps', 'Your other apps', 22]],
     'in-one-line':   [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
-    'how-it-works':  [['small', 'Small model', 14], ['mid', 'Bigger model', 34], ['apps', 'Your other apps', 22]],
-    'live':          [['small', 'Small model', 14], ['mid', 'Bigger model', 34], ['apps', 'Your other apps', 22]],
+    'how-it-works':  [['small', 'Qwen3.5-0.8B', 14], ['mid', 'Qwen3.5-4B', 34], ['apps', 'Your other apps', 22]],
+    'live':          [['small', 'Qwen3.5-0.8B', 14], ['mid', 'Qwen3.5-4B', 34], ['apps', 'Your other apps', 22]],
     'compared':      [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
+    'more-jobs':     [['small', 'Tabs', 14], ['job2', 'Receipts', 14], ['mid', 'Inbox', 14], ['apps', 'Your other apps', 22]],
     'business-case': [['small', 'Job 1', 18], ['job2', 'Job 2', 18], ['apps', 'Your other apps', 22]],
-    'next-step':     [['small', 'Trained small model', 12], ['apps', 'Your other apps', 22]],
+    'next-step':     [['small', 'Trained model', 18], ['apps', 'Your other apps', 22]],
     'thank-you':     [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
   };
   const memrow = document.getElementById('memrow'), press = document.getElementById('press');

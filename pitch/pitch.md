@@ -10,7 +10,7 @@ Version:   0.1.0
 Filename:  pitch.md
 Pathname:  pitch/pitch.md
 Purpose:   Text source for the Hand Picked pitch deck (Local Hack Berlin, AMD x Copernicus, 2026-12-11).
-           Eight slides (1 problem, 2 one line, 3 demo video, 4 scores, 5 comparison, 6 business, 7 next step, 8 close), about 2 minutes. Designed deck: pitch/pitch.html (same text, edited by hand).
+           Eight slides (1 problem, 2 one line, 3 demo, 4 scores, 5 more jobs, 6 business, 7 next step, 8 close), about 2 minutes. Designed deck: pitch/pitch.html (same text, edited by hand).
            Plain fallback: pitch/pitch_plain.html, built from this file by pitch/build_html.py.
            Every token in double curly braces is an open number. Fill it only from apps/hand-picked/RESULTS.md (team repo David-Dra/localhack-kit). Never invent a number.
            Check before the demo: grep -rn '{{[A-Z]' pitch/ must print nothing.
@@ -71,18 +71,22 @@ The local run sends nothing to the cloud.
 
 ---
 
-## Other tools pick by size. Hand Picked picks by results.
+## How far it goes: any job with past choices
 
-| Tool | How it helps you choose |
+Your choices are the answer key.
+
+| Job | Answer key |
 |---|---|
-| DreamServer | Installs a full local AI stack |
-| ODS | Installs a stack |
-| GAIA Hardware Advisor | Picks a model that fits your RAM |
-| **Hand Picked** | Picks the smallest model that does your job well, measured on your own choices |
+| Sort tabs and downloads (today's demo) | How I sorted them before |
+| Sort receipts for taxes | Last year's categories |
+| Triage a doctor's inbox | Labels the staff already gave |
+| File email into folders | The folders you already use |
+| Draft replies in your voice | The messages you already sent |
+| Pre-check papers for an office | The official list of required documents |
 
-We build on GAIA. GAIA says what fits. Hand Picked says what is enough.
+Built on AMD GAIA. GAIA tells you which models fit your laptop. Hand Picked tests which one really works for the task at hand.
 
-<!-- 10 s. Not a rival to GAIA: an extension of its Hardware Advisor. GAIA uses a 70 % RAM rule. -->
+<!-- 15 s. Tabs are only our demo. These jobs are examples, not built today. -->
 
 ---
 
