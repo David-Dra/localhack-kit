@@ -23,6 +23,7 @@ import collections
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import re
 import threading
@@ -96,6 +97,9 @@ class Index:
     vectors: np.ndarray | None = None  # one unit-length row per chunk
     model: str = ""  # embedding model the vectors came from
     next_id: int = 1
+    term_postings: dict[str, list[tuple[int, int]]] = field(default_factory=dict, repr=False)
+    term_lengths: list[int] = field(default_factory=list, repr=False)
+    ref_postings: dict[str, list[int]] = field(default_factory=dict, repr=False)
 
     def by_id(self) -> dict[int, Document]:
         return {d.id: d for d in self.docs}
@@ -129,11 +133,13 @@ def load(app: AppSpec) -> Index:
         model=raw.get("model", ""),
         next_id=int(raw.get("next_id", 1)),
     )
+    _build_search_index(idx)
     _cache[key] = (stamp, idx)
     return idx
 
 
 def _save(app: AppSpec, idx: Index) -> None:
+    _build_search_index(idx)
     folder = root(app) / INDEX_DIR
     folder.mkdir(parents=True, exist_ok=True)
     vec_tmp = folder / "vectors.tmp.npy"
@@ -474,15 +480,56 @@ def text_of(app: AppSpec, doc_id: int) -> str:
 
 
 # ---------- finding ----------
+_WORD = re.compile(r"[^\W_]+", re.UNICODE)
+_REFERENCE = re.compile(
+    r"(?<![\w])(?:[A-Z]{2}\d{2}(?:[\s-]?[A-Z0-9]{3,4}){2,8}|[A-Z0-9]+(?:[-_/][A-Z0-9]+)+|\d{4,})(?![\w])",
+    re.I,
+)
+
+
+def _reference_values(text: str) -> list[tuple[str, str]]:
+    return [
+        (normalized, match.group(0))
+        for match in _REFERENCE.finditer(text)
+        if len(normalized := re.sub(r"[^a-z0-9]", "", match.group(0).casefold())) >= 4
+        and not (normalized.isdigit() and len(normalized) == 4 and 1900 <= int(normalized) <= 2099)
+    ]
+
+
+def _build_search_index(idx: Index) -> None:
+    """Build small in-memory term and reference postings alongside the persisted dense vectors."""
+    terms: dict[str, list[tuple[int, int]]] = collections.defaultdict(list)
+    refs: dict[str, list[int]] = collections.defaultdict(list)
+    lengths: list[int] = []
+    for i, chunk in enumerate(idx.chunks):
+        words = _WORD.findall(chunk["text"].casefold())
+        counts = collections.Counter(w for w in words if len(w) > 1)
+        lengths.append(sum(counts.values()))
+        for word, frequency in counts.items():
+            terms[word].append((i, frequency))
+        for ref in {key for key, _ in _reference_values(chunk["text"])}:
+            refs[ref].append(i)
+    idx.term_postings = dict(terms)
+    idx.term_lengths = lengths
+    idx.ref_postings = dict(refs)
+
+
 def search(cfg: Config, app: AppSpec, query: str, k: int = TOP_K) -> list[dict]:
-    """The passages closest to `query`, at most PER_DOC from one document: [{doc, page, text, score}]. With a rerank
-    model, k * docs.CANDIDATES passages are found by embedding and the reranker keeps the best k."""
+    """Hybrid results: semantic similarity, BM25-style term matches, exact references and optional reranking."""
     wide = k * docs.CANDIDATES if docs.reranker(cfg) else k
     hits = _closest(cfg, app, query, wide)
     ranked = docs.rerank(cfg, query, [h["text"] for h in hits], k) if wide > k else None
     if ranked is None:
         return hits[:k]
-    return [hits[i] | {"score": s} for i, s in ranked]
+    reranked = [hits[i] | {"score": s} for i, s in ranked]
+    exact: list[dict] = []
+    exact_docs: set[int] = set()
+    for hit in hits:
+        doc_id = hit["doc"].id
+        if hit["match"] == "reference" and doc_id not in exact_docs:
+            exact.append(hit)
+            exact_docs.add(doc_id)
+    return (exact + [h for h in reranked if h["doc"].id not in exact_docs])[:k]
 
 
 def _closest(cfg: Config, app: AppSpec, query: str, k: int) -> list[dict]:
@@ -492,20 +539,67 @@ def _closest(cfg: Config, app: AppSpec, query: str, k: int) -> list[dict]:
         return []
     q = docs._unit(llm.embed(cfg, [query]))[0]
     scores = idx.vectors @ q
+    n_chunks = len(idx.chunks)
+    lexical = [0.0] * n_chunks
+    matched_terms: dict[int, list[str]] = collections.defaultdict(list)
+    query_terms = list(dict.fromkeys(w for w in _WORD.findall(query.casefold()) if len(w) > 1))
+    avg_len = sum(idx.term_lengths) / max(1, n_chunks)
+    for word in query_terms:
+        posting = idx.term_postings.get(word, [])
+        if not posting:
+            continue
+        df = len(posting)
+        idf = math.log(1 + (n_chunks - df + 0.5) / (df + 0.5))
+        for i, tf in posting:
+            length = idx.term_lengths[i]
+            norm = tf + 1.2 * (0.25 + 0.75 * length / max(avg_len, 1))
+            lexical[i] += idf * tf * 2.2 / norm
+            matched_terms[i].append(word)
+
+    query_refs = {key: raw for key, raw in _reference_values(query)}
+    exact_chunks = {i for ref in query_refs for i in idx.ref_postings.get(ref, [])}
+    # BM25 contributes a bounded lexical signal. Exact references get a larger fixed lift so a match is not lost
+    # when its surrounding words have little semantic resemblance to the query.
+    fused = [
+        float(scores[i]) + 0.35 * lexical[i] / (1 + lexical[i]) + (2.5 if i in exact_chunks else 0)
+        for i in range(n_chunks)
+    ]
+
+    def explanation(i: int) -> tuple[str, list[str]]:
+        exact = [raw for key, raw in query_refs.items() if i in idx.ref_postings.get(key, [])]
+        if exact:
+            return "reference", exact
+        words = matched_terms.get(i, [])
+        if words:
+            return "keyword", words[:5]
+        return "meaning", []
+
     rows: dict[int, list[int]] = {}
     for i, c in enumerate(idx.chunks):
         rows.setdefault(c["doc"], []).append(i)
     # A document ranks by its best chunk, card included (questions often say what a document is, not what's in it),
     # but the passages shown are its own text: the card is the vault's summary, not a quote.
-    best = {d: float(scores[r].max()) for d, r in rows.items()}
+    best_chunk = {d: max(r, key=lambda i: fused[i]) for d, r in rows.items()}
+    best = {d: fused[i] for d, i in best_chunk.items()}
     by_id = idx.by_id()
     hits: list[dict] = []
-    for doc_id in sorted(best, key=lambda d: -best[d]):
+    for doc_id in sorted(best, key=lambda d: (-best[d], d)):
         text_rows = [i for i in rows[doc_id] if not idx.chunks[i].get("card")] or rows[doc_id]
-        for n, i in enumerate(sorted(text_rows, key=lambda i: -scores[i])[:PER_DOC]):
+        for n, i in enumerate(sorted(text_rows, key=lambda i: (-fused[i], i))[:PER_DOC]):
             c = idx.chunks[i]
-            score = best[doc_id] if n == 0 else float(scores[i])
-            hits.append({"doc": by_id[doc_id], "page": c["page"], "text": c["text"], "score": score})
+            source_i = i if explanation(i)[0] != "meaning" else best_chunk[doc_id]
+            match, matched = explanation(source_i)
+            score = float(scores[best_chunk[doc_id]]) if n == 0 else float(scores[i])
+            hits.append(
+                {
+                    "doc": by_id[doc_id],
+                    "page": c["page"],
+                    "text": c["text"],
+                    "score": score,
+                    "match": match,
+                    "matched": matched,
+                }
+            )
         if len(hits) >= k:
             break
     return hits[:k]
@@ -540,6 +634,8 @@ def _passage(app: AppSpec, hit: dict, cited: set[int]) -> dict:
         "page": hit["page"],
         "text": hit["text"],
         "score": round(hit["score"], 3),
+        "match": hit.get("match", "meaning"),
+        "matched": hit.get("matched", []),
         "cited": d.id in cited,
         "flagged": bool(d.flags),
     }

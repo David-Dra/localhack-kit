@@ -679,9 +679,13 @@ const DATA_RENDERERS = [
   (root, data) => {
     if (!Array.isArray(data.passages)) return false;
     const where = (p) => [p.date || "no date", p.path, p.page ? `p.${p.page}` : ""].filter(Boolean).join(" · ");
+    const matched = (p) => p.match === "reference" ? `Exact reference${p.matched?.length ? ` · ${p.matched.join(", ")}` : ""}`
+      : p.match === "keyword" ? `Words${p.matched?.length ? ` · ${p.matched.join(", ")}` : ""}`
+        : "Meaning";
     const quote = (p) => el("blockquote", { class: "passage" },
       el("a", { href: p.url, target: "_blank", rel: "noopener" }, `${p.tag} ${p.title}`),
       el("span", { class: "muted" }, ` ${where(p)}`),
+      el("span", { class: "chip", title: "How this passage matched your search" }, matched(p)),
       p.flagged ? el("span", { class: "chip bad", title: "This document contains text that tries to instruct an AI. The model was told to treat it as data." }, " ⚠ injection") : null,
       el("p", {}, p.text));
     const cited = data.passages.filter((p) => p.cited);

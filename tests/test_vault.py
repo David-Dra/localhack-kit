@@ -193,6 +193,37 @@ def test_the_card_finds_a_document_but_the_quote_is_its_own_text(cfg, app, fake)
     assert not any(h["text"].startswith("Allianz insurance policy\nType:") for h in hits)
 
 
+def test_exact_reference_beats_a_stronger_semantic_match(cfg, app, fake):
+    fake.classify["ref.txt"] = meta("Case HR-4471-22", "2026-01-02", "Letters", kind="letter")
+    fake.classify["washer.txt"] = meta("Bosch washing machine receipt", "2026-01-03", "Receipts", kind="receipt")
+    vault.ingest(cfg, app, "ref.txt", b"Reference HR-4471-22. Payment amount EUR 25.00.")
+    vault.ingest(cfg, app, "washer.txt", b"Bosch washing machine receipt")
+
+    hits = vault.search(cfg, app, "washing HR-4471-22", k=2)
+
+    assert hits[0]["doc"].title == "Case HR-4471-22"
+    assert hits[0]["match"] == "reference"
+    assert "HR-4471-22" in hits[0]["matched"]
+
+
+def test_keyword_matches_are_explained_when_meaning_is_not_enough(cfg, app, fake):
+    fake.classify["memo.txt"] = meta("Kitchen note", "2026-01-02", "Notes", kind="note")
+    vault.ingest(cfg, app, "memo.txt", b"Brokkoli Quiche: 200 grams flour and 3 eggs.")
+
+    hit = vault.search(cfg, app, "Brokkoli Quiche", k=1)[0]
+
+    assert hit["match"] == "keyword"
+    assert set(hit["matched"]) == {"brokkoli", "quiche"}
+
+
+def test_a_year_is_not_mislabeled_as_an_exact_reference(cfg, app, fake):
+    vault.ingest(cfg, app, "invoice.txt", INVOICE)
+
+    hit = vault.search(cfg, app, "2025", k=1)[0]
+
+    assert hit["match"] == "keyword"
+
+
 @pytest.mark.parametrize(
     ("date", "expected"),
     [
