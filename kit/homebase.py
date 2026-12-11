@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import logging
 from pathlib import Path
@@ -29,28 +28,23 @@ def _describe(tool) -> tuple[str, str] | None:
 
 
 def tools(root: Path) -> list[dict]:
-    """Every tool in every skill module, sorted by group then name. A broken module is skipped, not fatal."""
-    skills = _app_dir(root) / "skills"
-    out: list[dict] = []
-    if not skills.is_dir():
-        return out
-    for path in sorted(skills.glob("*.py")):
-        if path.name.startswith("_"):
-            continue
-        try:
-            spec = importlib.util.spec_from_file_location(f"homebase_skill_{path.stem}", path)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-        except Exception as e:  # noqa: BLE001 (a skill module may be half written)
-            log.warning("homebase skill %s not loaded: %s", path.name, e)
-            continue
-        group = str(getattr(mod, "GROUP", path.stem))
-        found = getattr(mod, "TOOLS", None) or []
-        pairs = found.items() if isinstance(found, dict) else ((None, t) for t in found)
-        for key, t in pairs:
-            d = _describe(t) or ((str(key), "") if key else None)
-            if d:
-                out.append({"name": str(key) if key else d[0], "group": group, "description": d[1]})
+    """Every tool the agent gets, sorted by group then name: the same loader as the agent (apps/homebase/tools.py),
+    so the wall can never list a tool the agent lacks. A broken module is skipped there, not fatal."""
+    from kit.capabilities.agent import load_tools
+
+    app_dir = _app_dir(root)
+    if not (app_dir / "tools.py").is_file():
+        return []
+    try:
+        found = load_tools(app_dir)
+    except Exception as e:  # noqa: BLE001 (no skill loads yet)
+        log.warning("homebase tools not loaded: %s", e)
+        return []
+    out = []
+    for fn in found:
+        d = _describe(fn)
+        if d:
+            out.append({"name": d[0], "group": str(getattr(fn, "group", "other")), "description": d[1]})
     return sorted(out, key=lambda t: (t["group"], t["name"]))
 
 

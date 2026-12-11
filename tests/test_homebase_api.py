@@ -12,22 +12,39 @@ def _client(cfg, root):
     return TestClient(create_app(replace(cfg, root=root)))
 
 
-def test_tools_reads_skills_and_skips_broken(cfg, tmp_path):
-    skills = tmp_path / "apps" / "homebase" / "skills"
-    skills.mkdir(parents=True)
-    (skills / "email.py").write_text(
-        'GROUP = "email"\n'
-        'TOOLS = [{"type": "function", "function": {"name": "send_email", "description": "Send a mail"}}]\n'
+def test_tools_lists_what_the_agent_loads(cfg, tmp_path):
+    """The wall uses the agent's own loader (apps/homebase/tools.py), so it lists exactly the agent's tools."""
+    app = tmp_path / "apps" / "homebase"
+    app.mkdir(parents=True)
+    (app / "tools.py").write_text(
+        "def send_email(to: str) -> str:\n"
+        '    """Send a mail."""\n'
+        '    return "ok"\n'
+        "def split_bill(total: float) -> str:\n"
+        '    """Split it."""\n'
+        '    return "ok"\n'
+        'send_email.group = "email"\n'
+        'split_bill.group = "money"\n'
+        "TOOLS = [split_bill, send_email]\n"
     )
-    (skills / "money.py").write_text('GROUP = "money"\nTOOLS = [{"name": "split_bill", "description": "Split it"}]\n')
-    (skills / "broken.py").write_text("this is not python(\n")
-    (skills / "_private.py").write_text('GROUP = "x"\nTOOLS = [{"name": "hidden"}]\n')
     r = _client(cfg, tmp_path).get("/api/homebase/tools")
     assert r.status_code == 200
     assert r.json()["tools"] == [
-        {"name": "send_email", "group": "email", "description": "Send a mail"},
-        {"name": "split_bill", "group": "money", "description": "Split it"},
+        {"name": "send_email", "group": "email", "description": "Send a mail."},
+        {"name": "split_bill", "group": "money", "description": "Split it."},
     ]
+
+
+def test_the_real_app_lists_every_skill_module(cfg):
+    """Every skill module loads; one that fails (a dataclass loaded without sys.modules) drops off the wall."""
+    from pathlib import Path
+
+    from kit import homebase
+
+    root = Path(__file__).resolve().parent.parent
+    groups = {t["group"] for t in homebase.tools(root)}
+    modules = {p.stem for p in (root / "apps" / "homebase" / "skills").glob("*.py") if not p.name.startswith("_")}
+    assert modules <= groups
 
 
 def test_tools_empty_without_app(cfg, tmp_path):
