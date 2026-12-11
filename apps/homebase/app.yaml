@@ -1,0 +1,10 @@
+title: Homebase
+description: One private inbox for emails, documents and phone photos. A local agent sorts each item and prepares drafts; nothing is ever sent or paid.
+entry: agent
+ui: text
+agent_backend: auto   # GAIA if installed, else the plain tool-calling loop
+max_steps: 12
+toolbox: all
+# A small model can't pick from 30+ tools at once: first ask it which skill groups (skills/<group>.py) the request
+# needs, then run the agent with only those groups' tools (prompts/_route.md).
+tool_routing: true

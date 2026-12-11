@@ -327,9 +327,52 @@ def run_agent(
     return r
 
 
+ROUTE_PROMPT = "_route"
+MAX_GROUPS = 3
+
+
+def route_tools(cfg: Config, app: AppSpec, query: str, tools: list[Callable], model: str | None = None):
+    """app.yaml `tool_routing: true`: ask the chat model which tool groups (fn.group) the request needs (1-3) and
+    keep only those groups' tools; a tool without a group (the toolbox) always stays. Returns (tools, step) where
+    step is a record for the result's steps, or None when routing is off or there is nothing to choose from.
+    A routing answer that names no known group keeps every tool, so routing can only narrow, never break, a run."""
+    if not app.options.get("tool_routing"):
+        return tools, None
+    groups: dict[str, str] = {}
+    for fn in tools:
+        g = getattr(fn, "group", None)
+        if g and g not in groups:
+            groups[g] = getattr(fn, "group_doc", "") or ""
+    if len(groups) <= 1:
+        return tools, None
+    listing = "\n".join(f"- {g}: {doc}" if doc else f"- {g}" for g, doc in groups.items())
+    prompt = render(app.dir, ROUTE_PROMPT, input=query, groups=listing)
+    schema = {
+        "type": "object",
+        "properties": {
+            "groups": {"type": "array", "items": {"type": "string", "enum": list(groups)}, "maxItems": MAX_GROUPS}
+        },
+        "required": ["groups"],
+        "additionalProperties": False,
+    }
+    try:
+        r = llm.chat_json(cfg, [{"role": "user", "content": prompt}], schema, model=model)
+        picked = r.data.get("groups") if isinstance(r.data, dict) else None
+    except llm.LemonadeError:
+        raise
+    except Exception as e:  # noqa: BLE001 - a bad routing answer means: run with every tool
+        return tools, {"tool": "route", "args": {"query": query}, "result": f"error: {e} (kept all groups)"}
+    chosen = [g for g in dict.fromkeys(picked or []) if g in groups][:MAX_GROUPS]
+    if not chosen:
+        return tools, {"tool": "route", "args": {"query": query}, "result": "no group picked (kept all groups)"}
+    kept = [fn for fn in tools if getattr(fn, "group", None) in (None, *chosen)]
+    return kept, {"tool": "route", "args": {"query": query}, "result": f"groups: {', '.join(chosen)}", "groups": chosen}
+
+
 def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     system = render(app.dir, req.prompt, input=req.input)
     tools = load_tools(app.dir)  # before the snapshot: files a tools module sets up on import aren't this run's work
+    tools, route_step = route_tools(cfg, app, req.input, tools, model=req.model)
     before = sandbox.snapshot(app)
     result = run_agent(
         cfg,
@@ -340,5 +383,9 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
         backend=str(app.options.get("agent_backend", "auto")),
         model=req.model,
     )
+    if route_step:
+        result.data["steps"] = [route_step, *result.data.get("steps", [])]
+        if "groups" in route_step:
+            result.data["groups"] = route_step["groups"]
     result.data["files"] = sandbox.changed(app, before)
     return result
