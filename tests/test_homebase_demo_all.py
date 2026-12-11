@@ -44,6 +44,17 @@ def test_the_demo_reaches_every_tool():
     assert len({p["prompt"] for p in prompts}) == len(prompts), "a prompt is listed twice"
 
 
+def test_the_demo_is_100_chains_of_at_most_3_groups():
+    """100 requests, each a chain of 3+ tool calls; at most 3 groups each, since the router picks 1-3."""
+    prompts = yaml.safe_load((APP / "demo-all.yaml").read_text(encoding="utf-8"))["prompts"]
+    tools = skill_tools()
+    assert len(prompts) == 100
+    short = [p["prompt"] for p in prompts if len(p["tools"]) < 3]
+    assert not short, f"fewer than 3 tools: {short}"
+    wide = [p["prompt"] for p in prompts if len({tools[t] for t in p["tools"]}) > 3]
+    assert not wide, f"more than 3 skill groups: {wide}"
+
+
 def test_the_import_sample_exists():
     """The mailbox the import prompt names is in samples/, so a fresh sandbox has it."""
     assert (APP / "samples" / "imports" / "old-account.mbox").is_file()

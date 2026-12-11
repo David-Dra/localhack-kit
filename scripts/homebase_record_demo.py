@@ -1,9 +1,9 @@
-"""Record the every-tool demo: run each prompt of apps/homebase/demo-all.yaml against a running kit server and save
-what really happened (Lemonade's routing decision, the skill groups, every tool call, the answer, the time) to
-apps/homebase/demo-recording.json. web/routing.html replays it.
+"""Record the GAIA routing demo: run each of the 100 requests in apps/homebase/demo-all.yaml against a running kit
+server and save what really happened (the agent backend, Lemonade's routing decision, the skill groups, every tool
+call, the answer, the time) to apps/homebase/demo-recording.json. web/routing.html replays it.
 
     .venv/bin/python -m kit --app homebase          # in one terminal
-    .venv/bin/python scripts/homebase_record_demo.py  # in another; ~1 minute per prompt on a laptop
+    .venv/bin/python scripts/homebase_record_demo.py  # in another; 1-8 minutes per request, so run it for hours
     .venv/bin/python scripts/homebase_record_demo.py --only 7 12   # re-record prompts 7 and 12 (1-based)
 
 Only talks to the local server (default http://127.0.0.1:8000). Each prompt is saved as soon as it finishes, so an

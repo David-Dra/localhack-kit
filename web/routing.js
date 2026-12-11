@@ -515,7 +515,7 @@
     if (start.has("play")) playAll();
     else if (start.has("run")) go(Number(start.get("run")) - 1);
     window.kitPalette?.provide(() => [
-      { title: "▶ Play the routing demo", hint: "every tool, recorded", run: playAll },
+      { title: "▶ Play the routing demo", hint: "100 recorded requests, every tool", run: playAll },
     ]);
   }
   init();

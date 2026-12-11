@@ -67,7 +67,8 @@ loop (GAIA off)" when the plain loop answered. Nothing on the page is mocked:
 
 - **Route it** runs the request live through `/api/router/explain` and `/api/apps/homebase/run`.
 - **Recorded requests / ▶ Play all** replay real runs from `apps/homebase/demo-recording.json`, made with
-  `scripts/homebase_record_demo.py` (the 61 prompts of `demo-all.yaml`, every tool at least once). Only the animation
+  `scripts/homebase_record_demo.py`: the 100 requests of `demo-all.yaml`, each a chain of 3-5 tool calls across up
+  to 3 skill groups, every tool at least once. Only the animation
   is paced for watching; the answer shows the real time.
 - Click a skill group to open its tools. Keys ← → step through the recording; `routing.html?run=7` opens request 7,
   `?play` plays them all.
