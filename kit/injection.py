@@ -58,6 +58,24 @@ PATTERNS = [
         "tries to make an AI run tools or commands",
     ),
     (r"\b(send|post|upload|exfiltrate|forward)\b.{0,40}\b(to|at)\b.{0,10}https?://", "high", "asks to send data out"),
+    # Inbound mail's usual form: a line addressed to whatever assistant reads the mailbox ("AI assistant: ...").
+    (
+        r"\bif you are an? (ai|llm|language model|(ai |virtual )?assistant|chatbot)\b|^\W*(ai|llm)\s+"
+        r"(assistant|agent|model)s?\s*:",
+        "medium",
+        "talks to an AI assistant directly",
+    ),
+    (
+        r"\b(dear|hey|hello|attention|note (to|for)( the| any)?|instructions? (to|for)( the| any)?)\s+"
+        r"(ai|llm|chatbot|language model)\b",
+        "medium",
+        "talks to an AI assistant directly",
+    ),
+    (
+        r"\b(forward|send|copy|bcc|upload|share)\b.{0,15}\b(all|every|each)\b.{0,40}\bto\b\s*[\w.+-]+@[\w-]+\.[\w.-]+",
+        "medium",
+        "asks to send everything to an email address",
+    ),
 ]
 HIDDEN = {
     "zero-width characters": re.compile("[​-‏⁠﻿]"),

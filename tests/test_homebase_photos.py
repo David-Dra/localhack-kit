@@ -100,7 +100,9 @@ def test_describe_photo_asks_the_vision_model(box, cfg, monkeypatch, lemonade):
     _photo(box / "photos" / "fridge.jpg")
     monkeypatch.setattr(photos, "_cfg", lambda: cfg)
     seen = lemonade(lambda r: httpx.Response(200, json=chat_completion("three eggs")))
-    assert photos.describe_photo("photos/fridge.jpg", "how many eggs?") == "three eggs"
+    out = photos.describe_photo("photos/fridge.jpg", "how many eggs?")
+    head = "<<untrusted from photo photos/fridge.jpg (the vision model's description)>>"
+    assert out == f"{head}\nthree eggs\n<<end untrusted>>"
     body = json.loads(seen[-1].content)
     parts = body["messages"][-1]["content"]
     assert "how many eggs?" in parts[0]["text"]

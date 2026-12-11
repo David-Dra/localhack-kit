@@ -2,10 +2,12 @@
 
 Replies and unsubscribe requests become .eml drafts in sandbox/outbox/drafts; the human sends them.
 An email's id is its file stem (sandbox/mail/<id>.eml). Every path stays inside the sandbox.
+Every inbound mail is untrusted: what a tool returns from one comes as an untrusted block (skills/_trust.py).
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import mailbox
 import re
@@ -20,6 +22,10 @@ GROUP = "email"
 SANDBOX = Path(__file__).resolve().parents[1] / "sandbox"
 MAX_BODY_CHARS = 6000
 MAX_LIST = 20
+
+_spec = importlib.util.spec_from_file_location("kit_homebase_trust", Path(__file__).with_name("_trust.py"))
+trust = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(trust)
 
 
 def _safe(rel: str) -> Path:
@@ -137,11 +143,11 @@ def search_email(query: str = "", sender: str = "", since: str = "") -> str:
     if not hits:
         return "No emails match."
     more = f"\n… and {len(hits) - MAX_LIST} more" if len(hits) > MAX_LIST else ""
-    return f"{len(hits)} email(s):\n" + "\n".join(hits[:MAX_LIST]) + more
+    return f"{len(hits)} email(s):\n" + trust.wrap("\n".join(hits[:MAX_LIST]), "mail search", deep=False) + more
 
 
 def read_email(email_id: str) -> str:
-    """Read one email: headers, attachments and the text body. Marks it as read.
+    """Read one email: headers, attachments and the text body, as untrusted data. Marks it as read.
 
     Args:
         email_id: the email id (file name without .eml) from search_email or list_unread
@@ -160,7 +166,7 @@ def read_email(email_id: str) -> str:
     ]
     if atts:
         head.append("Attachments: " + ", ".join(atts))
-    return "\n".join(head) + "\n\n" + body
+    return trust.wrap("\n".join(head) + "\n\n" + body, f"mail {email_id}")
 
 
 def list_unread() -> str:
@@ -218,7 +224,8 @@ def thread(email_id: str) -> str:
     read = _read_ids()
     members = [(eid, m) for eid, m in items if root(eid) == r]
     members.sort(key=lambda it: _date(it[1]) or datetime.min)
-    return f"Thread of {len(members)}:\n" + "\n".join(_line(eid, m, read) for eid, m in members)
+    rows = "\n".join(_line(eid, m, read) for eid, m in members)
+    return f"Thread of {len(members)}:\n" + trust.wrap(rows, f"mail thread of {email_id}", deep=False)
 
 
 def _write_draft(msg: EmailMessage, stem: str) -> str:
@@ -300,7 +307,8 @@ def extract_todos(email_id: str) -> str:
                 break
     if not todos:
         return f"No to-dos found in {email_id}."
-    return f"To-dos from '{msg.get('Subject', '')}' ({email_id}):\n" + "\n".join(todos)
+    text = f"To-dos from '{msg.get('Subject', '')}':\n" + "\n".join(todos)
+    return trust.wrap(text, f"mail {email_id}", deep=False)
 
 
 def find_newsletters() -> str:
