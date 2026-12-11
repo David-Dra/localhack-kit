@@ -7,49 +7,55 @@ vision and embedding bursts, the CPU does OCR. The offline guard is on.
 
 ## Script
 
-### 0:00-0:10 Hook (real speed)
-Show: the taskbar, click Wi-Fi **off**, then the Homebase page with the offline badge.
-Voice: "My whole inbox, my papers, my phone photos. Wi-Fi is off. Everything you see runs on this laptop."
-Prompt: `What needs me today?` → `daily_briefing` (email + calendar + tasks groups light up).
+The page is `web/homebase.html`: an ask box, the inbox timeline with action cards, and the tool wall
+("N tools used · 0 bytes to the cloud"). **▶ Demo reel** runs the 25 prompts of `apps/homebase/demo.yaml` in this
+order; the table below is that list. 106 tools in 17 groups: for each prompt the router first picks 1-3 groups, then
+the agent picks the tools inside them.
 
-### 0:10-1:35 Beats (recorded at real speed, played at x4)
+### 0:00-0:10 Hook (real speed)
+Show: the taskbar, click Wi-Fi **off**, then the Homebase page.
+Voice: "My whole inbox, my papers, my phone photos. Wi-Fi is off. Everything you see runs on this laptop."
+Prompt: beat 1, `What needs my attention today?` → `daily_briefing`.
+
+### 0:10-1:35 Beats 2-25 (▶ Demo reel, recorded at real speed, played at x4)
 Keep the tool wall in frame: each tool tile lights up as it is called. One beat ≈ 3 s on screen.
 
-| # | Prompt (type exactly) | Expected tools | Show |
-|---|----------------------|----------------|------|
-| 1 | `Process my inbox` | `process_inbox` → `check_email`, `tasks_from_inbox` | sorted inbox, 3 new tasks |
-| 2 | `Anything suspicious in there?` | `check_email`, `quarantine_email` | phishing mail moved to quarantine, reason shown |
-| 3 | `Find the email from the landlord about the heating` | `search_email` | the mail opens |
-| 4 | `Reply that Tuesday morning works` | `draft_reply` | draft with a "not sent" badge |
-| 5 | `When am I free next week for 1 hour?` | `find_free_slots` | three slots |
-| 6 | `Book the dentist in the first slot` | `book_appointment` | `.ics` in the calendar, nothing sent |
-| 7 | `Remind me to bring the insurance card` | `add_reminder` | reminder on the day |
-| 8 | `Read the invoice in this email` | `extract_invoice` | amount, IBAN, due date as fields |
-| 9 | `Make a payment QR for it` | `payment_qr` | EPC QR code, "not paid" badge |
-| 10 | `Which subscriptions am I paying for?` | `find_subscriptions` | list with monthly total |
-| 11 | `Compare the two electricity offers` | `compare_offers` | table, cheaper one marked |
-| 12 | `Cancel the gym` | `draft_cancellation` | letter draft with the notice date |
-| 13 | `File this PDF` | `file_document` | moved to Documents/Insurance |
-| 14 | `What deadlines are in my documents?` | `find_deadlines` | dated list |
-| 15 | `Black out my bank details before I share this` | `redact` | redacted PDF preview |
-| 16 | `Fill the school registration form from my data` | `fill_form` | filled form, gaps highlighted |
-| 17 | `Save the sender as a contact` | `contact_from_email` | contact card |
-| 18 | `Put my Lisbon trip in the calendar` | `add_trip_to_calendar` | flight + hotel events |
-| 19 | (drop a photo of a letter) `What does this say?` | `read_photo_text` | OCR text next to the photo |
-| 20 | `Keep it as a document` | `photo_to_document` | cleaned PDF in Documents |
-| 21 | `Which warranties run out this year?` | `warranties` | list with dates |
-| 22 | `Can I still return the headphones?` | `return_windows` | "yes, until …" |
-| 23 | `Make a calendar for Mum's antibiotics, 3 times a day for 7 days` | `medication_ics` | 21 events |
-| 24 | `Translate the letter from the tax office` | `translate` | side-by-side text |
-| 25 | `Explain it like I'm 12` | `explain_simply` | five short lines |
+| # | Prompt (as in demo.yaml) | Group: expected tools | Show |
+|---|--------------------------|-----------------------|------|
+| 1 | `What needs my attention today?` | tasks: `daily_briefing` | briefing in the timeline |
+| 2 | `Process my inbox.` | intake: `process_inbox` | inbox sorted into action cards |
+| 3 | `Summarise the thread with my landlord about the rent.` | email: `thread` | short thread summary |
+| 4 | `Draft a polite reply to the landlord saying I will pay on Friday.` | email: `draft_reply` | draft, nothing sent |
+| 5 | `Book a dentist check-up next week in the morning.` | calendar: `book_appointment` | `.ics` event, nothing sent |
+| 6 | `When am I free next week for one hour?` | calendar: `find_free_slots` | free slots |
+| 7 | `Make a payment QR for the electricity invoice.` | money: `extract_invoice`, `payment_qr` | amount, IBAN, due date + QR, nothing paid |
+| 8 | `Which subscriptions renew soon, and what do they cost per year?` | money: `find_subscriptions` | list with yearly cost |
+| 9 | `Compare the two home insurance offers.` | money: `compare_offers` | comparison, cheaper one named |
+| 10 | `When can I cancel my rental contract?` | documents: `find_deadlines` | notice date |
+| 11 | `Redact my November payslip so I can send it to the landlord.` | documents: `redact` | redacted copy |
+| 12 | `Fill in the rental application form with my details.` | forms: `fill_form` | filled form, gaps listed |
+| 13 | `Save Jonas's contact details from his email.` | people: `contact_from_email` | contact card |
+| 14 | `Put my Lisbon trip in the calendar.` | travel: `add_trip_to_calendar` | trip events |
+| 15 | `Make a packing list for Lisbon, 11 nights.` | travel: `packing_list` | packing list |
+| 16 | `Make a to-do list from my unread emails.` | tasks: `tasks_from_inbox` | to-dos |
+| 17 | `Is the mail from my bank real?` | security: `check_email` | verdict with reasons |
+| 18 | `Read the parking fine photo and tell me what to pay by when.` | photos + car: `read_photo_text`, `parking_fine` | amount and deadline from the photo |
+| 19 | `Which warranties and return windows are running out?` | home: `warranties`, `return_windows` | dated list |
+| 20 | `Draft a cancellation letter for my gym membership.` | home: `draft_cancellation` | letter draft |
+| 21 | `Explain the letter from the tax office simply.` | language: `explain_simply` | a few plain lines |
+| 22 | `Which check-ups are due, and what family events are coming up?` | health: `appointments_due`, `family_events` | due check-ups + events |
+| 23 | `Unsubscribe me from newsletters.` | email: `draft_unsubscribe` | unsubscribe drafts |
+| 24 | `Add milk, eggs and coffee to my shopping list.` | shopping: `add_to_list` | shopping list |
+| 25 | `Write a note with ideas for Mia's birthday present.` | notes: `write_note` | saved note |
 
 ### 1:35-1:55 Hardware panel (real speed)
-Show: the hardware panel (or Task Manager with NPU + GPU graphs) while re-running beat 19.
+Show: Task Manager with NPU + GPU graphs while re-running beat 18.
 Voice: "The agent that picks the tools lives on the NPU: always on, a few watts. Reading photos and searching
 documents are short bursts on the iGPU. OCR runs on the CPU. No cloud, no account."
 
 ### 1:55-2:00 Close
-Show: Wi-Fi still off, the tool wall fully lit. Text: "Homebase. Your inbox, on your machine."
+Show: Wi-Fi still off, the tool wall with its "N tools used · 0 bytes to the cloud" line. Text: "Homebase. Your
+inbox, on your machine."
 
 ## Q&A prep
 
@@ -57,14 +63,14 @@ Show: Wi-Fi still off, the tool wall fully lit. Text: "Homebase. Your inbox, on 
    leave the machine, it works offline and costs nothing per request.
 2. **What runs on the NPU?** The agent model that reads the request, picks the tool group and writes the tool call. It
    runs all the time, so it goes on the most power-efficient unit. Vision and embeddings burst on the iGPU, OCR on the CPU.
-3. **What if the model picks the wrong tool?** Routing first narrows ~40 tools to one group of 2-5, so the choice is
-   small. Every action is reversible: drafts, QR codes, `.ics` files, nothing sent or paid. The tool wall shows every
+3. **What if the model picks the wrong tool?** Routing first narrows 106 tools in 17 groups to 1-3 groups, so the
+   choice is small. Every action is reversible: drafts, QR codes, `.ics` files, nothing sent or paid. The tool wall shows every
    call, and the benchmark (`apps/_bench/suite.yaml`, `tool-inbox-*`) measures tool choice per model.
 4. **Privacy?** Offline guard on (no outbound sockets), no telemetry, files stay in the app folder, `redact` before sharing.
 5. **Is there cloud routing?** Optional and off. `--online` exists for web tools only; the demo runs with Wi-Fi off.
 6. **What does GAIA do?** It is the agent backend: Lemonade serves the models on NPU/iGPU, GAIA runs the tool loop.
-7. **How do I add a tool?** Write a typed Python function with a docstring in `apps/homebase/tools.py`, add it to a
-   group; the schema comes from the signature. A test fakes Lemonade.
+7. **How do I add a tool?** Write a typed Python function with a docstring in a group file under
+   `apps/homebase/skills/`; the schema comes from the signature. A test fakes Lemonade.
 8. **Which models?** The ones in the machine's profile (`profiles/*.yaml`), pulled ahead of time; nothing downloads at runtime.
 9. **How fast is it?** Show the real-speed beats: tool choice in about a second on the NPU; the x4 is only for the video.
 10. **Does it send email or pay?** No. It drafts and prepares; a human presses send or scans the QR in their bank app.
@@ -74,10 +80,10 @@ Show: Wi-Fi still off, the tool wall fully lit. Text: "Homebase. Your inbox, on 
 - [ ] Ryzen AI laptop on mains power, performance mode, notifications off, screen 1920x1080.
 - [ ] `lemonade config` shows `max_loaded_models=2` (else `lemonade config set max_loaded_models=2`), so the agent
       model and the vision model stay loaded together.
-- [ ] Demo data loaded (inbox, documents, photos); the phishing mail and the gym contract are in place.
-- [ ] Warm-up: run beats 1, 8 and 19 once so every model is loaded before recording.
+- [ ] Demo data loaded (inbox, documents, photos); see `samples/README.md`.
+- [ ] Warm-up: run beats 1, 7 and 18 once so every model is loaded before recording.
 - [ ] `.venv/bin/python -m kit.smoke` prints all PASS.
-- [ ] Wi-Fi off, offline badge visible; hardware panel / Task Manager NPU graph visible.
+- [ ] Wi-Fi off; Task Manager NPU graph visible.
 - [ ] Record each section separately; speed up 0:10-1:35 to x4 in the edit.
 
 ## Live check (Qwen3-4B, Mac)
