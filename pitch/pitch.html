@@ -325,12 +325,14 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
     if (m) { cells.dataset.n = Math.round(parseFloat(m[1]) / 100 * N); r.querySelector('.v').dataset.to = m[1]; } else cells.classList.add('empty');
   });
   // Count-up: the score text runs from 0 to its value while the cells fill.
+  const STILL = /still/.test(location.search); // ?still = final state, no animation (used for the PDF)
   function countUp(slide, on) {
     slide.querySelectorAll('.v[data-to]').forEach(v => {
       const to = parseFloat(v.dataset.to), dec = (v.dataset.to.split('.')[1] || '').length;
       if (!on) { v.textContent = (0).toFixed(dec) + ' %'; return; }
+      if (STILL) { v.textContent = v.dataset.to + ' %'; return; }
       const t0 = performance.now(), dur = 1100;
-      const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const step = now => { const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
         v.textContent = (to * e).toFixed(dec) + ' %'; if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
@@ -339,7 +341,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
     slide.querySelectorAll('.cells[data-n]').forEach(c => {
       const n = +c.dataset.n, col = getComputedStyle(c).getPropertyValue('--c');
       [...c.children].forEach((i, k) => {
-        i.style.transitionDelay = on ? (k * 18) + 'ms' : '0ms';
+        i.style.transitionDelay = on && !STILL ? (k * 18) + 'ms' : '0ms'; if (STILL) i.style.transition = 'none';
         i.style.background = on && k < n ? col : '';
       });
     });

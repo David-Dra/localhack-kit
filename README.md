@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml)
 
+**Pitch:** [open the deck](https://htmlpreview.github.io/?https://github.com/David-Dra/localhack-kit/blob/main/pitch/pitch.html) · [PDF](pitch/pitch.pdf) · [2-minute script](pitch/pitch_script_2min.md)
+
 **Hand Picked: your inbox, handled on your own laptop.** Hand Picked reads your emails, letters and phone photos. It sorts each one and
 prepares the next step: a reply draft, a payment QR code, a calendar file. A local agent does this with over 100 tools.
 Nothing is paid, and sending or deleting waits for your approval. Wi-Fi can be off.
