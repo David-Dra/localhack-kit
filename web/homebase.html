@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Homebase · localhack-kit</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
@@ -13,73 +13,193 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <style>
-    .hb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    /* Today and the chat on the left, what waits on you on the right; one column on a phone (today, waiting, chat). */
+    .wrap.hb { max-width: 76rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem;
+      grid-template-areas: "today" "side" "chat"; padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
     .hb > * { min-width: 0; }
-    @media (min-width: 60rem) { .hb { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .hb .wide { grid-column: 1 / -1; } }
-    .hb h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
-    .counter { font-variant-numeric: tabular-nums; color: var(--fg-strong); font-weight: 500; }
-    .ask { display: grid; gap: .6rem; }
-    .ask textarea { width: 100%; min-height: 3.2rem; }
-    .ask .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-    .answer { white-space: pre-wrap; margin: .6rem 0 0; }
-    .steps { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .85rem; color: var(--fg-2); }
-    .steps code { color: var(--fg-strong); }
-    .timeline { display: grid; gap: .7rem; }
-    .acard { background: var(--raised); border-radius: .75rem; padding: .7rem .8rem; display: grid; gap: .3rem; }
-    .acard .meta { font-size: .78rem; color: var(--muted); }
-    .acard .title { font-weight: 500; color: var(--fg-strong); }
-    .acard .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
-    .acard .out { font-size: .85rem; white-space: pre-wrap; color: var(--fg-2); }
+    @media (min-width: 60rem) {
+      .wrap.hb { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "today side" "chat side";
+        align-items: start; column-gap: 2.5rem; }
+      .hb .side { position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+    }
+    .today { grid-area: today; } .side { grid-area: side; } .chat { grid-area: chat; }
+    .hb h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
+    .num { font-variant-numeric: tabular-nums; }
+    .wrapall { overflow-wrap: anywhere; }
+
+    /* Today: greeting, one-paragraph summary, sections as short lists with a muted left column */
+    .today .date { margin: 0; }
+    .today .summary { font-size: 1.1rem; color: var(--fg-strong); margin: .4rem 0 1rem; max-width: 40rem; text-wrap: pretty; }
+    .today .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .today .bar .meta { margin-left: .2rem; }
+    .brief { display: grid; gap: 1.1rem; margin-top: 1.4rem; }
+    .brief h3 { font-size: .95rem; margin: 0 0 .3rem; }
+    .brief ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+    .brief li { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: .6rem; font-size: .95rem; }
+    .brief li .when { color: var(--muted); font-size: .8rem; padding-top: .15rem; font-variant-numeric: tabular-nums; }
+    .brief li.high .text::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--warn); margin-right: .45rem; vertical-align: middle; }
+    .brief li .src { color: var(--muted); font-size: .8rem; }
+    .skel { display: block; height: .9rem; border-radius: .4rem; background: var(--raised); margin: .45rem 0; }
+    .skel.w2 { width: 70%; } .skel.w3 { width: 45%; }
+    #bell { position: relative; }
+    #bell .count { margin-left: .3rem; font-variant-numeric: tabular-nums; }
+    #bell.has { border-color: var(--warn); }
+    .upload-line:empty { display: none; }
+
+    /* tabs on the side: Waiting on you, Made, Activity, Tools */
+    .tabs { display: flex; flex-wrap: wrap; gap: .15rem; margin-bottom: 1rem; }
+    .tabs button { background: transparent; color: var(--muted); border-color: transparent; padding: .3rem .6rem;
+      font-size: .9rem; font-weight: 500; white-space: nowrap; }
+    .tabs button:hover:not(:disabled) { background: var(--raised); color: var(--fg-strong); }
+    .tabs button[aria-selected="true"] { background: var(--raised); color: var(--fg-strong); }
+    .tabs .badge { margin-left: .35rem; }
+    .panel[hidden] { display: none; }
+    .stack { display: grid; gap: .8rem; }
+
+    /* approval and action cards: one container level, details as a short label/value list */
+    .item { display: grid; gap: .45rem; padding: .9rem; }
+    .item .head { display: flex; align-items: baseline; gap: .5rem; }
+    .item .title { font-weight: 500; color: var(--fg-strong); flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .item dl { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr); gap: .2rem .6rem; margin: 0; font-size: .9rem; }
+    .item dt { color: var(--muted); font-size: .8rem; padding-top: .1rem; }
+    .item dd { margin: 0; overflow-wrap: anywhere; }
+    .item pre.content { font: .88rem/1.5 var(--font-sans); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0;
+      background: var(--canvas); border-radius: .5rem; padding: .5rem .6rem; max-height: 14rem; overflow-y: auto; }
+    .item .acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .item .acts button { padding: .35rem 1rem; }
+    .item .out { font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg-2); }
+    .item .out:empty { display: none; }
+    .item.done { opacity: .6; }
+    .empty { color: var(--muted); margin: .2rem 0; }
+
+    /* made: name and when on the left, a preview under it */
+    .made { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+    .made li { display: grid; gap: .35rem; }
+    .made .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+    .made .name { font-weight: 500; color: var(--fg-strong); overflow-wrap: anywhere; min-width: 0; }
+    .made img { max-width: min(100%, 14rem); border-radius: .6rem; background: #fff; display: block; }
+    .made pre { font: .78rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0;
+      background: var(--raised); border-radius: .6rem; padding: .5rem .6rem; max-height: 12rem; overflow-y: auto; }
+    .made details summary { font-size: .85rem; color: var(--muted); }
+
+    /* activity: time column, tool, risk */
+    .log { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+    .log li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .6rem; font-size: .88rem; }
+    .log time { color: var(--muted); font-size: .8rem; padding-top: .1rem; }
+    .log .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; }
+    .log code { font-size: .8rem; color: var(--fg-strong); overflow-wrap: anywhere; }
+    .log .res { color: var(--fg-2); overflow-wrap: anywhere; }
+
+    /* tool wall: small, sentence-case group names */
     .wall { display: grid; gap: .8rem; }
-    .group h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 .3rem; }
-    .tools { display: flex; flex-wrap: wrap; gap: .3rem; }
-    .tool { font-family: var(--mono); font-size: .75rem; padding: .2rem .45rem; border-radius: .4rem;
-      background: var(--raised); color: var(--fg-2); border: 1px solid var(--line); transition: background .3s, color .3s; }
-    .tool.used { background: var(--brand-solid); color: var(--on-brand); border-color: var(--brand); }
-    .tool.now { outline: 2px solid var(--ring); }
-    .reel { font-size: .85rem; color: var(--muted); }
+    .group h3 { font-size: .85rem; margin: 0 0 .25rem; color: var(--fg-2); }
+    .tools { display: flex; flex-wrap: wrap; gap: .25rem; }
+    .tool { font-family: var(--mono); font-size: .7rem; padding: .1rem .45rem; border-radius: 9999px;
+      background: var(--raised); color: var(--muted); overflow-wrap: anywhere; transition: background-color .3s, color .3s; }
+    .tool.used { background: color-mix(in srgb, var(--brand) 20%, transparent); color: var(--fg-strong); }
+    .tool.now { background: var(--brand); color: var(--on-brand); }
+
+    /* chat */
+    .chat form { display: grid; gap: .6rem; }
+    .chat textarea { min-height: 3.4rem; }
+    .chat .row { justify-content: flex-start; }
+    .chat .row .grow { flex: 1 1 7rem; }
+    .chat .row .grow:empty { flex: 1 1 0; }
+    #mic { padding: .5rem .8rem; }
+    .thread { display: grid; gap: 1.6rem; margin-top: 1.4rem; }
+    .turn .q { font-weight: 500; color: var(--fg-strong); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 .35rem; }
+    .turn .a { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .turn.pending .a { color: var(--muted); }
+    .turn.error .a { color: var(--danger); }
+    .turn details { margin-top: .4rem; font-size: .85rem; }
+    .turn details summary { color: var(--muted); }
+    .turn ol { margin: .3rem 0 0; padding-left: 1.2rem; display: grid; gap: .2rem; }
+    .turn ol li { overflow-wrap: anywhere; color: var(--fg-2); }
+    .turn ol code { color: var(--fg-strong); font-size: .78rem; }
+
+    /* notifications dialog */
+    #notes-dialog { width: min(30rem, calc(100vw - 2rem)); padding: 1rem; }
+    #notes-dialog ul { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .8rem; max-height: 60vh; overflow-y: auto; }
+    #notes-dialog li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .6rem; align-items: start; }
+    #notes-dialog li .t { font-weight: 500; color: var(--fg-strong); overflow-wrap: anywhere; }
+    #notes-dialog li.acked { opacity: .55; }
+    #notes-dialog li p { grid-column: 1; margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
+    #notes-dialog li button { grid-column: 2; grid-row: 1 / span 3; padding: .2rem .7rem; }
+    .drop-hint { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; pointer-events: none;
+      background: color-mix(in srgb, var(--canvas) 80%, transparent); font-size: 1.3rem; color: var(--fg-strong); }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">localhack<span>kit</span></div>
-    <strong>Homebase</strong>
     <nav class="links">
-      <a href="index.html">← App page</a>
+      <a href="homebase.html">🏠 Homebase</a>
+      <a href="index.html?app=homebase" title="The plain app page for any app">App page</a>
       <a href="playground.html">Playground</a>
-      <a href="explorer.html">📖 Explorer</a>
-      <a href="settings.html">⚙ Settings</a>
+      <a href="performance.html" title="Speed, cache and what Lemonade can run here">Performance</a>
+      <a href="bench.html" title="Graded tasks on every local model: quality and speed">🏁 Benchmark</a>
+      <a href="explorer.html" title="Every capability and how Lemonade works">📖 Explorer</a>
+      <a href="settings.html" title="Settings">⚙ Settings</a>
       <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
     </nav>
   </header>
-  <div id="banner" class="banner down" role="alert" hidden></div>
 
-  <main class="wrap hb">
-    <section class="intro wide">
-      <h1>Homebase</h1>
-      <p class="muted">One private inbox. Every tool runs on this machine. <span class="counter" id="counter">0 tools used · 0 bytes to the cloud</span> <span class="chip" id="offline-chip">offline guard: …</span></p>
+  <main class="wrap hb" id="main">
+    <section class="today" aria-labelledby="greeting">
+      <p class="date muted" id="date"></p>
+      <h1 id="greeting">Homebase</h1>
+      <p class="summary" id="summary"><span class="skel"></span><span class="skel w2"></span></p>
+      <div class="bar">
+        <button type="button" class="secondary" id="check-btn" title="Look at the inbox, calendar and deadlines now">↻ Check now</button>
+        <button type="button" class="ghost" id="bell" title="Notifications" aria-haspopup="dialog">🔔<span class="count" id="bell-count">0</span></button>
+        <button type="button" class="ghost" id="add-btn" title="Add files or a photo to the inbox (or drop them on the page)">＋ Add to inbox</button>
+        <button type="button" class="ghost" id="camera-btn" title="Take a photo of a letter or a receipt" hidden>📷 Photo</button>
+        <input type="file" id="add-file" multiple hidden accept="image/*,.pdf,.eml,.txt,.md,.ics,.vcf,.json,.csv,.docx">
+        <input type="file" id="add-camera" hidden accept="image/*" capture="environment">
+        <span class="meta" id="check-status"></span>
+      </div>
+      <p class="meta upload-line" id="upload-status" aria-live="polite"></p>
+      <div class="brief" id="brief"></div>
+      <p class="meta" id="footer-line"><span class="num" id="counter">0 tools used · 0 bytes to the cloud</span> · <span id="offline-line">offline guard: …</span></p>
     </section>
 
-    <section class="card">
-      <h2>Ask</h2>
-      <form class="ask" id="ask-form">
-        <textarea id="ask-input" placeholder="What came in today? Pay the electricity bill. Translate the tax letter…"></textarea>
+    <section class="side" aria-label="Waiting on you, made, activity and tools">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-waiting" aria-controls="panel-waiting" aria-selected="true">Waiting on you<span class="badge" id="waiting-count" hidden></span></button>
+        <button type="button" role="tab" id="tab-made" aria-controls="panel-made" aria-selected="false">Made<span class="badge" id="made-count" hidden></span></button>
+        <button type="button" role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false">Activity</button>
+        <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false">Tools<span class="badge" id="tools-count" hidden></span></button>
+      </div>
+      <div class="panel stack" id="panel-waiting" role="tabpanel" aria-labelledby="tab-waiting">
+        <div class="stack" id="approvals"></div>
+        <div class="stack" id="feed"><span class="skel"></span><span class="skel w2"></span></div>
+      </div>
+      <div class="panel" id="panel-made" role="tabpanel" aria-labelledby="tab-made" hidden><ul class="made" id="made"></ul></div>
+      <div class="panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden><ol class="log" id="activity"></ol></div>
+      <div class="panel" id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" hidden><div class="wall" id="wall"></div></div>
+    </section>
+
+    <section class="chat" aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask Homebase</h2>
+      <form class="card" id="ask-form">
+        <textarea id="ask-input" placeholder="What came in today? Draft a reply to the landlord. Make a payment QR for the electricity bill…" aria-labelledby="ask-title"></textarea>
         <div class="row">
           <button type="submit" id="ask-btn">Ask</button>
+          <button type="button" class="ghost" id="mic" title="Speak your question (transcribed on this machine)" aria-label="Speak">🎙</button>
+          <span class="meta grow" id="hint">Ctrl Enter sends</span>
           <button type="button" class="ghost" id="reel-btn">▶ Demo reel</button>
-          <span class="reel" id="reel-status"></span>
         </div>
       </form>
-      <div id="answer"></div>
-      <h2 style="margin-top:1rem">Inbox</h2>
-      <div class="timeline" id="timeline"><p class="muted">Loading…</p></div>
-    </section>
-
-    <section class="card">
-      <h2>Tool wall</h2>
-      <div class="wall" id="wall"><p class="muted">Loading…</p></div>
+      <div class="thread" id="thread" aria-live="polite"></div>
     </section>
   </main>
+
+  <dialog class="card" id="notes-dialog" aria-labelledby="notes-title">
+    <div class="row"><h2 id="notes-title">Notifications</h2><button type="button" class="ghost" id="notes-close">Close</button></div>
+    <ul id="notes"></ul>
+    <div class="row"><button type="button" class="linkish" id="notify-allow" hidden>Show them as desktop notifications</button><span class="meta" id="notify-state"></span></div>
+  </dialog>
 
   <script src="common.js"></script>
   <script src="homebase.js"></script>

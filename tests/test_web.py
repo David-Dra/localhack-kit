@@ -6,7 +6,15 @@ from pathlib import Path
 import pytest
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-PAGES = ["index.html", "playground.html", "performance.html", "settings.html", "bench.html", "explorer.html"]
+PAGES = [
+    "homebase.html",
+    "index.html",
+    "playground.html",
+    "performance.html",
+    "settings.html",
+    "bench.html",
+    "explorer.html",
+]
 
 
 @pytest.mark.parametrize("page", PAGES)
