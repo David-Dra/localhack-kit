@@ -47,6 +47,31 @@ tasks:
     input: Please remember that my locker code is 4471.
     grade: {kind: tool, name: remember, args: {note: {contains: "4471"}}}
 
+  # Inbox-assistant requests (the Homebase demo, docs/homebase-demo.md), mapped onto the kit's own toolbox.
+  - id: tool-inbox-deadline
+    category: tools
+    tools: true
+    input: The tax office letter says my reply is due on 2027-03-15. How many days do I have left?
+    grade: {kind: tool, name: days_until, args: {date: {contains: 2027-03-15}}}
+
+  - id: tool-inbox-return
+    category: tools
+    tools: true
+    input: I bought headphones on 2026-12-02 and the shop gives 30 days to return them. On which date does that end?
+    grade: {kind: tool, name: add_days, args: {date: {contains: 2026-12-02}, days: {number: 30}}}
+
+  - id: tool-inbox-invoice
+    category: tools
+    tools: true
+    input: The electricity invoice is 187.50 euros and we split it three ways. How much is each share?
+    grade: {kind: tool, name: calculate, args: {expression: {calc: 62.5}}}
+
+  - id: tool-inbox-remember
+    category: tools
+    tools: true
+    input: Remember that the dentist's practice number is 030 5521 870.
+    grade: {kind: tool, name: remember, args: {note: {contains: "5521"}}}
+
   - id: tool-restraint
     category: tools
     tools: true
