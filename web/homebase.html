@@ -14,14 +14,20 @@
   <meta name="mobile-web-app-capable" content="yes">
   <style>
     /* One workspace: the agent leads, with the day's context and follow-up beside it. */
-    .wrap.hb { max-width: 78rem; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(17rem, .8fr); gap: 2.25rem 3rem;
-      grid-template-areas: "chat context"; align-items: start; padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+    /* Fills the window: phone = one column; laptop = ask + router left, inbox right; wide = three columns. */
+    .wrap.hb { max-width: 132rem; width: 100%; display: grid; gap: 2.25rem clamp(1.5rem, 2.5vw, 3rem);
+      padding-inline: clamp(1rem, 3vw, 3rem); align-items: start; padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+      grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr); grid-template-areas: "chat context" "router context"; }
     .hb > * { min-width: 0; }
+    @media (min-width: 110rem) {
+      .wrap.hb { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(20rem, .85fr); grid-template-areas: "chat router context"; }
+    }
     @media (max-width: 60rem) {
-      .wrap.hb { grid-template-columns: minmax(0, 1fr); gap: 2rem; grid-template-areas: "chat" "context"; }
+      .wrap.hb { grid-template-columns: minmax(0, 1fr); gap: 2rem; grid-template-areas: "chat" "router" "context"; }
     }
     .context { grid-area: context; display: grid; gap: 1.8rem; align-content: start; min-width: 0; }
     .chat { grid-area: chat; }
+    .router { grid-area: router; }
     .hb h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
     .num { font-variant-numeric: tabular-nums; }
     .wrapall { overflow-wrap: anywhere; }
@@ -145,12 +151,14 @@
     .turn ol code { color: var(--fg-strong); font-size: .78rem; }
 
     /* router: one route, four views side by side (A flow, B steps, C map, D in short); line icons in --muted */
-    .router { margin-top: 1.6rem; }
     .router-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
     .router-head h2 { margin: 0; flex: 1; }
     .router-head select { max-width: min(100%, 24rem); }
     .router > .meta { margin: .3rem 0 .9rem; }
-    .router-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+    .rv-words { font-size: 1.05rem; line-height: 2; color: var(--fg-strong); margin: .6rem 0 0; overflow-wrap: anywhere; }
+    .kw { text-decoration: underline 2px var(--success); text-underline-offset: .3em; cursor: help; }
+    .kw-score { font-size: .68rem; color: var(--success); margin-left: .12rem; font-weight: 500; }
+    .router-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
     .rv { padding: 1rem; min-width: 0; }
     .rv h3 { display: flex; align-items: center; gap: .5rem; font-size: .95rem; margin: 0 0 .8rem; }
     .rv-key { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 9999px;
@@ -227,14 +235,6 @@
       </div>
       <p class="agent-assurance">Your model runs on this computer. Hand Picked waits for your approval before important actions.</p>
       <div class="thread" id="thread" aria-live="polite"></div>
-      <section class="router" aria-labelledby="router-title">
-        <div class="router-head">
-          <h2 id="router-title">How it was handled</h2>
-          <select id="router-run" aria-label="Which request to show" disabled></select>
-        </div>
-        <p class="meta">The same route shown four ways. Tell us which one to keep.</p>
-        <div class="router-views" id="router-views"><span class="skel"></span><span class="skel w2"></span></div>
-      </section>
       <details class="model-match">
         <summary>Find the best local model for this computer</summary>
         <p class="meta">Hand Picked checks which downloaded models fit and tests them on the same decisions. You never need to choose a model.</p>
@@ -263,6 +263,16 @@
         </div>
         <p id="cloud-reference" class="muted" hidden></p>
       </details>
+    </section>
+
+    <section class="router" aria-labelledby="router-title">
+      <div class="router-head">
+        <h2 id="router-title">How it was handled</h2>
+        <select id="router-run" aria-label="Which request to show" disabled></select>
+      </div>
+      <p class="rv-words" id="router-words" aria-live="polite"></p>
+      <p class="meta">Underlined: the words the models picked up, with how sure they were (0–1). The same route is shown four ways; tell us which one to keep.</p>
+      <div class="router-views" id="router-views"><span class="skel"></span><span class="skel w2"></span></div>
     </section>
 
     <aside class="context" aria-label="Your inbox overview">

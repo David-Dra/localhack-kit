@@ -129,9 +129,45 @@
   const VIEWS = [["A", "Flow", viewFlow], ["B", "Steps", viewSteps], ["C", "Map", viewMap], ["D", "In short", viewShort]];
   let runs = [];   // [{label, run}]
 
+  // The request with the words the models picked up underlined, each with its score (POST /api/router/keywords).
+  const KW_KIND = { rule: "router rule", topic: "router topic", group: "skill group" };
+  const kwCache = new Map();
+  const cleanWord = (w) => { w = w.toLowerCase().replace(/^['-]+|['-]+$/g, ""); return w.endsWith("'s") ? w.slice(0, -2) : w; };
+  function keywordsFor(run) {
+    const key = JSON.stringify([run.prompt, run.rule || null, run.groups || null]);
+    if (!kwCache.has(key)) {
+      kwCache.set(key, fetch("/api/router/keywords", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: run.prompt, rule: run.rule || null, groups: run.groups?.length ? run.groups : null }),
+      }).then((r) => (r.ok ? r.json() : { words: [] })).catch(() => ({ words: [] })));
+    }
+    return kwCache.get(key);
+  }
+  async function renderWords(run) {
+    const box = $("router-words");
+    if (!box) return;
+    box.replaceChildren(String(run.prompt || ""));
+    const { words = [] } = await keywordsFor(run);
+    if (current !== run) return;
+    const hit = new Map(words.map((w) => [w.word, w]));
+    const parts = String(run.prompt || "").split(/([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*)/);
+    box.replaceChildren(...parts.map((p) => {
+      const w = hit.get(cleanWord(p));
+      if (!w) return p;
+      const name = w.kind === "group" ? label(w.label) : w.label;
+      const why = `${name} (${KW_KIND[w.kind] || w.kind}) · ${w.score.toFixed(2)}`;
+      return [node("span", { class: "kw", title: why }, p),
+        node("sup", { class: "kw-score num", "aria-label": `score ${w.score.toFixed(2)}` }, w.score.toFixed(2))];
+    }).flat());
+    if (!words.length) box.append(node("span", { class: "meta" }, "  · no word stood out"));
+  }
+  let current = null;
+
   function render(run) {
     const box = $("router-views");
     if (!box) return;
+    current = run;
+    renderWords(run);
     box.replaceChildren(...VIEWS.map(([key, name, fn]) => node("section", { class: "rv card", "aria-label": `View ${key}: ${name}` },
       node("h3", {}, node("span", { class: "rv-key num" }, key), name), fn(run))));
   }

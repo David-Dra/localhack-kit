@@ -82,6 +82,26 @@ def tools(root: Path) -> list[dict]:
     return sorted(out, key=lambda t: (t["group"], t["name"]))
 
 
+def group_docs(root: Path) -> dict[str, str]:
+    """{skill group: the description the agent reads when it picks groups (kit/capabilities/agent.route_tools)}."""
+    from kit.capabilities.agent import load_tools
+
+    app_dir = _app_dir(root)
+    if not (app_dir / "tools.py").is_file():
+        return {}
+    try:
+        found = load_tools(app_dir)
+    except Exception as e:  # noqa: BLE001
+        log.warning("homebase tools not loaded: %s", e)
+        return {}
+    docs: dict[str, str] = {}
+    for fn in found:
+        g = getattr(fn, "group", None)
+        if g and g not in docs:
+            docs[str(g)] = str(getattr(fn, "group_doc", "") or g)
+    return docs
+
+
 def demo(root: Path) -> list[str]:
     """The demo reel's prompts (apps/homebase/demo.yaml `prompts:`), empty if the file is missing or broken."""
     path = _app_dir(root) / "demo.yaml"

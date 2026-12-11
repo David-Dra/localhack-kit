@@ -702,6 +702,20 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         """Which model Lemonade's router would pick for `prompt`, and why (rule, topic scores). Answers nothing."""
         return router.explain(cfg, prompt)
 
+    @api.post("/api/router/keywords", tags=["router"])
+    def router_keywords(
+        prompt: Annotated[str, Body()],
+        rule: Annotated[str | None, Body()] = None,
+        groups: Annotated[list[str] | None, Body()] = None,
+    ):
+        """The words in `prompt` that pulled the routing, each with a 0-1 score: a keyword of the winning `rule`
+        (1.0), or the embed model's similarity to that rule's topic, or to the description of a skill group the agent
+        picked (`groups`; none given = all). Answers nothing."""
+        docs = homebase.group_docs(cfg.root)
+        if groups is not None:
+            docs = {g: d for g, d in docs.items() if g in groups}
+        return router.keywords(cfg, prompt, docs, rule=rule)
+
     @api.get("/api/models")
     def models():
         out = {"profile": cfg.models, "available": []}

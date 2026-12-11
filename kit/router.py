@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 
 from kit import llm
@@ -127,6 +128,101 @@ def explain(cfg: Config, prompt: str) -> dict:
     decision = llm.lemonade_post(cfg, "routing/validate", body).get("decision") or {}
     rule = decision.get("matched_rule") or "default"
     return {"model": decision.get("route_to"), "rule": rule, "trace": decision.get("trace") or []}
+
+
+# fmt: off
+_STOP = frozenset((  # words that never carry a routing decision
+    "the", "and", "for", "with", "from", "that", "this", "what", "when", "where", "which", "who", "whom", "whose",
+    "why", "how", "are", "was", "were", "been", "being", "have", "has", "had", "does", "did", "doing", "can", "could",
+    "should", "would", "will", "shall", "may", "might", "must", "not", "but", "all", "any", "each", "few", "more",
+    "most", "other", "some", "such", "only", "own", "same", "than", "too", "very", "just", "also", "into", "onto",
+    "over", "under", "again", "then", "once", "here", "there", "about", "above", "below", "after", "before",
+    "between", "out", "off", "you", "your", "yours", "our", "ours", "their", "them", "they", "she", "her", "his",
+    "him", "its", "i'm", "i've", "i'd", "me", "my", "mine", "please", "thanks", "thank", "let", "lets", "want",
+    "need", "get", "got", "make", "made", "give", "tell", "show", "find",
+))
+# fmt: on
+_WORD = re.compile(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]{2,}")
+_vectors: dict[tuple[str, str], list[float]] = {}  # (embed model, text) -> vector; the labels' texts repeat
+
+
+def _walk(match, key: str) -> list:
+    """Every value under `key` inside a route's match (nested any/all): keywords_any lists, classifier labels."""
+    if isinstance(match, dict):
+        v = match.get(key)
+        out = list(v) if isinstance(v, list) else [v] if v is not None else []
+        for x in match.values():
+            if isinstance(x, (dict, list)):
+                out += _walk(x, key)
+        return out
+    if isinstance(match, list):
+        return [k for m in match for k in _walk(m, key)]
+    return []
+
+
+def _clean(w: str) -> str:
+    w = w.lower().strip("'-")
+    return w[:-2] if w.endswith("'s") else w
+
+
+def _cos(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b, strict=False))
+    na = sum(x * x for x in a) ** 0.5
+    nb = sum(y * y for y in b) ** 0.5
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def keywords(
+    cfg: Config,
+    prompt: str,
+    groups: dict[str, str] | None = None,
+    *,
+    rule: str | None = None,
+    top: int = 8,
+    min_score: float = 0.62,
+) -> dict:
+    """The words in `prompt` that pulled a routing decision, with a score in 0..1.
+
+    - kind "rule": a word of the route's `keywords_any` list (exact match, score 1.0);
+    - kind "topic": the embed model's best cosine between the word and the route's topic phrases (the same model
+      and phrases Lemonade's classifier scores the whole prompt with);
+    - kind "group": the same score against a skill group's description, the text the agent reads to pick groups.
+    `rule` = the route that won (only its keywords and topics count; "default" = none); None = every route.
+    `groups` = {group: description}, ideally only the groups the agent picked.
+    Returns {"words": [{word, label, kind, score}], "model", "min_score"}; the strongest `top` words, best first."""
+    if not prompt.strip():
+        raise ValueError("type a prompt to test")
+    s = spec(cfg)
+    routes = [r for r in s.get("routes") or [] if rule is None or str(r.get("id")) == rule]
+    low = prompt.lower()
+    found: dict[str, dict] = {}
+    topics: set[str] = set()
+    for r in routes:
+        topics |= {str(t) for t in _walk(r.get("match"), "label")}
+        for kw in _walk(r.get("match"), "keywords_any"):
+            if re.search(rf"\b{re.escape(str(kw).lower())}\b", low):
+                for w in _WORD.findall(str(kw)):
+                    found[_clean(w)] = {"word": _clean(w), "label": str(r["id"]), "kind": "rule", "score": 1.0}
+    labels: list[tuple[str, str, str]] = [  # (kind, label, text)
+        ("topic", str(t), str(p)) for t, ps in (s.get("topics") or {}).items() if str(t) in topics for p in ps
+    ] + [("group", g, doc) for g, doc in (groups or {}).items()]
+    words = list(dict.fromkeys(w for w in map(_clean, _WORD.findall(prompt)) if len(w) > 2 and w not in _STOP))[:40]
+    model = llm.model_for(cfg, "embed")
+    todo = [w for w in words if w not in found]
+    if todo and labels:
+        texts = [t for _, _, t in labels if (model, t) not in _vectors]
+        if texts:
+            for t, v in zip(texts, llm.embed(cfg, texts), strict=True):
+                _vectors[(model, t)] = v
+        word_vecs = llm.embed(cfg, todo)
+        for w, wv in zip(todo, word_vecs, strict=True):
+            kind, label, score = max(
+                ((k, lab, _cos(wv, _vectors[(model, t)])) for k, lab, t in labels), key=lambda x: x[2]
+            )
+            if score >= min_score:
+                found[w] = {"word": w, "label": label, "kind": kind, "score": round(score, 2)}
+    best = sorted(found.values(), key=lambda x: -x["score"])[:top]
+    return {"words": best, "model": model, "min_score": min_score}
 
 
 def main(argv: list[str] | None = None) -> int:
