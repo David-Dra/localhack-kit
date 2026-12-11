@@ -67,7 +67,7 @@ Ten public fictional decisions. A row passes when the action and the group both 
 2. Score, then add a harness: examples and output rules. Then score again.
 3. Pick the smallest that passes: within 5 points of the best. If none is good enough: the cloud, and by how much.
 
-Ran locally through AMD Lemonade. Next: my 48 private decisions, the same rows where the cloud scored 58.3 %.
+Runs locally on AMD laptops through AMD Lemonade. Next: my 48 private decisions, the same rows where the cloud scored 58.3 %.
 
 <!-- 1:10–1:31. You never pick a model: Hand Picked takes the ones that fit this laptop and says why. Before and after the harness, the 0.6B model went from zero to five right, the 2B model from four to nine and qualified. Only if asked: the GPU in this run was NVIDIA; the AMD laptop run is next. -->
 
