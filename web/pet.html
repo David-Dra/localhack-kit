@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Miso · localhack-kit</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="pet.css">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+</head>
+<body class="pet-page">
+  <header class="topbar">
+    <div class="brand">localhack<span>kit</span></div>
+    <nav class="links" aria-label="Kit navigation">
+      <a href="homebase.html">Homebase</a>
+      <button id="theme-toggle" class="ghost" type="button" aria-label="Toggle dark or light theme">◐</button>
+    </nav>
+  </header>
+
+  <main class="pet-layout">
+    <section class="pet-stage" aria-labelledby="pet-title">
+      <div class="pet-scene">
+        <div id="pet-mascot" class="pet-mascot" data-state="idle" aria-hidden="true">
+          <span class="pet-ear pet-ear-left"></span>
+          <span class="pet-ear pet-ear-right"></span>
+          <span class="pet-face">
+            <span class="pet-eye pet-eye-left"></span>
+            <span class="pet-eye pet-eye-right"></span>
+            <span class="pet-mouth"></span>
+          </span>
+          <span class="pet-paw pet-paw-left"></span>
+          <span class="pet-paw pet-paw-right"></span>
+        </div>
+      </div>
+      <div class="pet-intro">
+        <h1 id="pet-title">Miso</h1>
+        <p class="pet-description">Your curious desktop pet checks what it can do and asks before taking actions that need your approval.</p>
+        <p id="pet-status" role="status">Ready when you are.</p>
+      </div>
+    </section>
+
+    <section class="pet-console" aria-labelledby="pet-task-label">
+      <form id="pet-form">
+        <label id="pet-task-label" for="pet-input">Give Miso a task</label>
+        <textarea id="pet-input" rows="4" required></textarea>
+        <div class="pet-actions">
+          <button id="pet-submit" type="submit">Ask Miso</button>
+          <p id="pet-connection" class="meta">Checking Lemonade…</p>
+        </div>
+        <div class="pet-examples" role="group" aria-label="Example tasks">
+          <button class="pet-example secondary" type="button" data-prompt="What needs my attention today?">Today’s briefing</button>
+          <button class="pet-example secondary" type="button" data-prompt="Draft a polite reply to the landlord saying I will pay on Friday.">Draft a landlord reply</button>
+          <button class="pet-example secondary" type="button" data-prompt="Make a packing list for Lisbon, 11 nights.">Pack for Lisbon</button>
+        </div>
+      </form>
+      <section id="pet-result" aria-labelledby="pet-result-title" hidden>
+        <h2 id="pet-result-title">Result</h2>
+        <p id="pet-answer"></p>
+        <p id="pet-route" class="meta"></p>
+        <details>
+          <summary>Tool trace</summary>
+          <ol id="pet-steps" hidden></ol>
+        </details>
+        <ul id="pet-files" aria-label="Files made by Miso" hidden></ul>
+        <a id="pet-approval" href="homebase.html" hidden>Review in Homebase</a>
+      </section>
+    </section>
+  </main>
+
+  <script src="common.js" defer></script>
+  <script src="pet.js" defer></script>
+</body>
+</html>

@@ -314,6 +314,13 @@ reason one is missing and the NPU's utilization, plus every model in memory and 
 prints the same as an `INFO hardware` line, and the playground's A/B view shows it per side, so you can compare
 an NPU model with an iGPU one. Files an agent creates or changes in its `sandbox/` are linked on the answer.
 
+### Miso, the Homebase pet
+
+Open Miso from the Homebase navigation or visit http://127.0.0.1:8000/pet.html while the kit is running.
+Give it a job in plain language. Miso shows when it is working, then brings back the answer and a trace of
+Homebase's tool calls. Actions that need permission are reviewed in Homebase. Miso runs in the browser and the
+kit sends its model requests to the configured local Lemonade server.
+
 ### Homebase
 One private inbox for a household: emails, documents and phone photos land in one timeline, and the local agent sorts
 each item and puts an action card under it (pay, reply, file, book). It has 114 tools in 18 groups

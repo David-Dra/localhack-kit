@@ -1,0 +1,416 @@
+/* The kit supplies the palette, controls and navigation. */
+.pet-page {
+  accent-color: var(--brand);
+  scrollbar-color: var(--line-x) var(--canvas);
+}
+
+.pet-page ::selection {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.pet-page .links {
+  flex-wrap: wrap;
+}
+
+.pet-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.75rem, 5vw, 4rem);
+  width: min(100%, 70rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) calc(3rem + env(safe-area-inset-bottom));
+}
+
+.pet-stage,
+.pet-console {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pet-stage {
+  padding: clamp(1rem, 2.6vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pet-intro h1 {
+  margin-bottom: .35rem;
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  line-height: 1.05;
+}
+
+.pet-description {
+  max-width: 41ch;
+  margin: 0;
+  color: var(--fg-2);
+}
+
+#pet-status {
+  display: flex;
+  align-items: baseline;
+  gap: .55rem;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: .86rem;
+}
+
+#pet-status::before {
+  content: "";
+  flex: 0 0 .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: var(--pet-status-ink, var(--brand));
+}
+
+.pet-stage:has(#pet-mascot[data-state="working"]) {
+  --pet-status-ink: var(--accent-fg);
+}
+
+.pet-stage:has(#pet-mascot[data-state="approval"]) {
+  --pet-status-ink: var(--warn);
+}
+
+.pet-stage:has(#pet-mascot[data-state="error"]) {
+  --pet-status-ink: var(--danger);
+}
+
+.pet-scene {
+  --pet-size: clamp(8.5rem, 34vw, 12.5rem);
+  display: grid;
+  position: relative;
+  place-items: center;
+  min-height: clamp(10rem, 38vw, 13rem);
+  margin-bottom: clamp(.85rem, 2vw, 1.5rem);
+}
+
+/* A small shadow grounds the paws while the figure changes pose. */
+.pet-scene::before {
+  content: "";
+  position: absolute;
+  width: clamp(6rem, 24vw, 9.5rem);
+  height: .7rem;
+  top: calc(50% + var(--pet-size, 8.5rem) * .35);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fg-strong) 11%, transparent);
+  filter: blur(.2rem);
+}
+
+.pet-mascot {
+  --coat-fold: color-mix(in srgb, var(--brand) 77%, var(--on-brand));
+  --settle: cubic-bezier(.16, 1, .3, 1);
+  position: relative;
+  width: var(--pet-size, 8.5rem);
+  aspect-ratio: 1.25;
+  transform-origin: 50% 88%;
+  transition: transform 300ms var(--settle, ease-out);
+}
+
+.pet-ear,
+.pet-face,
+.pet-paw,
+.pet-eye,
+.pet-mouth {
+  position: absolute;
+}
+
+.pet-ear {
+  top: 8%;
+  width: 35%;
+  height: 48%;
+  border-radius: 23% 69% 25% 35%;
+  background: var(--brand);
+  transform: rotate(var(--ear-angle, 0deg));
+  transform-origin: 50% 75%;
+  transition: transform 300ms var(--settle, ease-out);
+}
+
+.pet-ear::after {
+  content: "";
+  position: absolute;
+  inset: 20% 27% 32% 21%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--brand) 68%, var(--on-brand));
+}
+
+.pet-ear-left {
+  --ear-angle: -14deg;
+  left: 10%;
+}
+
+.pet-ear-right {
+  --ear-angle: 14deg;
+  right: 10%;
+  border-radius: 69% 23% 35% 25%;
+}
+
+.pet-ear-right::after {
+  inset: 20% 21% 32% 27%;
+}
+
+.pet-face {
+  inset: 26% 5% 13%;
+  border-radius: 48% 48% 41% 41% / 52% 52% 45% 45%;
+  background: var(--brand);
+  box-shadow: inset 0 -.3rem .6rem var(--coat-fold, var(--brand-solid));
+}
+
+.pet-eye {
+  top: 42%;
+  width: 7%;
+  height: 18%;
+  border-radius: 50%;
+  background: var(--on-brand);
+  transform: translateX(var(--look, 0)) scaleY(var(--squint, 1));
+  transition: transform 250ms var(--settle, ease-out);
+}
+
+.pet-eye-left {
+  left: 29%;
+}
+
+.pet-eye-right {
+  right: 29%;
+}
+
+.pet-mouth {
+  top: 62%;
+  left: 46%;
+  width: 8%;
+  height: 11%;
+  border: solid var(--on-brand);
+  border-width: 0 .13rem .13rem;
+  border-radius: 0 0 50% 50%;
+}
+
+.pet-paw {
+  top: 79%;
+  width: 24%;
+  height: 16%;
+  border-radius: 55% 55% 45% 45%;
+  background: var(--brand);
+  box-shadow: inset 0 -.2rem .4rem var(--coat-fold, var(--brand-solid));
+}
+
+.pet-paw-left {
+  left: 14%;
+  rotate: -9deg;
+}
+
+.pet-paw-right {
+  right: 14%;
+  rotate: 9deg;
+}
+
+/* Each state has a recognizable resting pose. Motions finish on their own. */
+.pet-mascot[data-state="idle"] {
+  transform: rotate(-3deg);
+}
+
+.pet-mascot[data-state="idle"] .pet-eye {
+  animation: pet-blink 220ms ease-in-out 1.8s;
+}
+
+.pet-mascot[data-state="working"] {
+  --look: 18%;
+  --squint: .7;
+  transform: rotate(4deg) translateY(.15rem);
+}
+
+.pet-mascot[data-state="working"] .pet-ear-right {
+  --ear-angle: 26deg;
+  animation: pet-listen 460ms var(--settle, ease-out);
+}
+
+.pet-mascot[data-state="working"] .pet-mouth,
+.pet-mascot[data-state="approval"] .pet-mouth {
+  left: 47%;
+  width: 6%;
+  height: 10%;
+  border-width: .13rem;
+  border-radius: 50%;
+}
+
+.pet-mascot[data-state="ready"] {
+  animation: pet-hop 520ms var(--settle, ease-out);
+}
+
+.pet-mascot[data-state="ready"] .pet-mouth {
+  left: 44%;
+  width: 12%;
+  height: 14%;
+  background: var(--on-brand);
+}
+
+.pet-mascot[data-state="approval"] {
+  --look: 25%;
+  transform: rotate(-8deg);
+}
+
+.pet-mascot[data-state="approval"] .pet-ear-left {
+  --ear-angle: -29deg;
+}
+
+.pet-mascot[data-state="error"] {
+  --squint: .65;
+  transform: translateY(.3rem) scaleY(.91);
+}
+
+.pet-mascot[data-state="error"] .pet-ear-left {
+  --ear-angle: -36deg;
+}
+
+.pet-mascot[data-state="error"] .pet-ear-right {
+  --ear-angle: 36deg;
+}
+
+.pet-mascot[data-state="error"] .pet-mouth {
+  top: 68%;
+  transform: rotate(180deg);
+}
+
+@keyframes pet-blink {
+  50% { transform: scaleY(.08); }
+}
+
+@keyframes pet-listen {
+  from { transform: rotate(14deg); }
+  35% { transform: rotate(35deg); }
+  to { transform: rotate(var(--ear-angle, 26deg)); }
+}
+
+@keyframes pet-hop {
+  from { transform: scaleY(.94); }
+  42% { transform: translateY(-.68rem) rotate(3deg); }
+  75% { transform: translateY(.05rem); }
+  to { transform: none; }
+}
+
+#pet-form {
+  display: grid;
+  gap: .7rem;
+}
+
+#pet-form label {
+  color: var(--fg-strong);
+  font-size: clamp(1.15rem, 2vw, 1.38rem);
+  font-weight: 500;
+}
+
+#pet-input {
+  min-height: 6rem;
+  padding: .8rem .9rem;
+  caret-color: var(--brand-fg);
+}
+
+#pet-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.pet-page :is(a, button, #pet-input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.pet-actions,
+.pet-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .65rem;
+}
+
+#pet-submit {
+  min-height: 2.6rem;
+}
+
+#pet-connection {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.pet-examples {
+  margin-top: .6rem;
+}
+
+.pet-example {
+  max-width: 100%;
+  min-height: 2.45rem;
+  padding: .4rem .8rem;
+  border-color: var(--line-hi);
+  background: transparent;
+  color: var(--fg-2);
+  font-size: .8rem;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pet-example:hover:not(:disabled) {
+  border-color: var(--line-x);
+  background: var(--raised);
+  color: var(--fg-strong);
+}
+
+#pet-result {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+#pet-answer {
+  max-width: 70ch;
+  white-space: pre-wrap;
+}
+
+#pet-route {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+#pet-steps,
+#pet-files {
+  padding-inline-start: 1.2rem;
+}
+
+#pet-approval:not([hidden]) {
+  display: inline-block;
+  margin-top: .8rem;
+}
+
+.pet-console :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 50rem) {
+  .pet-layout {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  }
+
+  .pet-stage {
+    position: sticky;
+    top: 5rem;
+  }
+
+  .pet-scene {
+    --pet-size: clamp(12.5rem, 24vw, 16.5rem);
+    min-height: clamp(16rem, 28vw, 22rem);
+  }
+
+  .pet-console {
+    padding-top: .25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-mascot,
+  .pet-mascot * {
+    animation: none;
+    transition: none;
+  }
+}
