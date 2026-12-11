@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<!--
+Author:    rhaveen-sa (with Claude Code)
+Version:   0.3.0
+Filename:  pitch.html
+Pathname:  pitch/pitch.html
+Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Copernicus, 2026-12-11). 8 slides, about 2 minutes.
+           Design "Memory bar": a bar of the laptop's memory runs under every slide. The biggest model fills it;
+           the smallest model that passes leaves it mostly free. Shares in the bar are an illustration, labelled so.
+           Scores are drawn as 48 tab cells per model: one cell per test row, filled cells = rows right (a count, not a row map).
+           Text source: pitch/pitch.md. Keys: arrows, space or click to move, N speaker notes, F full screen, Home, End.
+           System fonts only, no network needed.
+           Open numbers: every token in double curly braces (dashed chip on screen). Fill them only from docs/RESULTS.md.
+           Score tokens take the form "62.5 %": the cells then fill. Check: grep -rn '{{[A-Z]' pitch/ must print nothing.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand Picked: local first, cloud when it is better</title>
+<style>
+  :root {
+    /* browser frame: the dark tab strip of the laptop the demo runs on */
+    --strip: #1f2023; --bar: #303135; --field: #1f2023; --tab-ink: #bdc1c6; --tab-dim: #80868b;
+    /* the page */
+    --page: #ffffff; --ink: #121314; --mute: #5f6368; --rule: #e3e5e8;
+    /* the five actions, as tab-group colours: light on the strip, dark in the page */
+    --finish: #81c995;  --finish-d: #188038;
+    --learn: #8ab4f8;   --learn-d: #1a73e8;
+    --ref: #78d9ec;     --ref-d: #007b83;
+    --archive: #bdc1c6; --archive-d: #5f6368;
+    --quar: #fcad70;    --quar-d: #b45309;
+    --cloud-d: #3c4043;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0e0f10; overflow: hidden; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink); -webkit-font-smoothing: antialiased; display: grid; place-items: center; }
+  .stage { width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; position: relative; container-type: inline-size;
+    background: var(--strip); overflow: hidden; display: grid; grid-template-rows: 1fr 6.2cqw; }
+
+  /* ---------- tab strip ---------- */
+  .strip { display: flex; align-items: flex-end; gap: .25cqw; padding: 0 1cqw 0 1.2cqw; overflow: hidden; }
+  .dots { display: flex; gap: .55cqw; align-self: center; margin-right: 1.2cqw; }
+  .dots i { width: .85cqw; height: .85cqw; border-radius: 50%; background: #4a4c50; }
+  .grp { align-self: center; flex: none; display: flex; align-items: center; gap: .4cqw; height: 2.1cqw; padding: 0 .8cqw;
+    border-radius: .55cqw; font-size: 1cqw; font-weight: 700; color: #202124; background: var(--c); white-space: nowrap; }
+  .grp b { font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
+  .grp.pop { animation: pop .5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .tab { flex: 0 1 9cqw; min-width: 1.9cqw; height: 2.9cqw; display: flex; align-items: center; gap: .55cqw; padding: 0 .7cqw;
+    border-radius: .7cqw .7cqw 0 0; font-size: .95cqw; color: var(--tab-dim); white-space: nowrap; overflow: hidden; position: relative; }
+  .tab + .tab::before { content: ""; position: absolute; left: -.15cqw; top: .7cqw; bottom: .7cqw; width: 1px; background: #3c3d41; }
+  .tab i { flex: none; width: 1.05cqw; height: 1.05cqw; border-radius: .25cqw; background: var(--fav, #5f6368); }
+  .tab span { overflow: hidden; }
+  .tab.active { flex: 0 0 15cqw; background: var(--bar); color: #e8eaed; font-weight: 600; }
+  .tab.active::before, .tab.active + .tab::before { display: none; }
+  .tab.active i { background: linear-gradient(135deg, var(--learn), var(--finish)); }
+  .plus { align-self: center; color: var(--tab-dim); font-size: 1.6cqw; padding: 0 .6cqw; flex: none; }
+
+  /* ---------- toolbar ---------- */
+  .tool { background: var(--bar); display: flex; align-items: center; gap: 1.4cqw; padding: 0 1.6cqw; }
+  .tool .nav { color: var(--tab-dim); font-size: 1.3cqw; letter-spacing: .6cqw; }
+  .field { flex: 1; height: 2.2cqw; border-radius: 99px; background: var(--field); display: flex; align-items: center; gap: .8cqw;
+    padding: 0 1.3cqw; font-size: 1.1cqw; color: var(--tab-ink); }
+  .field .lock { width: .8cqw; height: .8cqw; border-radius: 50%; background: var(--finish); flex: none; }
+  .field b { color: #e8eaed; font-weight: 500; }
+  .field .off { margin-left: auto; font-size: .95cqw; color: var(--finish); font-weight: 600; }
+
+  /* ---------- page ---------- */
+  .page { background: var(--page); position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 4.4cqw 6cqw 4cqw; opacity: 0; transform: translateY(.8cqw);
+    transition: opacity .45s ease, transform .45s ease; pointer-events: none; }
+  .slide.on { opacity: 1; transform: none; pointer-events: auto; }
+
+  .kicker { font-size: 1.15cqw; font-weight: 700; letter-spacing: .02em; color: var(--mute); margin-bottom: 1.6cqw; display: flex; align-items: center; gap: .8cqw; }
+  .kicker i { width: 1.1cqw; height: 1.1cqw; border-radius: .3cqw; background: var(--k, var(--learn)); }
+  .big { font-size: 6.4cqw; line-height: .98; font-weight: 800; letter-spacing: -.045em; }
+  .h { font-size: 4.2cqw; line-height: 1.02; font-weight: 800; letter-spacing: -.04em; }
+  .p { font-size: 1.75cqw; line-height: 1.42; color: var(--mute); margin-top: 1.8cqw; max-width: 52cqw; }
+  .p b { color: var(--ink); font-weight: 650; }
+  .pg { position: absolute; right: 6cqw; bottom: 2.4cqw; font-size: 1cqw; color: #9aa0a6; font-variant-numeric: tabular-nums; }
+  .foot { position: absolute; left: 6cqw; bottom: 2.4cqw; font-size: 1cqw; color: #9aa0a6; }
+  .two { display: grid; grid-template-columns: 1.1fr .9fr; gap: 5cqw; align-items: end; }
+
+  /* placeholder token */
+  .ph { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .7em; font-weight: 600; letter-spacing: 0; color: var(--quar-d);
+    border: .12cqw dashed var(--quar-d); border-radius: .4cqw; padding: 0 .35cqw; background: #fff7ed; white-space: nowrap; }
+
+  /* slide 1: model list, missing column */
+  .mtab { border-top: .25cqw solid var(--ink); }
+  .mtab div { display: grid; grid-template-columns: 1.3fr 1fr 1.3fr; padding: 1.05cqw 0; border-bottom: 1px solid var(--rule); font-size: 1.45cqw; }
+  .mtab div:first-child { font-size: 1cqw; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
+  .mtab .q { font-weight: 800; color: var(--quar-d); }
+
+  /* slide 2: one sorted tab */
+  .one { display: grid; gap: 1.2cqw; }
+  .onetab { display: flex; align-items: center; gap: 1cqw; background: var(--strip); color: #e8eaed; border-radius: 1cqw 1cqw 0 0;
+    padding: 1.1cqw 1.4cqw; font-size: 1.35cqw; }
+  .onetab i { width: 1.3cqw; height: 1.3cqw; border-radius: .3cqw; background: #ff0033; flex: none; }
+  .onetab small { color: var(--tab-dim); font-size: 1.05cqw; margin-left: auto; }
+  .pick { display: flex; gap: .8cqw; align-items: center; font-size: 1.15cqw; color: var(--mute); }
+  .pick span { font-size: 1.45cqw; font-weight: 700; color: #202124; border-radius: .55cqw; padding: .45cqw 1cqw; background: var(--c); }
+
+  /* slide 3: tab cells, one per test row */
+  .rows { display: grid; gap: 1.1cqw; }
+  .r { display: grid; grid-template-columns: 15cqw 1fr 7.2cqw; gap: 1.2cqw; align-items: center; }
+  .r .who { font-size: 1.25cqw; font-weight: 700; line-height: 1.25; }
+  .r .who small { display: block; font-weight: 500; color: var(--mute); font-size: 1cqw; }
+  .cells { display: grid; grid-template-columns: repeat(48, 1fr); gap: .18cqw; height: 2cqw; }
+  .cells i { border-radius: .3cqw .3cqw .05cqw .05cqw; background: #eceef1; transition: background .25s; }
+  .cells.empty i { background: none; border: .1cqw dashed #f0b27a; }
+  .r .v { font-size: 1.9cqw; font-weight: 800; letter-spacing: -.03em; text-align: right; font-variant-numeric: tabular-nums; }
+  .r.cloud .v { color: var(--cloud-d); }
+  .r .v.nr { font-size: 1.3cqw; color: var(--mute); }
+  .steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; margin-top: 2.2cqw; padding-top: 1.3cqw; border-top: .25cqw solid var(--ink); }
+  .steps3 div { font-size: 1.2cqw; line-height: 1.4; color: var(--mute); }
+  .steps3 b { display: block; color: var(--ink); font-size: 1.4cqw; margin-bottom: .3cqw; }
+
+  /* slide 4: demo */
+  .live { display: inline-flex; align-items: center; gap: .8cqw; font-size: 1.15cqw; font-weight: 800; color: #d93025; letter-spacing: .04em; }
+  .live::before { content: ""; width: 1cqw; height: 1cqw; border-radius: 50%; background: #d93025; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 3.2cqw; border-top: .25cqw solid var(--ink); }
+  .flow div { padding: 1.2cqw 1.2cqw 0 0; font-size: 1.4cqw; font-weight: 700; }
+  .flow small { display: block; font-size: 1cqw; color: var(--mute); font-weight: 600; margin-bottom: .3cqw; }
+  .verdict { margin-top: 3cqw; display: grid; grid-template-columns: auto 1fr; gap: 2cqw; align-items: baseline; }
+  .verdict small { font-size: 1.15cqw; font-weight: 800; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
+  .verdict div { font-size: 3.4cqw; font-weight: 800; letter-spacing: -.03em; }
+
+  /* slide 5: comparison */
+  .cmp { margin-top: 2.6cqw; border-top: .25cqw solid var(--ink); }
+  .cmp div { display: grid; grid-template-columns: 22cqw 1fr; padding: 1.25cqw 0; border-bottom: 1px solid var(--rule); font-size: 1.7cqw; align-items: baseline; }
+  .cmp div b { font-weight: 700; }
+  .cmp div span { color: var(--mute); }
+  .cmp div.us { border-bottom: 0; }
+  .cmp div.us b, .cmp div.us span { color: var(--finish-d); font-weight: 800; }
+  .line { font-size: 2.1cqw; font-weight: 700; letter-spacing: -.02em; margin-top: 2.4cqw; }
+
+  /* slide 6: business */
+  .biz { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 4cqw; margin-top: 2.6cqw; }
+  .biz div { padding: 1.5cqw 0; border-top: .25cqw solid var(--c, var(--ink)); }
+  .biz b { display: block; font-size: 1.85cqw; font-weight: 800; letter-spacing: -.02em; }
+  .biz span { display: block; font-size: 1.3cqw; color: var(--mute); margin-top: .4cqw; line-height: 1.4; }
+  .cost { font-size: 1.3cqw; color: var(--mute); margin-top: 1.2cqw; }
+
+  /* slide 7: next step */
+  .huge { font-size: 15cqw; font-weight: 800; letter-spacing: -.06em; line-height: .85; color: var(--learn-d); }
+  .facts { display: grid; gap: 1.4cqw; }
+  .facts div { font-size: 1.45cqw; line-height: 1.4; color: var(--mute); padding-top: 1.2cqw; border-top: 1px solid var(--rule); }
+  .facts b { color: var(--ink); }
+
+  /* slide 8: close */
+  .close { height: 100%; display: grid; align-content: center; }
+  .close .big { font-size: 9.5cqw; }
+  .close .sub { font-size: 3.6cqw; font-weight: 700; letter-spacing: -.035em; color: var(--mute); margin-top: 1.2cqw; }
+  .close .sub em { font-style: normal; color: var(--finish-d); }
+
+
+  /* ---------- memory bar (option C) ---------- */
+  .stage { background: #fff; }
+  .mem { display: grid; grid-template-columns: 13cqw 1fr 15cqw; gap: 1.4cqw; align-items: center; padding: 0 6cqw 0 6cqw; border-top: .25cqw solid var(--ink); background: #fff; }
+  .memlab { font-size: 1.15cqw; font-weight: 800; }
+  .memlab small { display: block; font-weight: 500; color: var(--mute); font-size: .85cqw; }
+  .memrow { display: flex; height: 3cqw; border-radius: .5cqw; overflow: hidden; background: repeating-linear-gradient(90deg, #f1f3f4 0 .9cqw, #fff .9cqw 1cqw); }
+  .blk { display: flex; align-items: center; padding: 0 .8cqw; font-size: .95cqw; font-weight: 700; white-space: nowrap; overflow: hidden; color: #fff;
+    transition: flex-basis .8s cubic-bezier(.2,.8,.2,1), background .4s; border-right: .15cqw solid #fff; }
+  .blk.apps { background: #9aa0a6; } .blk.big { background: #d93025; } .blk.small { background: #188038; } .blk.mid { background: #e37400; } .blk.job2 { background: #1a73e8; }
+  .blk.off { padding: 0; border-right-width: 0; }
+  .press { font-size: 1.05cqw; font-weight: 800; text-align: right; }
+  .press i { display: inline-block; width: 1cqw; height: 1cqw; border-radius: 50%; margin-right: .5cqw; vertical-align: -.1cqw; background: currentColor; }
+  .notes { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: rgba(32,33,36,.95); color: #e8eaed;
+    font-size: 15px; line-height: 1.5; padding: 12px 24px; }
+  body.show-notes .notes { display: block; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="page">
+
+  <!-- 1 The problem -->
+  <section class="slide on" data-title="Which model?" data-path="the-problem" data-notes="20 s. Ask the room: who has more than 20 tabs open right now? Wait for hands. Point at the memory bar: the biggest model that fits leaves little room. Our example job: sort my tabs. Then: you have an AI laptop. Which model should do it? A model that fits in RAM can still do it badly. And the biggest model that fits takes RAM from everything else.">
+    <div class="two">
+      <div>
+        <div class="kicker" style="--k:var(--quar)"><i></i>Hand Picked</div>
+        <div class="big">You have an AI laptop. Which model should do this job?</div>
+        <p class="p">Model lists show size and RAM. They do not show if a model does <b>your</b> job well. So you take the biggest model that fits. Or you send your private data to the cloud.</p>
+      </div>
+      <div class="mtab">
+        <div><span>Model</span><span>Fits in RAM</span><span>Does my job well</span></div>
+        <div><span>Small model</span><span>Yes</span><span class="q">?</span></div>
+        <div><span>Medium model</span><span>Yes</span><span class="q">?</span></div>
+        <div><span>Large model</span><span>No</span><span class="q">?</span></div>
+      </div>
+    </div>
+    <div class="foot">Local Hack Berlin · AMD x Copernicus · 11 Dec 2026</div>
+    <div class="pg">1 / 8</div>
+  </section>
+
+  <!-- 2 One line -->
+  <section class="slide" data-title="Hand Picked" data-path="in-one-line" data-notes="15 s. The tab is a neutral row from the few-shot set, not from the test rows. I sorted it by hand as learn, AI and agents. No one had to label it. Point at the memory bar: the smallest model that passes leaves most of the memory free.">
+    <div class="kicker" style="--k:var(--learn)"><i></i>Hand Picked in one line</div>
+    <div class="h" style="max-width:78cqw">Local first.<br>Cloud when it is better.</div>
+    <div class="two" style="margin-top:3cqw; align-items:start">
+      <p class="p" style="margin-top:0">Hand Picked tests local models on <b>your own past choices</b> and picks the smallest one that does the job well. You made them by hand, so they are the right answers. A small model with a harness can do one job as well as a big one. The RAM it does not use stays free for other work. If no local model is good enough, Hand Picked says so.</p>
+      <div class="one">
+        <div class="onetab"><i></i>Inference Engines explained in 10min.. - YouTube<small>Chrome</small></div>
+        <div class="pick">Example job, my choice by hand: <span style="--c:var(--learn)">learn</span><span style="--c:var(--archive)">AI &amp; agents</span></div>
+      </div>
+    </div>
+    <div class="pg">2 / 8</div>
+  </section>
+
+  <!-- 3 Live demo: the inbox -->
+  <section class="slide" data-title="Demo" data-path="live" data-notes="40 s. Live demo or the video of the Hand Picked inbox. Fictional demo inbox: 157 mails, 42 unread, owner Sam Rivera. Ask: What needs my attention today? Then: Process my inbox. Then: Is the mail from my bank real? Point out: nothing is sent or paid, risky steps wait for approval. If the demo fails, go on to the next slide. Do not say NPU unless RESULTS.md shows it.">
+    <div class="live">LIVE DEMO · HAND PICKED INBOX</div>
+    <div class="big" style="margin-top:1.4cqw">One private inbox.<br>A local agent sorts it.</div>
+    <div class="flow">
+      <div><small>Ask</small>"What needs my attention today?"</div><div><small>Ask</small>"Process my inbox."</div><div><small>Ask</small>"Is the mail from my bank real?"</div><div><small>It drafts</small>Replies, payments, bookings</div><div><small>You decide</small>Nothing is sent or paid</div>
+    </div>
+    <p class="p" style="max-width:none">Demo inbox: <b>157 fictional mails, 42 unread.</b> Emails, documents and phone photos in one place. Risky steps wait for your approval.</p>
+    <div class="pg">3 / 8</div>
+  </section>
+
+  <!-- 4 How it works: scores -->
+  <section class="slide" data-title="Scores" data-path="how-it-works" data-notes="15 s. The local run has not finished yet: say so plainly. If apps/hand-picked/RESULTS.md has numbers before the pitch, put them in. Each cell is one test row. Filled cells = rows with action and group both right. Cloud reference: GLM 5.3 flash, v1 rules, same 48 rows, measured 2026-12-10, no new cloud call. Do not show the optimistic v2 score (77.1 %) unless asked. Then say it is optimistic. All local numbers come from apps/hand-picked/RESULTS.md in the team repo.">
+    <div class="kicker" style="--k:var(--finish)"><i></i>How it works</div>
+    <div class="h">Scored on your own choices.</div>
+    <div class="rows" style="margin-top:2.2cqw">
+      <div class="r"><div class="who">Local models<small>raw and with harness</small></div><div class="cells" style="--c:var(--learn-d)"></div><div class="v nr">Not run yet</div></div>
+      <div class="r cloud"><div class="who">Cloud reference<small>GLM 5.3 flash, 10 Dec</small></div><div class="cells" style="--c:var(--cloud-d)"></div><div class="v">58.3 %</div></div>
+    </div>
+    <div class="steps3">
+      <div><b>1. Score</b>48 of my real tab and download decisions, sorted by hand. Two local models.</div>
+      <div><b>2. Add a harness</b>Examples and output rules. Then score again.</div>
+      <div><b>3. Pick the smallest that passes</b>The smallest model close to the best score wins. If none is good enough: the cloud. The local run sends nothing to the cloud.</div>
+    </div>
+    <div class="pg">4 / 8</div>
+  </section>
+
+  <!-- 5 Comparison -->
+  <section class="slide" data-title="Others" data-path="compared" data-notes="10 s. Not a rival to GAIA: we build on its Hardware Advisor. GAIA uses a 70 % RAM rule.">
+    <div class="kicker" style="--k:var(--ref)"><i></i>How tools help you choose</div>
+    <div class="h">Other tools pick by size.<br>Hand Picked picks by results.</div>
+    <div class="cmp">
+      <div><b>DreamServer</b><span>Installs a full local AI stack</span></div>
+      <div><b>ODS</b><span>Installs a stack</span></div>
+      <div><b>GAIA Hardware Advisor</b><span>Picks a model that fits your RAM</span></div>
+      <div class="us"><b>Hand Picked</b><span>Picks the smallest model that does your job well, measured on your own choices</span></div>
+    </div>
+    <p class="line">We build on GAIA. GAIA says what fits. Hand Picked says what is enough.</p>
+    <div class="pg">5 / 8</div>
+  </section>
+
+  <!-- 6 Business case -->
+  <section class="slide" data-title="Why buy" data-path="business-case" data-notes="15 s. Only say a cost number if it is in docs/RESULTS.md. Otherwise delete the cost line.">
+    <div class="kicker" style="--k:var(--finish)"><i></i>Business case</div>
+    <div class="h">Why a company buys AI laptops</div>
+    <div class="biz">
+      <div style="--c:var(--finish-d)"><b>A score for each job</b><span>IT sees how well a job runs on the laptop before it moves the job there.</span></div>
+      <div style="--c:var(--ref-d)"><b>Private data stays on the laptop</b><span>Jobs that run locally send nothing to the cloud.</span></div>
+      <div style="--c:var(--learn-d)"><b>RAM left for other work</b><span>The smallest model that passes runs the job. No cloud bill for volume jobs.</span></div>
+      <div style="--c:var(--quar-d)"><b>An honest no</b><span>Where the cloud is better, you see by how much.</span></div>
+    </div>
+        <div class="pg">6 / 8</div>
+  </section>
+
+  <!-- 7 Next step -->
+  <section class="slide" data-title="Next step" data-path="next-step" data-notes="10 s. 236 = all rows in train.jsonl, the 10 few-shot rows included. FieldProof is an earlier project with a different task. Say so. Not done today. Training needs an upload to distil labs, only with consent.">
+    <div class="kicker" style="--k:var(--learn)"><i></i>Next step</div>
+    <div class="h">Make the small model better: train it on your own data.</div>
+    <div class="two" style="grid-template-columns: .9fr 1.1fr; margin-top: 2.6cqw; align-items: center">
+      <div><div class="huge">236</div><p class="p" style="margin-top:1cqw">sorted rows of my own, ready for training</p></div>
+      <div class="facts">
+        <div>Your past choices are a <b>test set today.</b> Tomorrow they are <b>training data</b> for the smallest model.</div>
+        <div>Our distil labs pipeline took a small model from <b>0.7 % to 89.6 %</b> in an earlier project (FieldProof, a different task).</div>
+        <div>Training needs an upload. <b>Only with your consent.</b></div>
+      </div>
+    </div>
+    <div class="pg">7 / 8</div>
+  </section>
+
+  <!-- 8 Close -->
+  <section class="slide" data-title="Thank you" data-path="thank-you" data-notes="5 s. Thank the AMD and Copernicus teams. Questions welcome.">
+    <div class="close">
+      <div class="big">Hand Picked.</div>
+      <div class="sub"><em>Local first.</em> Cloud when it is better.</div>
+    </div>
+    <div class="foot">Thank you, AMD and Copernicus · Questions welcome</div>
+    <div class="pg">8 / 8</div>
+  </section>
+
+  </div>
+  <div class="mem"><div class="memlab">Laptop memory<small>illustration, not measured</small></div><div class="memrow" id="memrow"></div><div class="press" id="press"></div></div>
+</div>
+<div class="notes" id="notes"></div>
+
+<script>
+  // Placeholder style only while the text is still a {{TOKEN}}.
+  document.querySelectorAll('.ph').forEach(el => { if (!/\{\{.*\}\}/.test(el.textContent)) el.classList.remove('ph'); });
+
+  // Score cells: 48 per row. Filled = round(score % x 48). A value that is not a number leaves dashed empty cells.
+  const N = 48;
+  document.querySelectorAll('.r').forEach(r => {
+    const cells = r.querySelector('.cells');
+    cells.innerHTML = '<i></i>'.repeat(N);
+    const m = r.querySelector('.v').textContent.match(/(\d+(?:\.\d+)?)\s*%/);
+    if (m) cells.dataset.n = Math.round(parseFloat(m[1]) / 100 * N); else cells.classList.add('empty');
+  });
+  function fillCells(slide, on) {
+    slide.querySelectorAll('.cells[data-n]').forEach(c => {
+      const n = +c.dataset.n, col = getComputedStyle(c).getPropertyValue('--c');
+      [...c.children].forEach((i, k) => {
+        i.style.transitionDelay = on ? (k * 18) + 'ms' : '0ms';
+        i.style.background = on && k < n ? col : '';
+      });
+    });
+  }
+
+  // Memory bar: an illustration of the laptop's memory on each slide. Shares are made up for the picture, never measured.
+  const MEM = {
+    'the-problem':   [['big', 'Biggest model that fits', 70], ['apps', 'Your other apps', 22]],
+    'in-one-line':   [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
+    'how-it-works':  [['small', 'Small model', 14], ['mid', 'Bigger model', 34], ['apps', 'Your other apps', 22]],
+    'live':          [['small', 'Small model', 14], ['mid', 'Bigger model', 34], ['apps', 'Your other apps', 22]],
+    'compared':      [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
+    'business-case': [['small', 'Job 1', 18], ['job2', 'Job 2', 18], ['apps', 'Your other apps', 22]],
+    'next-step':     [['small', 'Trained small model', 12], ['apps', 'Your other apps', 22]],
+    'thank-you':     [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
+  };
+  const memrow = document.getElementById('memrow'), press = document.getElementById('press');
+  memrow.innerHTML = ['big', 'small', 'mid', 'job2', 'apps'].map(k => `<div class="blk ${k}" data-k="${k}" style="flex:0 0 0%"></div>`).join('');
+  function drawStrip() {
+    const m = MEM[slides[cur].dataset.path] || [];
+    const used = m.reduce((a, b) => a + b[2], 0);
+    memrow.querySelectorAll('.blk').forEach(b => {
+      const hit = m.find(x => x[0] === b.dataset.k);
+      b.style.flexBasis = (hit ? hit[2] : 0) + '%';
+      b.textContent = hit ? hit[1] : '';
+      b.classList.toggle('off', !hit);
+    });
+    const high = used > 80;
+    press.innerHTML = `<span style="color:${high ? '#d93025' : '#188038'}"><i></i>${high ? 'Memory tight' : 'Room for other work'}</span>`;
+  }
+
+  // Navigation
+  const slides = [...document.querySelectorAll('.slide')];
+  const notes = document.getElementById('notes');
+  const fromHash = () => Math.min(slides.length, Math.max(1, parseInt(location.hash.slice(1), 10) || 1)) - 1;
+  let cur = fromHash();
+  function show() {
+    slides.forEach((s, i) => { s.classList.toggle('on', i === cur); if (i !== cur) fillCells(s, false); });
+    requestAnimationFrame(() => setTimeout(() => fillCells(slides[cur], true), 120));
+    drawStrip();
+    notes.textContent = slides[cur].dataset.notes || '';
+    history.replaceState(null, '', '#' + (cur + 1));
+  }
+  function go(d) { cur = Math.max(0, Math.min(slides.length - 1, cur + d)); show(); }
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { cur = 0; show(); }
+    else if (e.key === 'End') { cur = slides.length - 1; show(); }
+    else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
+    else if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  document.getElementById('stage').addEventListener('click', e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    go(e.clientX - r.left < r.width / 3 ? -1 : 1);
+  });
+  window.addEventListener('hashchange', () => { cur = fromHash(); show(); });
+  show();
+</script>
+</body>
+</html>

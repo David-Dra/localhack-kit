@@ -1,0 +1,41 @@
+# Keeps the pinned "Team dashboard" issue current: merged PRs, open PRs, open tasks with owners, contributors.
+# The issue stays inside the repo, so only the team sees it. Script: scripts/dashboard.py
+name: Dashboard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, closed, reopened, ready_for_review]
+  issues:
+    types: [opened, closed, reopened, assigned, unassigned, edited]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: dashboard
+  cancel-in-progress: true
+
+jobs:
+  update:
+    # Not for the dashboard issue's own edits, and not for PRs from forks (their token is read-only).
+    if: >-
+      !(github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'dashboard')) &&
+      !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Update the dashboard issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/dashboard.py --repo "${{ github.repository }}"
