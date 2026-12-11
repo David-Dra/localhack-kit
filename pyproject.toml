@@ -11,6 +11,8 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # The agent guard runs under the system python3 (3.9 on macOS), so it keeps 3.9-compatible syntax.
 "tools/guard.py" = ["UP"]
+# The pitch deck builder carries its CSS and JS minified in strings; re-wrapping them could change the deck.
+"pitch/build_html.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["kit", "conftest"]

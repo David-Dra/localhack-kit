@@ -10,6 +10,7 @@ Purpose:   Turn pitch/pitch.md (Marp Markdown) into pitch/pitch_plain.html, the 
 Usage:     pip install markdown && python3 pitch/build_html.py
            or: uv run --no-project --with markdown python3 pitch/build_html.py
 """
+
 from __future__ import annotations
 
 import html
@@ -48,7 +49,7 @@ else return;show()});document.addEventListener('click',e=>{i=e.clientX<innerWidt
 
 def main() -> None:
     text = SRC.read_text(encoding="utf-8")
-    text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)          # Marp front matter
+    text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)  # Marp front matter
     text = re.sub(r"\A\s*<!--\s*\nAuthor:.*?-->\n", "", text, flags=re.S)  # file header
     title = "Hand Picked pitch"
     slides = []
