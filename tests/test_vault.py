@@ -94,6 +94,26 @@ def test_filing_names_dates_and_folders_a_document(cfg, app, fake):
     assert idx.chunks[0]["text"].startswith("Invoice MediaMarkt Bosch washing machine\nType: invoice")
 
 
+def test_vault_files_ubl_without_chat_classification(cfg, app, fake):
+    xml = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+      xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+      xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:ID>INV-104</cbc:ID><cbc:IssueDate>2026-04-03</cbc:IssueDate>
+      <cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>Example GmbH</cbc:Name>
+      </cac:PartyName></cac:Party></cac:AccountingSupplierParty>
+      <cac:TaxTotal><cbc:TaxAmount currencyID="EUR">19.00</cbc:TaxAmount></cac:TaxTotal>
+      <cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount currencyID="EUR">100.00</cbc:TaxExclusiveAmount>
+       <cbc:TaxInclusiveAmount currencyID="EUR">119.00</cbc:TaxInclusiveAmount></cac:LegalMonetaryTotal>
+    </Invoice>"""
+    result = vault.ingest(cfg, app, "supplier-invoice.xml", xml)
+    assert result["invoice_check"]["status"] == "verified"
+    assert result["folder"] == "Invoices"
+    assert result["path"].endswith("Invoice Example GmbH INV-104.xml")
+    assert not fake.chats  # metadata came from XML; embeddings still use the configured local model
+    card = vault.load(app).chunks[0]["text"]
+    assert "Invoice check: verified; net 100.00 + tax 19.00 = gross 119.00 EUR" in card
+
+
 def test_existing_folders_are_offered_and_reused(cfg, app, fake):
     vault.ingest(cfg, app, "invoice.txt", INVOICE)
     fake.classify["second.txt"] = meta("Invoice Bosch dryer", "2025-05-01", "invoices/household")

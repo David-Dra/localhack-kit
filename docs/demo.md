@@ -58,6 +58,11 @@ Measured (warm): answer 6.6 s, first spoken step 1.2–1.4 s after it. Typing th
 6. Optional, the always-on part: copy `dentist.pdf` into `apps/vault/sandbox/Inbox/` in Finder (or over a network
    share). It is filed within seconds and the page updates without reloading.
 
+Electronic UBL and CII invoices are also accepted as `.xml`. Vault extracts their stated supplier, invoice number,
+date and amounts directly, then marks the arithmetic as checked, mismatched or incomplete. This extraction uses no
+chat-model call; local embeddings still power document search. A pass confirms only that net plus tax equals gross,
+not that the invoice itself is authentic. `apps/vault/samples/einvoice-ubl.xml` is a small example to try.
+
 ## 3. Sentinel: security triage that can't leak (AMD GAIA)
 1. App **Sentinel**. Ask: *"Check tickets/ticket-4471.txt. Is it safe to hand to our AI helpdesk bot?"*
 2. Point at: **Verdict: malicious**, the tool call `scan_file(path="tickets/ticket-4471.txt")`, `backend: gaia`.

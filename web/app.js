@@ -387,7 +387,7 @@ UI.vault = {
   // question box then searches the vault. One request per file, so the page can say which one it is on.
   mount(root, app) {
     const base = `/api/apps/${encodeURIComponent(app.name)}/vault`;
-    const input = el("input", { type: "file", multiple: "", accept: ".pdf,.md,.txt,.jpg,.jpeg,.png,.webp,image/*", hidden: "" });
+    const input = el("input", { type: "file", multiple: "", accept: ".pdf,.xml,.md,.txt,.jpg,.jpeg,.png,.webp,image/*", hidden: "" });
     const label = el("strong", {}, "Drop invoices, photos or paperwork here");
     const zone = el("div", { class: "drop", tabindex: "0", role: "button" }, label, " or click to choose files", input);
     const log = el("div", { class: "chips filed" });
@@ -400,9 +400,15 @@ UI.vault = {
     const flag = (d) => (d.flags && d.flags.length
       ? el("span", { class: "chip bad", title: `Contains text that tries to instruct an AI:\n${d.flags.map((f) => `${f.why}${f.evidence ? `: “${f.evidence}”` : ""}`).join("\n")}` }, "⚠ injection")
       : null);
+    const invoiceCheck = (d) => (d.invoice_check
+      ? el("span", {
+        class: `chip ${d.invoice_check.status === "verified" ? "good" : d.invoice_check.status === "mismatch" ? "bad" : "warn"}`,
+        title: `Electronic ${d.invoice_check.format} invoice · net ${d.invoice_check.net || "?"} + tax ${d.invoice_check.tax || "?"} = gross ${d.invoice_check.gross || "?"} ${d.invoice_check.currency}`,
+      }, d.invoice_check.status === "verified" ? "✓ totals checked" : d.invoice_check.status === "mismatch" ? "⚠ totals differ" : "⚠ totals incomplete")
+      : null);
     const doc = (d) => el("li", {},
       el("a", { href: d.url, target: "_blank", rel: "noopener", title: d.summary || d.original }, d.path.split("/").pop()),
-      el("span", { class: "muted" }, ` ${d.tag} `), flag(d),
+      el("span", { class: "muted" }, ` ${d.tag} `), invoiceCheck(d), flag(d),
       el("button", { type: "button", class: "icon", title: `Delete ${d.tag} from the vault`, "aria-label": `Delete ${d.title}` }, "✕"));
     const when = (n) => (n === 0 ? "today" : n > 0 ? `in ${n} day${n === 1 ? "" : "s"}` : `${-n} day${n === -1 ? "" : "s"} ago`);
     const showUpcoming = (upcoming) => due.replaceChildren(...(upcoming.length
@@ -443,6 +449,8 @@ UI.vault = {
     };
     const filedChip = (f) => el("a", { class: `chip file${f.duplicate ? " dim" : ""}`, href: f.url, target: "_blank", rel: "noopener",
       title: f.summary || "" }, f.duplicate ? `Already filed as ${f.tag}: ${f.path}` : `📁 ${f.path}`,
+      f.invoice_check ? el("span", { class: `chip ${f.invoice_check.status === "verified" ? "good" : f.invoice_check.status === "mismatch" ? "bad" : "warn"}` },
+        f.invoice_check.status === "verified" ? "✓ totals checked" : f.invoice_check.status === "mismatch" ? "⚠ totals differ" : "⚠ totals incomplete") : null,
       f.new_folder ? el("span", { class: "muted" }, " new folder") : null);
     const upload = async (files) => {
       if (!files.length) return;
