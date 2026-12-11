@@ -508,7 +508,7 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
 
     @api.post("/api/apps/{name}/vault", tags=["vault"])
     async def vault_add(name: str, files: list[UploadFile], previews: Annotated[list[str] | None, Form()] = None):
-        """File documents (.pdf .md .txt .jpg .png .webp). `previews`: optional smaller data URLs of photos, in the
+        """File documents (.pdf .xml .md .txt .jpg .png .webp). `previews`: optional smaller data URLs of photos, in the
         same order as `files` ("" for the others); the vision model reads those instead of the full photo."""
         app = vault_app(name)
         filed, errors = [], {}

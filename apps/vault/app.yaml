@@ -2,7 +2,8 @@ title: Vault
 description: >-
   An always-on archive for invoices, photos and paperwork. Drop in a document: the local AI reads it, names it and
   files it in the right folder. Then ask, e.g. "the invoice for the washing machine I bought last year". Your files
-  never leave this machine.
+  never leave this machine. UBL and CII e-invoices are parsed locally without a chat-model call, and their net, tax and
+  gross totals are checked before filing.
 entry: vault
 ui: vault
 # Filed documents live in apps/vault/sandbox/ (git-ignored), in the folders the model picked; the index is in its

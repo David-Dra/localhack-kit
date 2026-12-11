@@ -35,13 +35,14 @@ import numpy as np
 
 from kit import injection, llm, sandbox
 from kit.apps import AppSpec, RunRequest
-from kit.capabilities import docs
+from kit.capabilities import docs, invoice_xml
 from kit.config import Config
 from kit.prompts import render
 
 TEXT_TYPES = (".pdf", ".md", ".txt")
+XML_TYPES = (".xml",)
 IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
-TYPES = TEXT_TYPES + tuple(IMAGE_TYPES)
+TYPES = TEXT_TYPES + XML_TYPES + tuple(IMAGE_TYPES)
 MAX_BYTES = 50 * 1024 * 1024
 MAX_CHUNKS_PER_DOC = 300  # a 100-page PDF still files in a minute or two; the rest of a longer one isn't searched
 CLASSIFY_CHARS = 6000  # what the model reads to name and file a document
@@ -81,6 +82,7 @@ class Document:
     size: int = 0
     deadlines: list[dict] = field(default_factory=list)  # [{"date": "2027-03-14", "what": "Warranty ends"}]
     flags: list[dict] = field(default_factory=list)  # prompt-injection hits: [{"severity", "why", "evidence"}]
+    invoice_check: dict | None = None  # deterministic facts and arithmetic from a supported electronic invoice
 
     @property
     def tag(self) -> str:
@@ -265,6 +267,8 @@ def _unique(path: Path) -> Path:
 def read(cfg: Config, app: AppSpec, filename: str, data: bytes, preview: str | None = None) -> list[tuple]:
     """(page, text) pairs. A photo is read by the vision model; `preview` is an optional smaller data URL of it."""
     ext = PurePath(filename).suffix.lower()
+    if ext in XML_TYPES:
+        return [(None, invoice_xml.parse(data)["text"])]
     if ext in TEXT_TYPES:
         try:
             return docs.extract(filename, data)
@@ -315,10 +319,19 @@ def card(meta: dict, filename: str) -> str:
         f"{d['what']} {d['date']}" + (f" and every {d['every']}" if d.get("every") else "")
         for d in meta.get("deadlines", [])
     )
+    check = meta.get("invoice_check")
+    check_line = ""
+    if check:
+        check_line = (
+            f"Invoice check: {check['status']}; net {check.get('net') or 'unknown'} + "
+            f"tax {check.get('tax') or 'unknown'} = gross {check.get('gross') or 'unknown'} "
+            f"{check.get('currency', '')}\n"
+        )
     return (
         f"{meta['title']}\nType: {meta['kind']}\nDate: {meta['date'] or 'unknown'}\nFolder: {meta['folder']}\n"
         f"Tags: {', '.join(meta['tags'])}\nSummary: {meta['summary']}\n"
         + (f"Deadlines: {due}\n" if due else "")
+        + check_line
         + f"Original file: {filename}"
     )
 
@@ -348,9 +361,29 @@ def ingest(cfg: Config, app: AppSpec, filename: str, data: bytes, preview: str |
     if dup := _find(load(app), sha):
         return {"duplicate": True, "new_folder": False, **public(app, dup)}
 
-    pages = read(cfg, app, name, data, preview)
+    parsed_invoice = invoice_xml.parse(data) if ext in XML_TYPES else None
+    pages = [(None, parsed_invoice["text"])] if parsed_invoice else read(cfg, app, name, data, preview)
     text = "\n\n".join(t for _, t in pages)
-    meta = classify(cfg, app, name, text, folders(load(app)))
+    invoice_check = parsed_invoice["facts"] if parsed_invoice else None
+    if invoice_check is not None:
+        supplier = invoice_check["supplier"] or "Supplier unknown"
+        number = f" {invoice_check['invoice_number']}" if invoice_check["invoice_number"] else ""
+        meta = {
+            "title": clean_name(f"Invoice {supplier}{number}"),
+            "date": invoice_check["date"],
+            "folder": "Invoices",
+            "kind": "invoice",
+            "tags": ["invoice", supplier[:30]],
+            "summary": (
+                f"Electronic {invoice_check['format']} invoice from {supplier}; "
+                f"gross {invoice_check['gross'] or 'unknown'} {invoice_check['currency']}"
+            ),
+            "deadlines": [],
+            "invoice_check": invoice_check,
+        }
+    else:
+        meta = classify(cfg, app, name, text, folders(load(app)))
+        meta["invoice_check"] = None
     meta["flags"] = injection.scan(text, deep=True)
     if (inbox := inbox_name(app)) and meta["folder"].split("/")[0].lower() == inbox.lower():
         meta["folder"] = DEFAULT_FOLDER  # filed documents never go back into the inbox

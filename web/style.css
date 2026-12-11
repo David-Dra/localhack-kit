@@ -237,6 +237,8 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .chip { font-size: .8rem; background: var(--raised); border: 1px solid transparent; border-radius: 9999px; padding: .1rem .65rem; }
 .chip.bad { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.chip.good { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.chip.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
 .chip.dim { opacity: .55; }
 
 /* vault: filing log, library, passages */
