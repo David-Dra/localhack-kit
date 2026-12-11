@@ -123,7 +123,7 @@ def test_notifications_and_ack(hb):
     assert target not in {n["id"] for n in hb.notifications(limit=500)}
     acked = [n for n in hb.notifications(limit=500, include_acked=True) if n["id"] == target]
     assert acked and acked[0]["acked"] is True
-    with pytest.raises(ValueError):
+    with pytest.raises(LookupError):  # the ack route turns a LookupError into 404 (kit/server.py)
         hb.ack("nope")
 
 

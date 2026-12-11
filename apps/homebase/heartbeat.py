@@ -588,12 +588,12 @@ def notifications(limit: int = 50, include_acked: bool = False) -> list[dict]:
 
 
 def ack(id: str) -> dict:
-    """Mark one notification as seen and return it. Raises ValueError for an unknown id."""
+    """Mark one notification as seen and return it. Raises KeyError for an unknown id (the API answers 404)."""
     with _LOCK:
         items = _read()
         hit = next((n for n in items if n["id"] == id), None)
         if hit is None:
-            raise ValueError(f"no notification with id '{id}'")
+            raise KeyError(f"no notification with id '{id}'")
         hit["acked"] = True
         text = "".join(json.dumps(n, ensure_ascii=False) + "\n" for n in items)
         _store().write_text(text, encoding="utf-8")
