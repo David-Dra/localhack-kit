@@ -703,5 +703,12 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         return {"saved": saved, "errors": errors}
 
     if WEB_DIR.is_dir():
+
+        @api.get("/", include_in_schema=False)
+        def start_page():
+            """Homebase is the front door when it is the active app; every other app starts on the app page."""
+            page = "homebase.html" if cfg.app == "homebase" else "index.html"
+            return FileResponse(WEB_DIR / page, headers={"Cache-Control": "no-cache"})
+
         api.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return api
