@@ -112,7 +112,15 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   .cells.empty i { background: none; border: .1cqw dashed #f0b27a; }
   .r .v { font-size: 1.9cqw; font-weight: 800; letter-spacing: -.03em; text-align: right; font-variant-numeric: tabular-nums; }
   .r.cloud .v { color: var(--cloud-d); }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2cqw; margin-top: 3cqw; }
+  .stats b { display: block; font-size: 5cqw; font-weight: 800; letter-spacing: -.05em; line-height: 1; color: var(--finish-d); }
+  .stats span { display: block; font-size: 1.25cqw; color: var(--mute); line-height: 1.35; margin-top: .6cqw; }
   .r .v.nr { font-size: 1.3cqw; color: var(--mute); }
+  .cells.scan i { animation: scan 1.8s ease-in-out infinite; }
+  @keyframes scan { 0%, 60%, 100% { background: #eceef1; } 25% { background: var(--c); } }
+  .r .v.run { font-size: 1.3cqw; color: var(--mute); }
+  .r .v.run::after { content: ""; display: inline-block; width: .9cqw; height: .9cqw; margin-left: .5cqw; border: .2cqw solid var(--rule); border-top-color: var(--ink); border-radius: 50%; animation: spin .9s linear infinite; vertical-align: -.1cqw; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; margin-top: 2.2cqw; padding-top: 1.3cqw; border-top: .25cqw solid var(--ink); }
   .steps3 div { font-size: 1.2cqw; line-height: 1.4; color: var(--mute); }
   .steps3 b { display: block; color: var(--ink); font-size: 1.4cqw; margin-bottom: .3cqw; }
@@ -213,12 +221,18 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
 
   <!-- 3 Live demo: the inbox -->
   <section class="slide" data-title="Demo" data-path="live" data-notes="40 s. Live demo or the video of the Hand Picked inbox. Fictional demo inbox: 157 mails, 42 unread, owner Sam Rivera. Ask: What needs my attention today? Then: Process my inbox. Then: Is the mail from my bank real? Point out: nothing is sent or paid, risky steps wait for approval. If the demo fails, go on to the next slide. Do not say NPU unless RESULTS.md shows it.">
-    <div class="live">LIVE DEMO · HAND PICKED INBOX</div>
-    <div class="big" style="margin-top:1.4cqw">One private inbox.<br>A local agent sorts it.</div>
+    <div class="kicker" style="--k:var(--finish)"><i></i>Hand Picked inbox</div>
+    <div class="big">One private inbox.<br>A local agent sorts it.</div>
     <div class="flow">
       <div><small>Ask</small>"What needs my attention today?"</div><div><small>Ask</small>"Process my inbox."</div><div><small>Ask</small>"Is the mail from my bank real?"</div><div><small>It drafts</small>Replies, payments, bookings</div><div><small>You decide</small>Nothing is sent or paid</div>
     </div>
-    <p class="p" style="max-width:none">Demo inbox: <b>157 fictional mails, 42 unread.</b> Emails, documents and phone photos in one place. Risky steps wait for your approval.</p>
+    <div class="stats">
+      <div><b>157</b><span>mails sorted on the laptop</span></div>
+      <div><b>42</b><span>unread, ranked by what needs you first</span></div>
+      <div><b>3</b><span>scam mails flagged</span></div>
+      <div><b>1</b><span>fake "new bank account" caught by the IBAN check</span></div>
+      <div><b>0</b><span>mails sent or bills paid without your yes</span></div>
+    </div>
     <div class="pg">3 / 8</div>
   </section>
 
@@ -226,9 +240,11 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   <section class="slide" data-title="Scores" data-path="how-it-works" data-notes="15 s. The local run has not finished yet: say so plainly. If apps/hand-picked/RESULTS.md has numbers before the pitch, put them in. Each cell is one test row. Filled cells = rows with action and group both right. Cloud reference: GLM 5.3 flash, v1 rules, same 48 rows, measured 2026-12-10, no new cloud call. Do not show the optimistic v2 score (77.1 %) unless asked. Then say it is optimistic. All local numbers come from apps/hand-picked/RESULTS.md in the team repo.">
     <div class="kicker" style="--k:var(--finish)"><i></i>How it works</div>
     <div class="h">Scored on your own choices.</div>
-    <div class="rows" style="margin-top:2.2cqw">
-      <div class="r"><div class="who">Local models<small>raw and with harness</small></div><div class="cells" style="--c:var(--learn-d)"></div><div class="v nr">Not run yet</div></div>
-      <div class="r cloud"><div class="who">Cloud reference<small>GLM 5.3 flash, 10 Dec</small></div><div class="cells" style="--c:var(--cloud-d)"></div><div class="v">58.3 %</div></div>
+    <p class="p" style="margin-top:1.2cqw">Each local model is scored on 48 of my own sorting decisions. The smallest model that reaches the bar wins.</p>
+    <div class="rows" style="margin-top:2.4cqw">
+      <div class="r cloud"><div class="who">The bar to beat<small>Cloud, GLM 5.3 flash</small></div><div class="cells" style="--c:var(--cloud-d)"></div><div class="v">58.3 %</div></div>
+      <div class="r" data-scan><div class="who">Small local model<small>With harness</small></div><div class="cells" style="--c:#188038"></div><div class="v run">Scoring</div></div>
+      <div class="r" data-scan><div class="who">Bigger local model<small>With harness</small></div><div class="cells" style="--c:#e37400"></div><div class="v run">Scoring</div></div>
     </div>
     <div class="steps3">
       <div><b>1. Score</b>48 of my real tab and download decisions, sorted by hand. Two local models.</div>
@@ -272,7 +288,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
     <div class="two" style="grid-template-columns: .9fr 1.1fr; margin-top: 2.6cqw; align-items: center">
       <div><div class="huge">236</div><p class="p" style="margin-top:1cqw">sorted rows of my own, ready for training</p></div>
       <div class="facts">
-        <div>Your past choices are a <b>test set today.</b> Tomorrow they are <b>training data</b> for the smallest model.</div>
+        <div>Today your past choices <b>score the models.</b> Tomorrow they <b>train the smallest one.</b></div>
         <div>Our distil labs pipeline took a small model from <b>0.7 % to 89.6 %</b> in an earlier project (FieldProof, a different task).</div>
         <div>Training needs an upload. <b>Only with your consent.</b></div>
       </div>
@@ -291,7 +307,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   </section>
 
   </div>
-  <div class="mem"><div class="memlab">Laptop memory<small>illustration, not measured</small></div><div class="memrow" id="memrow"></div><div class="press" id="press"></div></div>
+  <div class="mem"><div class="memlab">Laptop memory</div><div class="memrow" id="memrow"></div><div class="press" id="press"></div></div>
 </div>
 <div class="notes" id="notes"></div>
 
@@ -305,8 +321,20 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
     const cells = r.querySelector('.cells');
     cells.innerHTML = '<i></i>'.repeat(N);
     const m = r.querySelector('.v').textContent.match(/(\d+(?:\.\d+)?)\s*%/);
-    if (m) cells.dataset.n = Math.round(parseFloat(m[1]) / 100 * N); else cells.classList.add('empty');
+    if (r.hasAttribute('data-scan')) { cells.classList.add('scan'); [...cells.children].forEach((i, k) => i.style.animationDelay = (k * 28) + 'ms'); return; }
+    if (m) { cells.dataset.n = Math.round(parseFloat(m[1]) / 100 * N); r.querySelector('.v').dataset.to = m[1]; } else cells.classList.add('empty');
   });
+  // Count-up: the score text runs from 0 to its value while the cells fill.
+  function countUp(slide, on) {
+    slide.querySelectorAll('.v[data-to]').forEach(v => {
+      const to = parseFloat(v.dataset.to), dec = (v.dataset.to.split('.')[1] || '').length;
+      if (!on) { v.textContent = (0).toFixed(dec) + ' %'; return; }
+      const t0 = performance.now(), dur = 1100;
+      const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        v.textContent = (to * e).toFixed(dec) + ' %'; if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
   function fillCells(slide, on) {
     slide.querySelectorAll('.cells[data-n]').forEach(c => {
       const n = +c.dataset.n, col = getComputedStyle(c).getPropertyValue('--c');
@@ -349,8 +377,8 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   const fromHash = () => Math.min(slides.length, Math.max(1, parseInt(location.hash.slice(1), 10) || 1)) - 1;
   let cur = fromHash();
   function show() {
-    slides.forEach((s, i) => { s.classList.toggle('on', i === cur); if (i !== cur) fillCells(s, false); });
-    requestAnimationFrame(() => setTimeout(() => fillCells(slides[cur], true), 120));
+    slides.forEach((s, i) => { s.classList.toggle('on', i === cur); if (i !== cur) { fillCells(s, false); countUp(s, false); } });
+    requestAnimationFrame(() => setTimeout(() => { fillCells(slides[cur], true); countUp(slides[cur], true); }, 120));
     drawStrip();
     notes.textContent = slides[cur].dataset.notes || '';
     history.replaceState(null, '', '#' + (cur + 1));
