@@ -12,6 +12,7 @@
     { title: "Performance", hint: "Lemonade's live speed and cache counters", href: "performance.html" },
     { title: "🏁 Benchmark", hint: "graded tasks on every local model", href: "bench.html" },
     { title: "⚙ Settings", hint: "models, tools, voice, router", href: "settings.html" },
+    { title: "📖 Explorer", hint: "every capability and how Lemonade works", href: "explorer.html" },
   ];
   const providers = [];
   let apps = null;
