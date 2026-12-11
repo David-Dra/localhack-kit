@@ -23,7 +23,9 @@ _AMOUNT_RE = re.compile(
     r"|(\d{1,3}(?:[.,\s]?\d{3})*(?:[.,]\d{2})?)\s?(EUR|€|USD|\$|GBP|£|CHF))"
 )
 _TOTAL_RE = re.compile(r"(?:total|amount due|betrag|summe|to pay|amount)[^\n\d€$£]*", re.I)
-_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4})")
+_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}\.? [A-Za-zä]{3,9}\.? \d{4})")
+_MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+_MONTHS.update({"mär": 3, "mai": 5, "okt": 10, "dez": 12})
 _DUE_RE = re.compile(r"(?:due|fällig|pay by|payable by)[^\n\d]*" + _DATE_RE.pattern, re.I)
 _REF_RE = re.compile(
     r"(?:reference|ref\.?|invoice (?:no\.?|number|#)|rechnungsnr\.?|verwendungszweck)"
@@ -120,10 +122,13 @@ def _amounts(text: str) -> list[tuple[float, str, int]]:
 def _iso(d: str) -> str:
     if "-" in d:
         return d
-    day, month, year = re.split(r"[./]", d)
     try:
+        if " " in d:  # "18 December 2026"
+            day, mon, year = d.replace(".", "").split()
+            return date(int(year), _MONTHS[mon[:3].lower()], int(day)).isoformat()
+        day, month, year = re.split(r"[./]", d)
         return date(int(year), int(month), int(day)).isoformat()
-    except ValueError:
+    except (ValueError, KeyError):
         return d
 
 
@@ -345,6 +350,14 @@ def find_subscriptions() -> str:
 def _offer(text: str) -> dict:
     pp = _period_price(text)
     monthly = round(pp[0] * pp[1] / 12, 2) if pp else None
+    labelled = re.search(  # "Monthly premium: EUR 9.80" beats an add-on like "Glass: EUR 2.10 / month extra"
+        r"(?:monthly (?:premium|price|fee|cost|rate)|price per month|monatsbeitrag|monatlich)[^\n\d€$£]*"
+        + _AMOUNT_RE.pattern,
+        text,
+        re.I,
+    )
+    if labelled and _amounts(labelled.group(0)):
+        monthly = _amounts(labelled.group(0))[0][0]
     term = re.search(r"(\d+)\s*(?:-\s*)?(month|monat|year|jahr)", text, re.I)
     term_months = (int(term.group(1)) * (12 if term.group(2).lower() in ("year", "jahr") else 1)) if term else None
     fee = re.search(

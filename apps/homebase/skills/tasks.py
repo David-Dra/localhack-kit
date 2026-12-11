@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import email
 import email.policy
+import json
 import re
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -99,14 +100,23 @@ def _ref_date(value: str) -> date:
 
 
 # ---------- mail / calendar readers ----------
+def _read_ids() -> set[str]:
+    """Same store as the email skill: sandbox/mail/.read.json lists the ids (file stems) marked read."""
+    try:
+        return set(json.loads((SANDBOX / "mail" / ".read.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return set()
+
+
 def _mails() -> list[dict]:
-    out = []
+    out, read_ids = [], _read_ids()
     for path in sorted((SANDBOX / "mail").glob("*.eml")):
         msg = email.message_from_bytes(path.read_bytes(), policy=email.policy.default)
         body = msg.get_body(preferencelist=("plain", "html"))
         text = body.get_content() if body else ""
         status = f"{msg.get('Status', '')}{msg.get('X-Status', '')}".upper()
-        read = "R" in status or str(msg.get("X-Read", "")).lower() in ("1", "true", "yes")
+        flagged = "R" in status or str(msg.get("X-Read", "")).lower() in ("1", "true", "yes")
+        read = path.stem in read_ids or flagged
         try:
             sent = parsedate_to_datetime(msg["Date"]).date() if msg["Date"] else None
         except (TypeError, ValueError):
