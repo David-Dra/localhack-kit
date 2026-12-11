@@ -851,8 +851,8 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
 
         @api.get("/", include_in_schema=False)
         def start_page():
-            """Open the unified workspace; the selected app remains available inside its Apps view."""
-            page = "workspace.html"
+            """Open Hand Picked directly; other apps use the generic app view."""
+            page = "homebase.html" if cfg.app == "homebase" else "index.html"
             return FileResponse(WEB_DIR / page, headers={"Cache-Control": "no-cache"})
 
         api.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

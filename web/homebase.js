@@ -89,15 +89,31 @@
       if (b.date) $("date").textContent = toDate(b.date)
         ? toDate(b.date).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }) : b.date;
       $("greeting").textContent = b.greeting || localGreeting();
-      $("summary").textContent = b.summary || "Nothing new since the last check.";
+      const summary = b.summary || "Nothing new since the last check.";
+      $("summary").textContent = summary;
+      $("summary").classList.remove("expanded");
+      $("summary-toggle").hidden = summary.length < 260;
+      $("summary-toggle").textContent = "Read full briefing";
+      $("summary-toggle").setAttribute("aria-expanded", "false");
       const sections = (b.sections || []).filter((s) => s && (s.items || []).length);
-      $("brief").replaceChildren(...sections.map((s) => node("section", {},
-        node("h3", {}, s.title || "Today"),
-        node("ul", {}, s.items.map((it) => node("li", { class: it.priority === "high" ? "high" : null },
+      $("brief").replaceChildren(...sections.map((s) => {
+        const items = s.items || [];
+        const visible = items.slice(0, 2);
+        const rest = items.slice(2);
+        return node("section", {},
+          node("h3", {}, s.title || "Today"),
+          node("ul", {}, visible.map((it) => node("li", { class: it.priority === "high" ? "high" : null },
           node("span", { class: "when" }, when(it.when)),
           node("span", {}, node("span", { class: "text" }, it.text || ""),
             it.source ? node("span", { class: "src" }, ` · ${it.source}`) : null)))),
-        s.more ? node("p", { class: "more" }, `and ${s.more} more`) : null)));
+          rest.length || s.more ? node("details", { class: "brief-more" },
+            node("summary", {}, `Show ${rest.length + (s.more || 0)} more`),
+            rest.length ? node("ul", {}, rest.map((it) => node("li", { class: it.priority === "high" ? "high" : null },
+              node("span", { class: "when" }, when(it.when)),
+              node("span", {}, node("span", { class: "text" }, it.text || ""),
+                it.source ? node("span", { class: "src" }, ` · ${it.source}`) : null)))) : null,
+            s.more ? node("p", { class: "more" }, `${s.more} more items are in this section.`) : null) : null);
+      }));
     } catch (e) {
       $("greeting").textContent = localGreeting();
       $("summary").textContent = missing(e)
@@ -413,8 +429,19 @@
     $("ask-input").value = "";
     ask(v).then(loadFeed);
   });
+  document.querySelectorAll(".feature-action").forEach((button) => {
+    button.addEventListener("click", () => {
+      $("ask-input").value = button.dataset.prompt || "";
+      $("ask-input").focus();
+    });
+  });
   $("ask-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("ask-form").requestSubmit(); }
+  });
+  $("summary-toggle").addEventListener("click", () => {
+    const expanded = $("summary").classList.toggle("expanded");
+    $("summary-toggle").textContent = expanded ? "Show less" : "Read full briefing";
+    $("summary-toggle").setAttribute("aria-expanded", String(expanded));
   });
   if (matchMedia("(pointer: coarse)").matches) $("hint").textContent = "";
   else if (/Mac/.test(navigator.platform || navigator.userAgent)) $("hint").textContent = "⌘ Enter sends";

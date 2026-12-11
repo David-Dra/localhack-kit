@@ -84,6 +84,10 @@ def test_recording_route(client):
         assert response.json() == {"recorded": None, "runs": []}
 
 
-def test_routing_page_is_linked():
+def test_routing_capabilities_are_available_in_homebase_tools():
     assert (ROOT / "web" / "routing.html").is_file()
-    assert "routing.html" in (ROOT / "web" / "homebase.html").read_text(encoding="utf-8")
+    html = (ROOT / "web" / "homebase.html").read_text(encoding="utf-8")
+    assert 'id="panel-tools"' in html
+    assert 'id="wall"' in html
+    assert 'id="thread"' in html
+    assert 'id="routing"' not in html

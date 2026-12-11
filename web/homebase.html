@@ -13,16 +13,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <style>
-    /* Today and the chat on the left, what waits on you on the right; one column on a phone (today, waiting, chat). */
-    .wrap.hb { max-width: 76rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem;
-      grid-template-areas: "today" "side" "chat"; padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+    /* One workspace: the agent leads, with the day's context and follow-up beside it. */
+    .wrap.hb { max-width: 78rem; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(17rem, .8fr); gap: 2.25rem 3rem;
+      grid-template-areas: "chat context"; align-items: start; padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
     .hb > * { min-width: 0; }
-    @media (min-width: 60rem) {
-      .wrap.hb { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "today side" "chat side";
-        align-items: start; column-gap: 2.5rem; }
-      .hb .side { position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+    @media (max-width: 60rem) {
+      .wrap.hb { grid-template-columns: minmax(0, 1fr); gap: 2rem; grid-template-areas: "chat" "context"; }
     }
-    .today { grid-area: today; } .side { grid-area: side; } .chat { grid-area: chat; }
+    .context { grid-area: context; display: grid; gap: 1.8rem; align-content: start; min-width: 0; }
+    .chat { grid-area: chat; }
     .hb h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
     .num { font-variant-numeric: tabular-nums; }
     .wrapall { overflow-wrap: anywhere; }
@@ -30,6 +29,9 @@
     /* Today: greeting, one-paragraph summary, sections as short lists with a muted left column */
     .today .date { margin: 0; }
     .today .summary { font-size: 1.1rem; color: var(--fg-strong); margin: .4rem 0 1rem; max-width: 40rem; text-wrap: pretty; }
+    .today .summary:not(.expanded) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+    #summary-toggle { padding: .2rem .35rem; font-size: .82rem; margin: -.65rem 0 .8rem; }
+    #summary-toggle[hidden] { display: none; }
     .today .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
     .today .bar .meta { margin-left: .2rem; }
     .brief { display: grid; gap: 1.1rem; margin-top: 1.4rem; }
@@ -108,6 +110,29 @@
     .chat .row .grow { flex: 1 1 7rem; }
     .chat .row .grow:empty { flex: 1 1 0; }
     #mic { padding: .5rem .8rem; }
+    .chat h1 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.08; letter-spacing: -.025em; max-width: 17ch; margin: 0 0 .45rem; }
+    .chat .intro { color: var(--fg-2); margin: 0 0 1.15rem; max-width: 43rem; }
+    .chat form.card { padding: 1rem; }
+    .chat textarea { min-height: 6rem; font-size: 1rem; }
+    .quick-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin: .85rem 0 1.1rem; }
+    .quick-actions button { padding: .45rem .7rem; font-size: .88rem; }
+    .agent-assurance { color: var(--muted); font-size: .82rem; margin: .65rem 0 0; }
+    .model-match { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+    .model-match summary { cursor: pointer; color: var(--fg-strong); font-weight: 500; }
+    .model-match > p { max-width: 50rem; }
+    .model-match .choices { margin: .8rem 0; }
+    .model-match .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; }
+    .model-match .race { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .8rem; }
+    .model-match .race article { border-top: 1px solid var(--line); padding-top: .6rem; min-width: 0; }
+    .model-match .race h3 { overflow-wrap: anywhere; }
+    .model-match .race-lanes { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+    .model-match .race-lanes ul { display: flex; flex-wrap: wrap; gap: .2rem; list-style: none; padding: 0; margin: .25rem 0; }
+    .model-match .race-lanes li { padding: .1rem .35rem; background: var(--raised); border-radius: .25rem; font-variant-numeric: tabular-nums; }
+    .model-match .race-meter { width: min(100%, 28rem); accent-color: var(--brand); }
+    .model-match .scores { overflow-x: auto; }
+    .model-match table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .model-match th, .model-match td { padding: .55rem .4rem; text-align: left; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    .model-match [hidden] { display: none; }
     .thread { display: grid; gap: 1.6rem; margin-top: 1.4rem; }
     .turn .q { font-weight: 500; color: var(--fg-strong); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 .35rem; }
     .turn .a { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -134,33 +159,75 @@
 <body>
   <header class="topbar">
     <div class="brand">Hand <span>Picked</span></div>
-    <nav class="links">
-      <a href="homebase.html">🏠 Inbox</a>
-      <a href="pet.html">Helper</a>
-      <a href="handpicked.html">Find my model</a>
-      <a href="routing.html" title="How the GAIA agent routes each request: skill group, tools, model">🔀 Routing</a>
-      <a href="index.html?app=homebase" title="The plain app page for any app">App page</a>
-      <a href="playground.html">Playground</a>
-      <a href="performance.html" title="Speed, cache and what Lemonade can run here">Performance</a>
-      <a href="bench.html" title="Graded tasks on every local model: quality and speed">🏁 Benchmark</a>
-      <a href="explorer.html" title="Every capability and how Lemonade works">📖 Explorer</a>
-      <a href="settings.html" title="Settings">⚙ Settings</a>
-      <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
+    <nav class="links" aria-label="Display options">
+      <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light" aria-label="Toggle dark or light theme">◐</button>
     </nav>
   </header>
 
   <main class="wrap hb" id="main">
+    <section class="chat" aria-labelledby="ask-title">
+      <h1 id="ask-title">What would you like help with?</h1>
+      <p class="intro">Hand Picked works with your inbox, documents, photos and everyday tasks. It prepares things for you and asks before taking important actions.</p>
+      <form class="card" id="ask-form">
+        <textarea id="ask-input" placeholder="Ask in your own words…" aria-labelledby="ask-title"></textarea>
+        <div class="row">
+          <button type="submit" id="ask-btn">Ask Hand Picked</button>
+          <button type="button" class="secondary" id="add-btn" title="Add a document, email, photo or other file">＋ Add a file</button>
+          <button type="button" class="ghost" id="camera-btn" title="Take a photo of a letter or receipt" hidden>Take a photo</button>
+          <button type="button" class="ghost" id="mic" title="Speak your question; transcription stays on this machine" aria-label="Speak your question">Speak</button>
+          <button type="button" class="ghost" id="reel-btn">Demo</button>
+          <span class="meta grow" id="hint">Ctrl Enter sends</span>
+          <input type="file" id="add-file" multiple hidden accept="image/*,.pdf,.eml,.txt,.md,.ics,.vcf,.json,.csv,.docx">
+          <input type="file" id="add-camera" hidden accept="image/*" capture="environment">
+        </div>
+      </form>
+      <div class="quick-actions" aria-label="Try a task">
+        <button type="button" class="secondary feature-action" data-prompt="Sort the new items in my inbox and tell me what needs attention.">Sort my inbox</button>
+        <button type="button" class="secondary feature-action" data-prompt="Explain this document in plain language and tell me if I need to do anything.">Understand a document</button>
+        <button type="button" class="secondary feature-action" data-prompt="Look at the photo I added and tell me what it says and what I should do next.">Read a photo</button>
+        <button type="button" class="secondary feature-action" data-prompt="Help me plan my week from my calendar and current tasks.">Plan my week</button>
+      </div>
+      <p class="agent-assurance">Your model runs on this computer. Hand Picked waits for your approval before important actions.</p>
+      <div class="thread" id="thread" aria-live="polite"></div>
+      <details class="model-match">
+        <summary>Find the best local model for this computer</summary>
+        <p class="meta">Hand Picked checks which downloaded models fit and tests them on the same decisions. You never need to choose a model.</p>
+        <p id="hardware" class="muted">Checking this computer…</p>
+        <div class="choices"><label>Use these decisions<select id="dataset"><option value="public">Public demo decisions</option></select></label></div>
+        <p id="availability" class="muted" role="status">Looking for the models that fit this computer…</p>
+        <div class="actions"><button id="run" disabled>Find my model</button><button id="demo" class="secondary">Play demo race</button><button id="replay" class="secondary">Replay saved comparison</button><button id="refresh" class="ghost">Check again</button></div>
+        <p id="status" role="status"></p>
+        <section id="race" aria-labelledby="race-heading" hidden>
+          <h2 id="race-heading">Demo comparison</h2>
+          <p class="muted">Each number is the same demo decision across every model.</p>
+          <div id="race-models" class="race"></div>
+        </section>
+        <section id="results" hidden><h2>Comparison</h2>
+          <p>Scores come from this run. Timing and device are recorded by the local harness.</p>
+          <div class="scores" tabindex="0" role="region" aria-label="Model results"><table><thead><tr>
+            <th>Model</th><th>Raw</th><th>Harness</th><th>s/item</th><th>tokens/s</th><th>Device</th><th>Size (GB)</th><th>Schema</th>
+          </tr></thead><tbody id="rows"></tbody></table></div>
+        </section>
+        <p id="verdict" aria-live="polite"></p>
+        <p id="why" class="muted"></p>
+        <div id="size-savings" hidden>
+          <label id="size-label" for="size-meter"></label><br>
+          <meter id="size-meter" class="race-meter" min="0"></meter>
+          <p class="muted">Model memory estimate from the local catalog.</p>
+        </div>
+        <p id="cloud-reference" class="muted" hidden></p>
+      </details>
+    </section>
+
+    <aside class="context" aria-label="Your inbox overview">
     <section class="today" aria-labelledby="greeting">
       <p class="date muted" id="date"></p>
-      <h1 id="greeting">Hand Picked</h1>
+      <h2 id="greeting">Today</h2>
       <p class="summary" id="summary"><span class="skel"></span><span class="skel w2"></span></p>
+      <button type="button" class="linkish" id="summary-toggle" aria-expanded="false" hidden>Read full briefing</button>
       <div class="bar">
         <button type="button" class="secondary" id="check-btn" title="Look at the inbox, calendar and deadlines now">↻ Check now</button>
         <button type="button" class="ghost" id="bell" title="Notifications" aria-haspopup="dialog">🔔<span class="count" id="bell-count">0</span></button>
-        <button type="button" class="ghost" id="add-btn" title="Add files or a photo to the inbox (or drop them on the page)">＋ Add to inbox</button>
-        <button type="button" class="ghost" id="camera-btn" title="Take a photo of a letter or a receipt" hidden>📷 Photo</button>
-        <input type="file" id="add-file" multiple hidden accept="image/*,.pdf,.eml,.txt,.md,.ics,.vcf,.json,.csv,.docx">
-        <input type="file" id="add-camera" hidden accept="image/*" capture="environment">
         <span class="meta" id="check-status"></span>
       </div>
       <p class="meta upload-line" id="upload-status" aria-live="polite"></p>
@@ -187,20 +254,8 @@
       <div class="panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden><ol class="log" id="activity"></ol></div>
       <div class="panel" id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" hidden><div class="wall" id="wall"></div></div>
     </section>
+    </aside>
 
-    <section class="chat" aria-labelledby="ask-title">
-      <h2 id="ask-title">Ask Hand Picked</h2>
-      <form class="card" id="ask-form">
-        <textarea id="ask-input" placeholder="What came in today? Draft a reply to the landlord. Make a payment QR for the electricity bill…" aria-labelledby="ask-title"></textarea>
-        <div class="row">
-          <button type="submit" id="ask-btn">Ask</button>
-          <button type="button" class="ghost" id="mic" title="Speak your question (transcribed on this machine)" aria-label="Speak">🎙</button>
-          <span class="meta grow" id="hint">Ctrl Enter sends</span>
-          <button type="button" class="ghost" id="reel-btn">▶ Demo reel</button>
-        </div>
-      </form>
-      <div class="thread" id="thread" aria-live="polite"></div>
-    </section>
   </main>
 
   <dialog class="card" id="notes-dialog" aria-labelledby="notes-title">
@@ -210,6 +265,7 @@
   </dialog>
 
   <script src="common.js"></script>
+  <script src="handpicked.js"></script>
   <script src="homebase.js"></script>
 </body>
 </html>
