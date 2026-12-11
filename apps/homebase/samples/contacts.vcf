@@ -1,0 +1,86 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Martins;Leo;;;
+FN:Leo Martins
+EMAIL;TYPE=INTERNET:leo.martins@mailbox.example
+TEL;TYPE=CELL:+49 160 5550 1234
+ADR;TYPE=HOME:;;Weserstrasse 21;;;;
+NOTE:Birthday 19 Dec
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Petrovic;Ana;;;
+FN:Ana Petrovic
+EMAIL;TYPE=INTERNET:ana.petrovic@mailbox.example
+TEL;TYPE=CELL:+49 172 5550 9876
+ADR;TYPE=HOME:;;Kastanienallee 52;;;;
+NOTE:Neighbour 2nd floor
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Albrecht;Jonas;;;
+FN:Jonas Albrecht
+ORG:Corvid Labs
+EMAIL;TYPE=INTERNET:jonas.albrecht@corvid-labs.example
+TEL;TYPE=CELL:+49 151 5550 4410
+NOTE:Manager
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Vogel;Henrik;;;
+FN:Henrik Vogel
+ORG:Vogel Immobilien
+EMAIL;TYPE=INTERNET:h.vogel@vogel-immobilien.example
+TEL;TYPE=CELL:+49 30 5550 7070
+NOTE:Landlord
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Okafor;Lena;;;
+FN:Lena Okafor
+ORG:Dr. Lena Okafor Dental
+EMAIL;TYPE=INTERNET:reception@okafor-dental.example
+TEL;TYPE=CELL:+49 30 5550 1420
+NOTE:Dentist
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Ferreira;Tomás;;;
+FN:Tomás Ferreira
+ORG:Praxis Dr. Tomás Ferreira
+EMAIL;TYPE=INTERNET:termine@praxis-ferreira.example
+TEL;TYPE=CELL:+49 30 5550 2200
+NOTE:GP
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Okonkwo;Chidi;;;
+FN:Chidi Okonkwo
+ORG:Okonkwo Plumbing
+EMAIL;TYPE=INTERNET:quotes@okonkwo-plumbing.example
+TEL;TYPE=CELL:+49 30 5550 3311
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Silva;Marco;;;
+FN:Marco Silva
+EMAIL;TYPE=INTERNET:marco.silva@mailbox.example
+TEL;TYPE=CELL:+351 91 555 0420
+NOTE:Lisbon friend
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Rivera;Mia;;;
+FN:Mia Rivera
+EMAIL;TYPE=INTERNET:
+TEL;TYPE=CELL:
+NOTE:Daughter, class 2b Maple Grove Primary
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Rivera;Grace;;;
+FN:Grace Rivera
+EMAIL;TYPE=INTERNET:grace.rivera@mailbox.example
+TEL;TYPE=CELL:+49 176 5550 3030
+NOTE:Sister
+END:VCARD

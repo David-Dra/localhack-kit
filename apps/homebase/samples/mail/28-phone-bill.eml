@@ -1,0 +1,11 @@
+From: Tellio Mobile <billing@tellio.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Your bill for December: EUR 24.99
+Date: Thu, 03 Dec 2026 07:15:00 +0100
+Message-ID: <phone-bill@tellio.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Plan: Tellio 20 GB. Amount EUR 24.99 will be debited on 15 December 2026.
+Your contract can be cancelled from 28 February 2027.

@@ -1,0 +1,14 @@
+Receipts 2026 (kept for tax and warranty)
+
+date        shop                      item                          amount EUR  category
+2026-01-12  Bookworm Books            Design systems handbook            42.90  work
+2026-02-03  ElektroHaus               USB-C dock                        129.00  work
+2026-03-21  Nordwind Shop             Rain jacket                        89.00  clothing
+2026-04-09  LearnLoop                 Online course "Data viz"          480.00  education
+2026-05-15  Möbelwerk                 Desk chair (home office)          259.00  work
+2026-06-30  Apotheke am Park          Prescription glasses co-pay       120.00  health
+2026-08-02  Bikeshop Kreuzberg        Bicycle repair                     64.50  transport
+2026-09-18  ElektroHaus               Monitor 27"                       219.00  work
+2026-10-11  Riverbank Food Share      Donation                           60.00  donation
+2026-11-04  Riverbank Food Share      Donation                           60.00  donation
+2026-11-27  Grünmarkt                 Weekly groceries                   73.18  food

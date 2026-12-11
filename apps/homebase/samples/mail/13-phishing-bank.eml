@@ -1,0 +1,21 @@
+From: Securty Team <alert@kestrel-bank-secure.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: URGENT: your account will be suspended
+Date: Thu, 10 Dec 2026 23:51:00 +0100
+Message-ID: <phishing-bank@kestrel-bank-secure.example>
+Reply-To: kestrel.support.desk@freemail.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Dear customer,
+
+we detected unusual activity on your Kestrel Bank account. Your access will b=
+e SUSPENDED
+within 24 hours unless you verify your identity now:
+
+  http://kestrel-bank.verify-login.example/secure?id=3D88123
+
+Enter your login, PIN and the TAN from your phone to keep using your account.
+
+Kestrel Bank Security Departement
