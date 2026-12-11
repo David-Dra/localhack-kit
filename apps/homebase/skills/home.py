@@ -34,11 +34,44 @@ _CONTRACT_KINDS = {
 }
 
 
+_MONTHS = {
+    name: i + 1
+    for i, names in enumerate(
+        [
+            ("january", "januar", "jan"),
+            ("february", "februar", "feb"),
+            ("march", "märz", "maerz", "mar"),
+            ("april", "apr"),
+            ("may", "mai"),
+            ("june", "juni", "jun"),
+            ("july", "juli", "jul"),
+            ("august", "aug"),
+            ("september", "sept", "sep"),
+            ("october", "oktober", "oct", "okt"),
+            ("november", "nov"),
+            ("december", "dezember", "dec", "dez"),
+        ]
+    )
+    for name in names
+}
+_MONTH = "|".join(sorted(_MONTHS, key=len, reverse=True))
+# "3 December 2026", "3. Dezember 2026", "December 3, 2026"
+_WORD_DATE = re.compile(
+    rf"\b(\d{{1,2}})\.?\s+({_MONTH})\.?\s+(\d{{4}})|\b({_MONTH})\.?\s+(\d{{1,2}}),?\s+(\d{{4}})", re.I
+)
+
+
 def _parse_date(text: str) -> date | None:
-    m = _DATE.search(text)
-    if not m:
+    """The first date in text: 2026-12-03, 03.12.2026, 3 December 2026 or December 3, 2026."""
+    found = [m for m in (_DATE.search(text), _WORD_DATE.search(text)) if m]
+    if not found:
         return None
+    m = min(found, key=lambda m: m.start())
     try:
+        if m.re is _WORD_DATE:
+            if m.group(1):
+                return date(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))
+            return date(int(m.group(6)), _MONTHS[m.group(4).lower()], int(m.group(5)))
         if m.group(1):
             return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
         return date(int(m.group(6)), int(m.group(5)), int(m.group(4)))

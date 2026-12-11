@@ -420,7 +420,7 @@ def _check_quiet_threads(now: datetime) -> list[dict]:
 
 def _check_home(today: date) -> list[dict]:
     """Return windows and warranties that end within WINDOW_DAYS days. Return windows come from the home skill's order
-    rows, plus any 'return ... until <date>' sentence it cannot date (it reads only numeric dates)."""
+    rows, plus any 'return ... until <date>' sentence in a source those rows don't cover (no delivery date found)."""
     home = _skill("home")
     out = []
     returns = [

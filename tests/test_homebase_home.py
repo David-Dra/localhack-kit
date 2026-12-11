@@ -85,6 +85,24 @@ def test_return_windows_and_draft(home):
         mod.draft_return_request("nothing-like-this")
 
 
+def test_dates_written_with_month_names():
+    mod = _load()
+    for text in ("delivered on 3 December 2026.", "geliefert am 3. Dezember 2026", "Delivered December 3, 2026"):
+        assert mod._parse_date(text) == date(2026, 12, 3), text
+    assert mod._parse_date("on 2026-12-05, not 3 Dec 2026") == date(2026, 12, 5)  # the first date wins
+    assert mod._parse_date("no date in May") is None
+
+
+def test_the_sample_parcel_mail_has_a_return_window(tmp_path, monkeypatch):
+    mod = _load()
+    (tmp_path / "mail").mkdir()
+    sample = ROOT / "apps/homebase/samples/mail/18-parcel-return.eml"
+    (tmp_path / "mail" / sample.name).write_bytes(sample.read_bytes())
+    monkeypatch.setattr(mod, "SANDBOX", tmp_path)
+    out = mod.return_windows()
+    assert "delivered 2026-12-03, return by 2026-12-17" in out and "18-parcel-return.eml" in out
+
+
 def test_contracts_and_cancellation(home):
     mod, root, _ = home
     out = mod.contract_renewals()
