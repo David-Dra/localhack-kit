@@ -55,6 +55,8 @@ Measured (warm): answer 6.6 s, first spoken step 1.2–1.4 s after it. Typing th
    work.
 5. Ask *"Find the invoice for the washing machine I bought last year"* → [D1], the quoted passage, and "the warranty
    ends on 14 March 2027, so it is still valid" (12 s).
+   Search passages now label whether they matched by meaning, keywords or an exact reference, so invoice and case
+   numbers can be found even when their wording is unrelated to the question.
 6. Optional, the always-on part: copy `dentist.pdf` into `apps/vault/sandbox/Inbox/` in Finder (or over a network
    share). It is filed within seconds and the page updates without reloading.
 

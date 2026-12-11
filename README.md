@@ -96,7 +96,7 @@ Choose a built-in capability with `entry:` in an app's `app.yaml`:
 | **Agents** (`agent`) | Lets a model use app-specific Python tools, showing each step. |
 | **Image generation** (`imagegen`) | Creates images from text prompts. |
 | **Grounded answers** (`grounded`) | Answers from an app's bundled reference and cites its sections. |
-| **Vault** (`vault`) | Files documents, finds passages, and tracks deadlines. UBL/CII e-invoices get deterministic local total checks. |
+| **Vault** (`vault`) | Files and searches documents by meaning, keywords, or exact references; tracks deadlines and checks UBL/CII invoice totals. |
 | **Data Q&A** (`data`) | Answers questions about CSV files with read-only SQL, rows, and charts. |
 
 The kit adds shared tools and workflows across apps:
