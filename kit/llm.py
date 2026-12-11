@@ -61,9 +61,10 @@ def speed(output_tokens: int | None, ms: int) -> float | None:
 
 
 class LemonadeError(Exception):
-    def __init__(self, message: str, status: int = 503):
+    def __init__(self, message: str, status: int = 503, *, code: str | None = None):
         super().__init__(message)
         self.status = status
+        self.code = code
 
 
 def client(cfg: Config) -> openai.OpenAI:
@@ -98,11 +99,15 @@ def calling(cfg: Config, model: str) -> Iterator[None]:
     except openai.APIStatusError as e:
         body = e.body if isinstance(e.body, dict) else {}
         err = body.get("error", body) if isinstance(body, dict) else {}
-        code = err.get("code") if isinstance(err, dict) else None
+        code = err.get("code") if isinstance(err, dict) and isinstance(err.get("code"), str) else None
         detail = err.get("message") if isinstance(err, dict) else None
         if e.status_code == 404 or code == "model_not_found":
-            raise LemonadeError(f"Model '{model}' is not available in Lemonade. Run: lemonade pull {model}") from e
-        raise LemonadeError(f"Lemonade returned HTTP {e.status_code} for model '{model}': {detail or e.message}") from e
+            raise LemonadeError(
+                f"Model '{model}' is not available in Lemonade. Run: lemonade pull {model}", code=code
+            ) from e
+        raise LemonadeError(
+            f"Lemonade returned HTTP {e.status_code} for model '{model}': {detail or e.message}", code=code
+        ) from e
 
 
 _FENCE = re.compile(r"```(?:json|JSON)?\s*(.*?)```", re.DOTALL)
@@ -376,10 +381,40 @@ def loaded_models(cfg: Config) -> list[dict]:
     ]
 
 
-def placement(cfg: Config, model: str) -> tuple[str | None, str | None]:
+def resident_tool_models(cfg: Config) -> list[tuple[str, str]]:
+    """Local, downloaded model IDs that can call tools and are currently resident on a known device."""
+    loaded = {
+        row["model"]: row
+        for row in loaded_models(cfg)
+        if row["type"] == "llm" and row["device"] in {"CPU", "GPU", "NPU"}
+    }
+    if not loaded:
+        return []
+    targets = []
+    for model in lemonade_get(cfg, "models").get("data") or []:
+        if not isinstance(model, dict) or not isinstance(model.get("id"), str):
+            continue
+        name = model["id"]
+        row = loaded.get(name) or loaded.get(name.removeprefix("user."))
+        labels, recipe = model.get("labels"), model.get("recipe")
+        if (
+            row
+            and recipe
+            and recipe == row["backend"]
+            and recipe != "cloud"
+            and model.get("downloaded") is True
+            and isinstance(labels, list)
+            and "chat" in labels
+            and "tool-calling" in labels
+        ):
+            targets.append((name, row["device"]))
+    return sorted(targets)
+
+
+def placement(cfg: Config, model: str, *, fresh: bool = False) -> tuple[str | None, str | None]:
     """(device, backend) Lemonade runs `model` on, cached for a few seconds (a model stays where it was loaded)."""
     hit = _placement.get(model)
-    if hit and time.monotonic() - hit[0] < PLACEMENT_TTL_S:
+    if not fresh and hit and time.monotonic() - hit[0] < PLACEMENT_TTL_S:
         return hit[1], hit[2]
     # Lemonade lists a custom "user.X" model as "X".
     names = {model, model.removeprefix("user.")}

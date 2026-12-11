@@ -34,13 +34,14 @@ from kit import (
     web,
 )
 from kit.access import Access, TokenGate, qr_svg, socket_refusal
-from kit.apps import NotFound, RunRequest, list_apps, load_app
-from kit.capabilities import data, docs, vault, voice
+from kit.apps import AppSpec, NotFound, RunRequest, list_apps, load_app
+from kit.capabilities import agent, data, docs, vault, voice
 from kit.config import ROOT, Config
 from kit.playground import Variant
 
 WEB_DIR = ROOT / "web"
 SPEAK_MAX_CHARS = 2000  # one /speak call; the page sends a sentence or two at a time so speech starts sooner
+MODEL_START_ERRORS = {"model_not_found", "model_not_supported", "model_load_error", "model_load_refused"}
 
 
 def run_worker_csp(origin: str) -> str:
@@ -56,6 +57,18 @@ class PlaygroundRequest:
     session: str = "default"
     a: Variant = field(default_factory=Variant)
     b: Variant = field(default_factory=Variant)
+
+
+@dataclass
+class MisoRetry:
+    model: str
+    device: str
+
+
+@dataclass
+class MisoRequest:
+    input: str
+    retry: MisoRetry | None = None
 
 
 @asynccontextmanager
@@ -170,14 +183,38 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def app_info(name: str):
         return load_app(cfg.root, name).public()
 
-    @api.post("/api/apps/{name}/run")
-    def run(name: str, req: RunRequest):
-        app = load_app(cfg.root, name)
+    def run_app(app: AppSpec, req: RunRequest):
         if not req.model:
             req = replace(req, model=sessions.model_for(cfg, app, req.session))
         result = asdict(capabilities.run(cfg, app, req))
         message = {"input": req.input, "prompt": req.prompt, "had_image": bool(req.image), **result}
         sessions.append(cfg, app, req.session, message)
+        return result
+
+    @api.post("/api/apps/{name}/run")
+    def run(name: str, req: RunRequest):
+        return run_app(load_app(cfg.root, name), req)
+
+    @api.post("/api/miso/run")
+    def miso_run(req: MisoRequest):
+        app = load_app(cfg.root, "homebase")
+        default = sessions.model_for(cfg, app, "default") or capabilities.app_config(cfg, app).models.get("chat", "")
+        if req.retry and (req.retry.model, req.retry.device) not in llm.resident_tool_models(cfg):
+            return JSONResponse({"error": "The retry model is no longer ready on that device."}, status_code=409)
+        try:
+            result = run_app(app, RunRequest(input=req.input, model=req.retry.model if req.retry else default))
+        except agent.ToolRoutingError as error:
+            if req.retry or error.code not in MODEL_START_ERRORS:
+                raise
+            body = {"error": "The selected model couldn’t start for this request."}
+            failed = default.removeprefix("user.")
+            for model, device in llm.resident_tool_models(cfg):
+                if model.removeprefix("user.") != failed:
+                    body["retry"] = asdict(MisoRetry(model, device))
+                    break
+            return JSONResponse(body, status_code=error.status)
+        # Ignore the short-lived placement cache. The device comes from Lemonade after this answer.
+        result["device"], result["backend"] = llm.placement(cfg, result["model"], fresh=True)
         return result
 
     # ---------- saved sessions ----------

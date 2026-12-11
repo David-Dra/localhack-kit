@@ -327,6 +327,15 @@
   min-height: 2.6rem;
 }
 
+#pet-recovery:not([hidden]) {
+  margin-top: .75rem;
+}
+
+#pet-recovery[hidden] {
+  display: none;
+}
+
+#pet-retry-model,
 #pet-connection {
   margin: 0;
   color: var(--muted);
@@ -367,9 +376,11 @@
   white-space: pre-wrap;
 }
 
+#pet-device,
 #pet-route {
   color: var(--muted);
   font-size: .82rem;
+  overflow-wrap: anywhere;
 }
 
 #pet-steps,

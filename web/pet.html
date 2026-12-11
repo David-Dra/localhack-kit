@@ -47,6 +47,10 @@
           <button id="pet-submit" type="submit">Ask Miso</button>
           <p id="pet-connection" class="meta">Checking Lemonade…</p>
         </div>
+        <div id="pet-recovery" class="pet-actions" hidden>
+          <button id="pet-retry" type="button" aria-describedby="pet-retry-model">Retry</button>
+          <p id="pet-retry-model" class="meta"></p>
+        </div>
         <div class="pet-examples" role="group" aria-label="Example tasks">
           <button class="pet-example secondary" type="button" data-prompt="What needs my attention today?">Today’s briefing</button>
           <button class="pet-example secondary" type="button" data-prompt="Draft a polite reply to the landlord saying I will pay on Friday.">Draft a landlord reply</button>
@@ -54,8 +58,9 @@
         </div>
       </form>
       <section id="pet-result" aria-labelledby="pet-result-title" hidden>
-        <h2 id="pet-result-title">Result</h2>
+        <h2 id="pet-result-title" tabindex="-1">Result</h2>
         <p id="pet-answer"></p>
+        <p id="pet-device" class="meta"></p>
         <p id="pet-route" class="meta"></p>
         <details>
           <summary>Tool trace</summary>

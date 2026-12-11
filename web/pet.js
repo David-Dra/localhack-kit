@@ -8,8 +8,13 @@
   const form = byId("form");
   const input = byId("input");
   const submit = byId("submit");
+  const recovery = byId("recovery");
+  const retryButton = byId("retry");
+  const retryModel = byId("retry-model");
   const resultCard = byId("result");
+  const resultTitle = byId("result-title");
   const answer = byId("answer");
+  const deviceLine = byId("device");
   const route = byId("route");
   const steps = byId("steps");
   const trace = steps.closest("details");
@@ -17,9 +22,11 @@
   const approval = byId("approval");
   const examples = document.querySelectorAll(".pet-example[data-prompt]");
   const artifactFolders = new Set(["out", "outbox", "notes", "docs"]);
+  const devices = new Set(["CPU", "GPU", "NPU"]);
 
   let busy = false;
   let healthCheck = 0;
+  let pendingRetry = null;
 
   function setState(state, message) {
     mascot.dataset.state = state;
@@ -36,8 +43,18 @@
 
   async function getJSON(path, options) {
     const response = await fetch(path, { ...options, mode: "same-origin", redirect: "error" });
-    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    if (!response.ok) {
+      const error = new Error(`Request failed (${response.status})`);
+      error.status = response.status;
+      error.body = await response.json().catch(() => null);
+      throw error;
+    }
     return response.json();
+  }
+
+  function clearRetry() {
+    pendingRetry = null;
+    recovery.hidden = true;
   }
 
   async function checkConnection() {
@@ -79,7 +96,7 @@
   }
 
   function renderResult(result) {
-    const { data = {}, model, text } = result;
+    const { data = {}, model, text, device } = result;
     const body = typeof text === "string" ? text.trim() : "";
     const groups = Array.isArray(data.groups) ? data.groups.filter((group) => typeof group === "string" && group) : [];
     const hasApproval = Array.isArray(data.approvals) && data.approvals.length > 0;
@@ -89,6 +106,7 @@
     const changedFiles = Array.isArray(data.files) ? data.files : [];
 
     answer.textContent = body || (hasApproval ? "There’s an approval waiting in Homebase." : "No answer came back.");
+    deviceLine.textContent = devices.has(device) ? `Ran on ${device}` : "Device unconfirmed";
     route.textContent = [
       typeof model === "string" ? model : "",
       groups.join(", "),
@@ -111,7 +129,43 @@
     }
   }
 
-  form.addEventListener("submit", async (event) => {
+  async function runTask(request, retry) {
+    const trigger = retry ? retryButton : submit;
+    clearRetry();
+    setBusy(true);
+    resultCard.hidden = true;
+    setState("working", retry ? `Retrying on ${retry.device}…` : "I’m working on that locally.");
+    try {
+      const result = await getJSON("/api/miso/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: request, ...(retry && { retry }) }),
+      });
+      renderResult(result);
+    } catch (error) {
+      const target = error.body?.retry;
+      if (!retry && devices.has(target?.device) && typeof target.model === "string" && target.model) {
+        pendingRetry = { request, target };
+        retryButton.textContent = `Retry on ${target.device}`;
+        retryModel.textContent = `Use ${target.model} for this request.`;
+        recovery.hidden = false;
+        setState("error", "The selected model couldn’t start for this request.");
+      } else if (retry && error.status === 409) {
+        setState("error", "The retry model is no longer ready on that device.");
+      } else {
+        setState("error", "I couldn’t finish that request.");
+      }
+      void checkConnection();
+    } finally {
+      setBusy(false);
+      if (document.activeElement === document.body || document.activeElement === trigger) {
+        if (pendingRetry) retryButton.focus();
+        else if (retry) (resultCard.hidden ? submit : resultTitle).focus();
+      }
+    }
+  }
+
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (busy) return;
     const request = input.value.trim();
@@ -120,28 +174,20 @@
       input.focus();
       return;
     }
+    void runTask(request, null);
+  });
 
-    setBusy(true);
-    resultCard.hidden = true;
-    setState("working", "I’m working on that locally.");
-    try {
-      const result = await getJSON("/api/apps/homebase/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: request, tools: false }),
-      });
-      renderResult(result);
-    } catch {
-      setState("error", "I couldn’t finish that request. You can try again.");
-      void checkConnection();
-    } finally {
-      setBusy(false);
+  retryButton.addEventListener("click", () => {
+    if (!busy && pendingRetry && input.value.trim() === pendingRetry.request) {
+      void runTask(pendingRetry.request, pendingRetry.target);
     }
   });
 
+  input.addEventListener("input", clearRetry);
   examples.forEach((example) => {
     example.addEventListener("click", () => {
       if (busy) return;
+      clearRetry();
       input.value = example.dataset.prompt;
       input.focus();
     });
