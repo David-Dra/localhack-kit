@@ -7,6 +7,7 @@
 
 (() => {
   const PAGES = [
+    { title: "Workspace", hint: "all tools in one responsive page, including Miso and routing", href: "workspace.html" },
     { title: "🏠 Inbox", hint: "your private inbox, briefing and agent", href: "homebase.html" },
     { title: "Find my model", hint: "the smallest local model that does your job", href: "handpicked.html" },
     { title: "Helper", hint: "ask Hand Picked for a task", href: "pet.html" },
