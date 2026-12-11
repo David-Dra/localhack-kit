@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homebase · localhack-kit</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#020617">
+  <meta name="apple-mobile-web-app-title" content="localhack">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    .hb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    .hb > * { min-width: 0; }
+    @media (min-width: 60rem) { .hb { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .hb .wide { grid-column: 1 / -1; } }
+    .hb h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+    .counter { font-variant-numeric: tabular-nums; color: var(--fg-strong); font-weight: 500; }
+    .ask { display: grid; gap: .6rem; }
+    .ask textarea { width: 100%; min-height: 3.2rem; }
+    .ask .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .answer { white-space: pre-wrap; margin: .6rem 0 0; }
+    .steps { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .85rem; color: var(--fg-2); }
+    .steps code { color: var(--fg-strong); }
+    .timeline { display: grid; gap: .7rem; }
+    .acard { background: var(--raised); border-radius: .75rem; padding: .7rem .8rem; display: grid; gap: .3rem; }
+    .acard .meta { font-size: .78rem; color: var(--muted); }
+    .acard .title { font-weight: 500; color: var(--fg-strong); }
+    .acard .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .acard .out { font-size: .85rem; white-space: pre-wrap; color: var(--fg-2); }
+    .wall { display: grid; gap: .8rem; }
+    .group h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 .3rem; }
+    .tools { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .tool { font-family: var(--mono); font-size: .75rem; padding: .2rem .45rem; border-radius: .4rem;
+      background: var(--raised); color: var(--fg-2); border: 1px solid var(--line); transition: background .3s, color .3s; }
+    .tool.used { background: var(--brand-solid); color: var(--on-brand); border-color: var(--brand); }
+    .tool.now { outline: 2px solid var(--ring); }
+    .reel { font-size: .85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">localhack<span>kit</span></div>
+    <strong>Homebase</strong>
+    <nav class="links">
+      <a href="index.html">← App page</a>
+      <a href="playground.html">Playground</a>
+      <a href="explorer.html">📖 Explorer</a>
+      <a href="settings.html">⚙ Settings</a>
+      <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light">◐</button>
+    </nav>
+  </header>
+  <div id="banner" class="banner down" role="alert" hidden></div>
+
+  <main class="wrap hb">
+    <section class="intro wide">
+      <h1>Homebase</h1>
+      <p class="muted">One private inbox. Every tool runs on this machine. <span class="counter" id="counter">0 tools used · 0 bytes to the cloud</span> <span class="chip" id="offline-chip">offline guard: …</span></p>
+    </section>
+
+    <section class="card">
+      <h2>Ask</h2>
+      <form class="ask" id="ask-form">
+        <textarea id="ask-input" placeholder="What came in today? Pay the electricity bill. Translate the tax letter…"></textarea>
+        <div class="row">
+          <button type="submit" id="ask-btn">Ask</button>
+          <button type="button" class="ghost" id="reel-btn">▶ Demo reel</button>
+          <span class="reel" id="reel-status"></span>
+        </div>
+      </form>
+      <div id="answer"></div>
+      <h2 style="margin-top:1rem">Inbox</h2>
+      <div class="timeline" id="timeline"><p class="muted">Loading…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>Tool wall</h2>
+      <div class="wall" id="wall"><p class="muted">Loading…</p></div>
+    </section>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="homebase.js"></script>
+</body>
+</html>

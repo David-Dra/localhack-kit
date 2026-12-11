@@ -1,0 +1,27 @@
+# Demo reel for web/homebase.html: run one after another, every tool group at least once.
+prompts:
+  - "What came into my inbox today? Summarise the important ones."  # intake
+  - "Draft a polite reply to the landlord's email about the heating repair."  # email
+  - "Find every email from the bank this month and list what they want."  # email
+  - "What is on my calendar tomorrow?"  # calendar
+  - "Book a 30 minute call with Sam on Thursday afternoon."  # calendar
+  - "How much did I spend on groceries last month?"  # money
+  - "Which bills are due in the next two weeks?"  # money
+  - "Find my rental contract and tell me the notice period."  # documents
+  - "When does the warranty on the washing machine run out?"  # documents
+  - "Fill in the change-of-address form with my new address."  # forms
+  - "Which fields in the tax form are still empty?"  # forms
+  - "When is Mia's birthday, and what did I give her last year?"  # people
+  - "Who was the plumber we used in spring? Find the contact."  # people
+  - "Plan the train trip to Munich on Saturday and check my booking."  # travel
+  - "Does my passport expire before the summer holiday?"  # travel
+  - "Make a to-do list from this week's emails and letters."  # tasks
+  - "What is overdue on my task list?"  # tasks
+  - "Is this email asking for my password a phishing attempt?"  # security
+  - "Check whether any of my saved passwords appear weak or reused."  # security
+  - "Find photos of the receipts I took last week."  # photos
+  - "Which photos from the holiday show the whole family?"  # photos
+  - "Turn off the living room lights and set the heating to 19 degrees."  # home
+  - "When is the next waste collection, and which bin?"  # home
+  - "Translate the letter from the tax office into plain English."  # language
+  - "Explain this German insurance letter in simple words."  # language
