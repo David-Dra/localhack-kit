@@ -18,5 +18,6 @@ VERDICT: Qwen3.5-2B-GGUF selected on this public sample
 Lemonade reported GPU for both harness runs and schema status enforced / enforced.
 Wi-Fi state was not recorded. The scorer used the local Lemonade endpoint.
 The 48-row private comparison and a Ryzen AI run are pending.
+A second GPU run on an RTX 5070 Ti picked the same model: [RESULTS-rtx5070ti.md](RESULTS-rtx5070ti.md).
 
 [Replay data](samples/public_run.json)

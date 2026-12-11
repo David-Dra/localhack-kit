@@ -1,0 +1,134 @@
+{
+ "rows": 10,
+ "dataset": {
+  "kind": "public",
+  "label": "Public fictional decisions",
+  "sha256": "6b84153a80142152c01b60b01eb83691fcccd65ad9ed91f138ae9dc4d42cd583"
+ },
+ "models": [
+  {
+   "model": "Qwen3.5-0.8B-GGUF",
+   "ram_gb": 0.711,
+   "ram_source": "lemonade_model_size",
+   "raw": {
+    "action": 0.3,
+    "group": 0.6,
+    "both": 0.2,
+    "seconds_per_item": 0.3738064799996209,
+    "tokens_per_s": 252.25,
+    "device": "GPU",
+    "schema": null,
+    "invalid": 0,
+    "retries": 0
+   },
+   "harness": {
+    "action": 0.8,
+    "group": 0.5,
+    "both": 0.5,
+    "exact_matches": [
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     false,
+     true,
+     false,
+     false
+    ],
+    "seconds_per_item": 0.06216210999991745,
+    "tokens_per_s": 259.3,
+    "device": "GPU",
+    "schema": "enforced",
+    "invalid": 0,
+    "retries": 0
+   }
+  },
+  {
+   "model": "Qwen3.5-2B-GGUF",
+   "ram_gb": 1.87,
+   "ram_source": "lemonade_model_size",
+   "raw": {
+    "action": 0.5,
+    "group": 0.8,
+    "both": 0.4,
+    "seconds_per_item": 0.37724262999909114,
+    "tokens_per_s": 245.75,
+    "device": "GPU",
+    "schema": null,
+    "invalid": 1,
+    "retries": 0
+   },
+   "harness": {
+    "action": 0.9,
+    "group": 0.8,
+    "both": 0.8,
+    "exact_matches": [
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "seconds_per_item": 0.07833851999821491,
+    "tokens_per_s": 212.1,
+    "device": "GPU",
+    "schema": "enforced",
+    "invalid": 0,
+    "retries": 0
+   }
+  },
+  {
+   "model": "Qwen3.5-4B-GGUF",
+   "ram_gb": 3.34,
+   "ram_source": "lemonade_model_size",
+   "raw": {
+    "action": 0.4,
+    "group": 1.0,
+    "both": 0.4,
+    "seconds_per_item": 0.5115529399998195,
+    "tokens_per_s": 110.2,
+    "device": "GPU",
+    "schema": null,
+    "invalid": 0,
+    "retries": 0
+   },
+   "harness": {
+    "action": 0.8,
+    "group": 1.0,
+    "both": 0.8,
+    "exact_matches": [
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "seconds_per_item": 0.143303810001089,
+    "tokens_per_s": 118.6,
+    "device": "GPU",
+    "schema": "enforced",
+    "invalid": 0,
+    "retries": 0
+   }
+  }
+ ],
+ "verdict": {
+  "kind": "local",
+  "model": "Qwen3.5-2B-GGUF",
+  "gap": null,
+  "ram_saved_gb": 1.4699999999999998
+ },
+ "cloud": null
+}
