@@ -7,6 +7,7 @@
 
 (() => {
   const PAGES = [
+    { title: "🏠 Homebase", hint: "your private inbox, briefing and agent", href: "homebase.html" },
     { title: "App page", hint: "ask the current app", href: "index.html" },
     { title: "Playground", hint: "compare two prompts or models side by side", href: "playground.html" },
     { title: "Performance", hint: "Lemonade's live speed and cache counters", href: "performance.html" },

@@ -5,7 +5,7 @@
 # Both can also be set per run: `python -m kit --profile ryzen --app snap-sort`,
 # or via env LOCALHACK_PROFILE / LOCALHACK_APP.
 profile: mac
-app: study-buddy
+app: homebase
 
 # Optional overrides on top of the profile (uncomment to use):
 # lemonade_url: http://localhost:13305/api/v1
