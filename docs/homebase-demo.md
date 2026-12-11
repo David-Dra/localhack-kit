@@ -79,3 +79,49 @@ Show: Wi-Fi still off, the tool wall fully lit. Text: "Homebase. Your inbox, on 
 - [ ] `.venv/bin/python -m kit.smoke` prints all PASS.
 - [ ] Wi-Fi off, offline badge visible; hardware panel / Task Manager NPU graph visible.
 - [ ] Record each section separately; speed up 0:10-1:35 to x4 in the edit.
+
+## Live check (Qwen3-4B, Mac)
+
+`.venv/bin/python scripts/homebase_check.py` (Lemonade running, mac profile, chat `Qwen3-4B-Instruct-2507-GGUF`),
+2026-12-11. `--route-only` runs just the routing step; without it every prompt is a full agent run.
+
+Routing (`--route-only`, prompts/_route.md unchanged): **12/12** prompts got the expected group, about 10-30 s per
+routing call on this Mac (Lemonade was shared with other runs).
+
+| # | Prompt | Expected group / tool | Routed groups |
+|---|--------|-----------------------|---------------|
+| 1 | `What needs my attention today?` | tasks / `daily_briefing` | tasks, email, health |
+| 2 | `Process my inbox` | intake / `process_inbox` | intake, email, tasks |
+| 3 | `Book a dentist check-up next week in the morning` | calendar / `book_appointment` | health, calendar |
+| 4 | `When am I free next week for 1 hour?` | calendar / `find_free_slots` | calendar, tasks |
+| 5 | `Make a payment QR for the electricity invoice` | money / `payment_qr` | money |
+| 6 | `Is the mail from my bank real?` | security / `check_email` | security, email |
+| 7 | `Put my Lisbon trip in the calendar` | travel / `add_trip_to_calendar` | travel, calendar |
+| 8 | `Which subscriptions renew soon?` | money / `find_subscriptions` | money |
+| 9 | `Unsubscribe me from newsletters` | email / `draft_unsubscribe` | email, money |
+| 10 | `Save Jonas's contact details from his email` | people / `contact_from_email` | people, email |
+| 11 | `When can I cancel my rental contract?` | documents / `find_deadlines` | intake, documents, calendar |
+| 12 | `Explain the letter from the tax office simply` | language / `explain_simply` | language |
+
+Full agent runs (before the fixes on this branch): tools **2/4**.
+
+| # | Prompt | Tools called | s | Answer (start) |
+|---|--------|--------------|---|----------------|
+| 1 | `What needs my attention today?` | ✗ inbox_overview, list_unread, read_email ×10 | 44 | Stopped after 12 steps without a final answer. |
+| 5 | `Make a payment QR for the electricity invoice` | ✗ extract_invoice (guessed `docs/electricity_invoice.txt`) | 9 | I see that the invoice file `docs/electricity_invoice.txt` doesn't exist in the system. Could you please confirm… |
+| 7 | `Put my Lisbon trip in the calendar` | ✓ find_bookings, add_trip_to_calendar | 19 | I attempted to add your Lisbon trip to the calendar by checking for booking confirmations, but the email "07-hotel-booking" does not contain a dated h… |
+| 9 | `Unsubscribe me from newsletters` | ✓ find_newsletters, draft_unsubscribe ×3 | 27 | I've prepared unsubscribe actions for all three newsletters: - Urban Threads: Unsubscribe draft created (saved to outbox/drafts/unsubscribe-12-newslet… |
+
+Fixes: `daily_briefing`'s docstring says to call it once for "what needs me today" (it already covers the inbox);
+`extract_invoice`/`payment_qr` (money `_resolve`) answer a wrong file name with the files that share a word with it
+("did you mean: 05-electricity-invoice"); system.md rule 2: start with the tool whose name matches the request.
+Open: case 7's hotel mail has no date the parser reads, so only the flight lands in the calendar.
+
+After the fixes (same prompts that missed): tools **2/2**, so 4/4 over the four full runs.
+
+| # | Prompt | Tools called | s | Answer (start) |
+|---|--------|--------------|---|----------------|
+| 1 | `What needs my attention today?` | ✓ daily_briefing | 15 | `{ "name": "list_unread", "arguments": {} }` (the model wrote a tool call as text instead of an answer) |
+| 5 | `Make a payment QR for the electricity invoice` | ✓ extract_invoice ×2, payment_qr | 27 | **Item**: Electricity invoice (from email `05-electricity-invoice`) **Prepared**: A payment QR code named `outbox/pay-brightwater-energy-gmbh-74.36.pn… |
+
+Still open: the 8 other prompts have only had the routing check, not a full run; case 1's text-as-tool-call answer.

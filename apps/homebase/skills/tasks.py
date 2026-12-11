@@ -261,7 +261,8 @@ def tasks_from_inbox() -> str:
 
 
 def daily_briefing(date: str = "") -> str:
-    """A short spoken-style briefing for one day: events, tasks due, bills due, new mail.
+    """A short spoken-style briefing for one day: events, tasks due, bills due, new mail. Call this first, once, for
+    "what needs my attention today?" / "what's on today?": it already covers the inbox, so don't read mails one by one.
 
     Args:
         date: The day as YYYY-MM-DD; empty for today.
