@@ -24,7 +24,7 @@ No `app.yaml` yet, so the kit does not list this folder as an app.
 #99 and #100 can run in parallel. #101 needs #99.
 
 ## Demo flow (one screen)
-1. Job: "Sort my tabs and downloads".
+1. Job: "Sort my tabs, downloads and Claude sessions" (16 of the 48 rows are Claude sessions).
 2. Read-only hardware check: chip, RAM, NPU yes, no or unknown.
 3. Score 2 local models (Qwen3.5-0.8B-GGUF, Qwen3.5-4B-GGUF) with the raw prompt.
 4. Harness: rules, 10 few-shot rows, JSON schema, validator, one retry. Score again.
