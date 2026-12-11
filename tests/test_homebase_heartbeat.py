@@ -207,3 +207,15 @@ def test_briefing_for_another_day(hb):
     today = [it["text"] for it in b["sections"][0]["items"]]
     assert any("Doctor" in t for t in today) and len(today) == 5  # calendar.ics has 5 events on Mon 14 Dec
     assert date.fromisoformat(b["date"]).weekday() == 0
+
+
+def test_mails_are_parsed_once_and_again_when_they_change(hb):
+    path = hb.SANDBOX / "mail" / "01-dentist-checkup.eml"
+    first = dict(hb._mails())[path]
+    assert dict(hb._mails())[path] is first  # same file version: the parsed mail is reused
+    assert "check-up" in hb._body(first)
+    raw = path.read_bytes().replace(b"Time for your yearly check-up", b"Your appointment moved")
+    path.write_bytes(raw.replace(b"Dear Sam Rivera,", b"Dear Sam Rivera, the date moved to Monday."))
+    again = dict(hb._mails())[path]
+    assert again is not first and again["Subject"] == "Your appointment moved"
+    assert "moved to Monday" in hb._body(again)

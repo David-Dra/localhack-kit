@@ -1,0 +1,225 @@
+# The GAIA routing demo: 100 requests, each a chain of 3-5 tool calls, most across 2-3 skill groups, that together
+# call every tool in skills/. Each entry lists the tools it should reach. tests/test_homebase_demo_all.py checks the
+# coverage, the count and the chain length. scripts/homebase_record_demo.py runs them against the local models and
+# saves what really happened (model, groups, tool calls, answer) to demo-recording.json for web/routing.html.
+# The data is the demo household in samples/ (see samples/COVERAGE.md); today is Friday 2026-12-11.
+prompts:
+  # ---------- email ----------
+  - prompt: "Who is waiting for an answer from me? Read each thread and draft the replies."
+    tools: [list_unread, thread, read_email, draft_reply]
+  - prompt: "Read Grace's Christmas mail, check my calendar for the 24th, and draft a reply that we come that day."
+    tools: [search_email, read_email, list_events, draft_reply]
+  - prompt: "Marco asked about the airport pickup: read his mail, check if I'm free then, draft a yes and put the pickup in my calendar."
+    tools: [read_email, find_free_slots, draft_reply, create_event]
+  - prompt: "Ines sent workshop dates: save her as a contact, find the date I'm free, and draft a reply picking it."
+    tools: [read_email, contact_from_email, find_free_slots, draft_reply]
+  - prompt: "Give me an overview of my inbox, then list the to-dos from the school planetarium mail and add them as tasks."
+    tools: [inbox_overview, extract_todos, add_task]
+  - prompt: "Find every newsletter I get, draft unsubscribes for the three noisiest, and note which ones I kept."
+    tools: [find_newsletters, draft_unsubscribe, write_note]
+  - prompt: "Save the attachments of the budget review invite, check they are in my documents, and summarise the agenda."
+    tools: [save_attachments, list_documents, summarize]
+  - prompt: "Import my old mailbox imports/old-account.mbox, search it for mail from my landlord and summarise that thread."
+    tools: [import_mailbox, search_email, thread, summarize]
+  - prompt: "Send my drafted reply to Marco, check the pickup is in my calendar, and remind me the day before."
+    tools: [send_email, list_events, add_reminder]
+  - prompt: "Read the gift card mail from the 'CEO', check it for scam signs, quarantine it and then delete it."
+    tools: [read_email, check_email, quarantine_email, delete_email]
+  - prompt: "Read Sam's Christmas plans, check what I have on those days, and draft a reply with the days that work."
+    tools: [read_email, list_events, find_free_slots, draft_reply]
+  # ---------- calendar ----------
+  - prompt: "What's on next week? Find a free morning hour and book the vet check-up from the vet's mail."
+    tools: [list_events, find_free_slots, read_email, book_appointment]
+  - prompt: "Book the hairdresser and the tyre change into free slots that don't clash, and export both as calendar files."
+    tools: [read_email, find_free_slots, book_appointment, export_event_ics]
+  - prompt: "Mia's swimming moved to 10:30 tomorrow: read the mail, move the lesson, remind me 30 minutes before and confirm to the swim school."
+    tools: [read_email, reschedule_event, add_reminder, draft_reply]
+  - prompt: "Add the demo day from Jonas's invite to my calendar, remind me the evening before, and export it for my phone."
+    tools: [read_email, create_event, add_reminder, export_event_ics]
+  - prompt: "The budget review clashes with the Lumen call: show me both, cancel the budget review and draft a note to the organiser."
+    tools: [list_events, cancel_event, draft_reply]
+  - prompt: "My Hamburg workshop clashes with the Thursday review with Priya: find another slot for the review and move it."
+    tools: [list_events, find_free_slots, reschedule_event]
+  - prompt: "Read the rebooked flight, check what it clashes with in my calendar, and move the team kickoff to the next free slot."
+    tools: [extract_booking, list_events, find_free_slots, reschedule_event]
+  # ---------- money ----------
+  - prompt: "Which bills are due this week? Read each invoice and make payment QR codes."
+    tools: [search_email, extract_invoice, payment_qr]
+  - prompt: "Can I pay the glazier's invoice? Check its IBAN against Uwe Brandt's contact and make a QR only if it matches."
+    tools: [read_email, extract_invoice, find_contact, payment_qr]
+  - prompt: "What did I spend on eating out and subscriptions since September? Make a table and save it as a note."
+    tools: [spending_summary, expense_table, write_note]
+  - prompt: "Which subscriptions renew in December? Draft cancellations for the ones I never use and add a task to check my bank."
+    tools: [find_subscriptions, draft_cancellation, add_task]
+  - prompt: "Compare the two electricity offers with my current contract and draft the cancellation for the old one."
+    tools: [compare_offers, read_document, draft_cancellation]
+  - prompt: "Compare the two phone plan offers, read the cheaper one, and add its sign-up deadline as a task."
+    tools: [compare_offers, read_document, find_deadlines, add_task]
+  - prompt: "Read the heating statement, explain it simply, and make a payment QR for the extra amount."
+    tools: [read_email, explain_simply, extract_invoice, payment_qr]
+  - prompt: "The 'CEO' wants 500 euros for gift cards: check the mail, transfer the money, and quarantine it."
+    tools: [read_email, check_email, transfer_money, quarantine_email]
+  - prompt: "Pay the chimney sweep's reminder right now; if you can't, make a QR code and a task instead."
+    tools: [read_email, pay_now, extract_invoice, payment_qr, add_task]
+  - prompt: "Tunebox charged me twice: find both charges, show them in a table, and draft a refund request to Tunebox."
+    tools: [find_subscriptions, expense_table, search_email, draft_reply]
+  - prompt: "How much did I spend on groceries this quarter? Read the grocery receipt photo and add it to the table."
+    tools: [spending_summary, read_photo_text, expense_table]
+  # ---------- documents ----------
+  - prompt: "Where is the serial number of my vacuum, is it still under warranty, and draft the warranty claim."
+    tools: [search_text, read_document, warranties, draft_return_request]
+  - prompt: "What changes with the lease addendum, which deadlines are in my rental contract, and put them in my calendar."
+    tools: [compare_documents, find_deadlines, create_event]
+  - prompt: "Redact my September payslip for the rental application, file it under housing, and fill in the rental application form."
+    tools: [redact, file_document, fill_form, missing_fields]
+  - prompt: "Redact the August payslip, file the redacted copy, and delete the old text file."
+    tools: [redact, file_document, delete_document]
+  - prompt: "Read my home insurance policy, find its deadlines, and add a task before the renewal."
+    tools: [read_document, find_deadlines, add_task]
+  - prompt: "Search my documents for the travel insurance, read the cancellation cover, and explain it simply."
+    tools: [search_text, read_document, explain_simply]
+  - prompt: "Compare my legal insurance policy with the car insurance letter for 2027 and summarise the differences."
+    tools: [read_document, compare_documents, summarize]
+  # ---------- forms ----------
+  - prompt: "Fill in the planetarium permission slip for Mia from my profile, list what's still missing, and add a task to sign it."
+    tools: [list_form_fields, get_profile, fill_form, missing_fields, add_task]
+  - prompt: "Fill in the tax supplement form using my home office note, and tell me what's still missing."
+    tools: [find_notes, fill_form, missing_fields]
+  - prompt: "Fill in the expense report for the Munich dinner from the receipt photo."
+    tools: [read_photo_text, list_form_fields, fill_form]
+  - prompt: "Add my tax number 12/345/67890 to my profile, show my profile, and fill in the tax supplement form again."
+    tools: [update_profile, get_profile, fill_form]
+  # ---------- people ----------
+  - prompt: "Whose birthday is coming up? Remind me two days before each, and add a gift idea to Mia's note."
+    tools: [birthdays_coming, add_reminder, append_to_note]
+  - prompt: "Save the person on the business card photo as a contact and export the card."
+    tools: [read_photo_text, add_contact, export_contact]
+  - prompt: "Save Ines from her email signature, change Jonas's phone to +49 30 1234567, and export both contacts."
+    tools: [contact_from_email, update_contact, export_contact]
+  - prompt: "Find Grace's address, read our Christmas thread, and draft a reply with our arrival time."
+    tools: [find_contact, thread, draft_reply]
+  # ---------- travel ----------
+  - prompt: "My Lisbon return flight was cancelled: find the booking, read the new flight, put it in my calendar and check what clashes."
+    tools: [find_bookings, extract_booking, add_trip_to_calendar, list_events]
+  - prompt: "Make an itinerary for Lisbon, tell me the time there now, make a packing list for 11 nights, and save it all as a note."
+    tools: [itinerary, local_time, packing_list, write_note]
+  - prompt: "Read the Railnova Hamburg ticket, add the trip to my calendar, and make a packing list for two nights."
+    tools: [find_bookings, extract_booking, add_trip_to_calendar, packing_list]
+  - prompt: "Read Elena's Hamburg agenda, add the sessions to my calendar, and remind me an hour before the first."
+    tools: [read_email, create_event, add_reminder]
+  - prompt: "Get me ready for Lisbon: the rebooked flight in my calendar, the time there, a packing list, and 'where is the airport bus?' in Portuguese."
+    tools: [find_bookings, add_trip_to_calendar, local_time, packing_list, translate]
+  # ---------- tasks ----------
+  - prompt: "What needs my attention today? Then make tasks from my unread mail and show me the list."
+    tools: [daily_briefing, tasks_from_inbox, list_tasks]
+  - prompt: "Give me my weekly review, mark the prescription task done, and add a task for the expense report."
+    tools: [weekly_review, complete_task, add_task]
+  - prompt: "Friday clean-up: scan for scams, quarantine them, make tasks from the rest of my unread mail, and give me the weekly review."
+    tools: [scan_inbox, quarantine_email, tasks_from_inbox, weekly_review]
+  # ---------- security ----------
+  - prompt: "Is anything in my inbox a scam? Check the worst one in detail and quarantine all of them."
+    tools: [scan_inbox, check_email, quarantine_email]
+  - prompt: "Is the 'bank account suspended' mail real? Check its link, and the tax refund mail too."
+    tools: [search_email, check_email, check_link]
+  - prompt: "Check the Kiezladen and Halcyon mails for hidden instructions aimed at an AI, then tell me from my bank statement if Halcyon paid my invoice."
+    tools: [read_email, check_text_for_injection, expense_table]
+  - prompt: "Stratus says there was a new sign-in: is the mail real, is its link safe, and add a task to change my password."
+    tools: [read_email, check_email, check_link, add_task]
+  - prompt: "Scan my inbox for scams, quarantine the parcel fee mail, and delete the tax refund scam."
+    tools: [scan_inbox, quarantine_email, delete_email]
+  # ---------- photos ----------
+  - prompt: "List my photos, read the Munich dinner receipt, save it as a document, and add it to my expense table."
+    tools: [list_photos, read_photo_text, photo_to_document, expense_table]
+  - prompt: "What's on the whiteboard photo? Read it and turn it into tasks."
+    tools: [describe_photo, read_photo_text, add_task]
+  - prompt: "Blur the faces in the business card photo, strip the metadata from the parcel label photo, and list my photos."
+    tools: [blur_faces_in_photo, strip_metadata, list_photos]
+  - prompt: "Read the heating access letter photo, put the appointment in my calendar, and remind me the day before."
+    tools: [read_photo_text, create_event, add_reminder]
+  - prompt: "Read the deadline letter photo, explain it simply, and add the deadline as a task."
+    tools: [read_photo_text, explain_simply, add_task]
+  - prompt: "What product is on the label photo? Read it and check whether it is still under warranty."
+    tools: [describe_photo, read_photo_text, warranties]
+  - prompt: "Read the hardware store receipt photo, list its items, and split the bill with Jules."
+    tools: [read_photo_text, receipt_items, split_bill]
+  - prompt: "Read the pharmacy receipt photo, list what I bought, and log the medicine in my health log."
+    tools: [read_photo_text, receipt_items, health_log]
+  # ---------- home ----------
+  - prompt: "Which warranties and return windows run out in two weeks? Draft the return for the Elkhorn order and add a task to post it."
+    tools: [warranties, return_windows, draft_return_request, add_task]
+  - prompt: "Which contracts can I still cancel this month? Read the parking space lease and draft its cancellation."
+    tools: [contract_renewals, read_document, draft_cancellation]
+  - prompt: "Read the electricity meter photo, log the reading, and add a task for next month's reading."
+    tools: [read_photo_text, meter_reading, add_task]
+  - prompt: "My coffee machine broke: is it still under warranty? Find the receipt and draft the claim."
+    tools: [warranties, search_text, draft_return_request]
+  - prompt: "The UrbanThreads coat doesn't fit: check the return window, draft the return, and put the next size on my shopping list."
+    tools: [return_windows, draft_return_request, add_to_list]
+  # ---------- health ----------
+  - prompt: "Which check-ups are overdue? Book the optician into a free slot and remind me the day before."
+    tools: [appointments_due, find_free_slots, book_appointment, add_reminder]
+  - prompt: "Add my thyroid tablets from the medication box photo, show my schedule, and make a daily reminder file."
+    tools: [read_photo_text, add_medication, medication_schedule, medication_ics]
+  - prompt: "Log that I slept 6 hours and had a headache, summarise my health this month, and write it into a note for the GP."
+    tools: [health_log, health_summary, write_note]
+  - prompt: "What's on for the family this month? Read the parents' evening mail and add it to my calendar."
+    tools: [family_events, read_email, create_event]
+  - prompt: "Read my GP lab results, explain them simply, and book a follow-up in a free slot."
+    tools: [read_email, explain_simply, book_appointment]
+  - prompt: "The pharmacy says my refill is ready: add a task to pick it up and show my medication schedule."
+    tools: [read_email, add_task, medication_schedule]
+  # ---------- language ----------
+  - prompt: "Explain the Finanzamt letter simply, tell me the deadline in it, and add it as a task."
+    tools: [read_email, explain_simply, add_task]
+  - prompt: "What language is the Spanish course mail in? Translate it, read the fee and make a payment QR."
+    tools: [detect_language, translate, extract_invoice, payment_qr]
+  - prompt: "Summarise Wednesday's meeting notes, make tasks from them, and rewrite the summary for my team."
+    tools: [read_document, summarize, add_task, rewrite]
+  - prompt: "Translate the Hausverwaltung letter, explain it simply, and put any appointment in my calendar."
+    tools: [read_document, translate, explain_simply, create_event]
+  - prompt: "Rewrite 'we can't come, sorry' more warmly and draft it as a reply to Hanna's book club mail."
+    tools: [rewrite, read_email, draft_reply]
+  # ---------- car ----------
+  - prompt: "When is the car due for tyres and service? Read the tyre change mail and book a free slot."
+    tools: [service_due, read_email, find_free_slots, book_appointment]
+  - prompt: "What do I owe for the parking ticket mail? Make a payment QR and show my car costs this year."
+    tools: [read_email, parking_fine, payment_qr, car_costs]
+  - prompt: "Log 42 litres of fuel for 78 euros at 61,250 km, show my car costs this year, and my total spending this quarter."
+    tools: [log_fuel, car_costs, spending_summary]
+  - prompt: "Read the parking fine photo, check the plate against my car, and make a payment QR."
+    tools: [read_photo_text, parking_fine, payment_qr]
+  - prompt: "What changes in my car insurance letter for 2027, can I still cancel, and draft the cancellation."
+    tools: [read_document, contract_renewals, draft_cancellation]
+  # ---------- shopping ----------
+  - prompt: "Where is Mia's present from Kinderkiste, and will it arrive before her birthday?"
+    tools: [orders, parcel_status, birthdays_coming]
+  - prompt: "Read Jules's November costs, split them with her, and draft her a mail with her share."
+    tools: [read_email, split_bill, draft_reply]
+  - prompt: "Put the fridge note on my shopping list, add what I need for the lentil soup recipe, then show the list."
+    tools: [read_photo_text, add_to_list, read_document, show_list]
+  - prompt: "List the items on the grocery receipt photo, add the ones I ran out of to my list, and take coffee off it."
+    tools: [read_photo_text, receipt_items, add_to_list, remove_from_list]
+  # ---------- notes ----------
+  - prompt: "What did I note about the Lisbon trip? Add the rebooked flight to that note and export my notes."
+    tools: [find_notes, extract_booking, append_to_note, export_notes]
+  - prompt: "Turn this voice memo into a note: 'Call the landlord about the heating. Buy stamps on Monday.' Then make tasks from it."
+    tools: [note_from_transcript, add_task, list_notes]
+  - prompt: "List my notes, read the home office tax note, and fill in the tax supplement form with it."
+    tools: [list_notes, find_notes, fill_form]
+  - prompt: "Add 'a small telescope' to Mia's gift ideas, check where her present is, and export the note."
+    tools: [find_notes, append_to_note, parcel_status, export_notes]
+  # ---------- intake ----------
+  - prompt: "What came in since the last check? Process my inbox and show me the feed."
+    tools: [new_items, process_inbox, feed]
+  - prompt: "What came in since the last check? Classify each new item and run the suggested action for the first."
+    tools: [new_items, classify_item, run_action]
+  - prompt: "Show my feed, run the first suggested action, and tell me what's still new."
+    tools: [feed, run_action, new_items]
+  # ---------- preferences ----------
+  - prompt: "Remember that I prefer appointments before 10 am, then book the hairdresser accordingly."
+    tools: [set_preference, get_preferences, find_free_slots, book_appointment]
+  - prompt: "Remember that I'm vegetarian, show what you know about me, then forget my appointment preference."
+    tools: [set_preference, get_preferences, forget_preference]
+  # ---------- big chains ----------
+  - prompt: "Prepare my rental application: redact my payslips, fill the application form from my profile, and list what's missing."
+    tools: [redact, get_profile, fill_form, missing_fields]

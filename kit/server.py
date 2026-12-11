@@ -610,6 +610,12 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         """The demo reel's prompts from apps/homebase/demo.yaml."""
         return {"prompts": homebase.demo(cfg.root)}
 
+    @api.get("/api/homebase/recording", tags=["homebase"])
+    def homebase_recording():
+        """The recorded every-tool demo (apps/homebase/demo-recording.json): per request the router's model, the skill
+        groups, every tool call and the answer. web/routing.html replays it. Empty `runs` when nothing is recorded."""
+        return homebase.recording(cfg.root)
+
     # ---------- homebase, the proactive part: briefing, notifications, approvals, activity, made files, uploads ----
     @api.exception_handler(homebase.Unavailable)
     async def _homebase_missing(_: Request, e: homebase.Unavailable):
