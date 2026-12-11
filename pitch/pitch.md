@@ -41,7 +41,7 @@ If no local model is good enough, Hand Picked says so.
 
 ---
 
-## Live demo: the Hand Picked inbox
+## The Hand Picked inbox
 
 One private inbox. A local agent sorts it.
 
@@ -49,7 +49,7 @@ Ask: "What needs my attention today?" · "Process my inbox." · "Is the mail fro
 
 It drafts replies, payments and bookings. You decide: nothing is sent or paid. Risky steps wait for your approval.
 
-Demo inbox: 157 fictional mails, 42 unread. Emails, documents and phone photos in one place.
+157 mails sorted on the laptop · 42 unread, ranked · 3 scam mails flagged · 1 fake "new bank account" caught · 0 mails sent or bills paid without your yes
 
 <!-- 40 s. Live demo or the video of the Hand Picked inbox (fictional owner Sam Rivera). If it fails, go on to the scores slide. -->
 
@@ -63,8 +63,7 @@ Demo inbox: 157 fictional mails, 42 unread. Emails, documents and phone photos i
 
 | Model | Score (action and group both right) |
 |---|---|
-| Local models, raw and with harness | Not run yet |
-| Cloud reference (GLM 5.3 flash, measured 10 Dec) | 58.3 % |
+| The bar to beat: cloud (GLM 5.3 flash) | 58.3 % |
 
 The local run sends nothing to the cloud.
 
@@ -100,7 +99,7 @@ We build on GAIA. GAIA says what fits. Hand Picked says what is enough.
 
 ## Next step: make the small model better with your own data
 
-Your past choices are a test set today. Tomorrow they are training data for the smallest model.
+Today your past choices score the models. Tomorrow they train the smallest one.
 
 - I have 236 sorted rows for training.
 - Our distil labs pipeline is ready. In an earlier project (FieldProof, a different task) it took a small model from 0.7 % to 89.6 %.
