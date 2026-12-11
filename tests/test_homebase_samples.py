@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import email
+import email.policy
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -251,3 +254,40 @@ def test_intake_keyword_fallback_without_model(sk, monkeypatch):
     by_id = {c["id"]: c for c in cards}
     assert json.dumps(cards)
     assert any("invoice" in c["type"] or "bill" in c["type"] for c in by_id.values())
+
+
+# ---------- data hygiene ----------
+_IBAN = re.compile(r"\b([A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?)\b")  # as in skills/money.py
+RED_FLAG_IBAN = "136-glaserei-invoice.eml"  # "new bank account" with a broken IBAN: the one the demo should catch
+
+
+def _mod97(iban: str) -> bool:
+    s = iban.replace(" ", "")
+    return int("".join(str(int(c, 36)) for c in s[4:] + s[:4])) % 97 == 1
+
+
+def test_every_sample_iban_is_valid_except_the_red_flag():
+    """A broken IBAN anywhere else would be a second, unplanned red flag in "check my IBANs"."""
+    bad, seen = [], 0
+    for p in sorted((APP / "samples").rglob("*")):
+        if p.suffix == ".eml":
+            msg = email.message_from_bytes(p.read_bytes(), policy=email.policy.default)
+            text = "\n".join(x.get_content() for x in msg.walk() if x.get_content_maintype() == "text")
+        elif p.suffix in (".md", ".txt", ".csv", ".vcf", ".ics", ".yaml", ".json"):
+            text = p.read_text(encoding="utf-8")
+        else:
+            continue
+        for iban in _IBAN.findall(text.upper()):
+            seen += 1
+            if not _mod97(iban):
+                bad.append(p.name)
+    assert seen >= 20 and bad == [RED_FLAG_IBAN]
+
+
+def test_one_car_plate_everywhere():
+    plate = json.loads((APP / "samples" / "car.json").read_text(encoding="utf-8"))["vehicle"]["plate"]
+    plates = set()
+    for p in (APP / "samples").rglob("*"):
+        if p.suffix in (".eml", ".md", ".txt", ".ics"):
+            plates.update(re.findall(r"\bB-SR \d{3,4}\b", p.read_text(encoding="utf-8", errors="replace")))
+    assert plates == {plate}
