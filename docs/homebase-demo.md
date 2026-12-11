@@ -9,7 +9,7 @@ vision and embedding bursts, the CPU does OCR. The offline guard is on.
 
 The page is `web/homebase.html`: an ask box, the inbox timeline with action cards, and the tool wall
 ("N tools used · 0 bytes to the cloud"). **▶ Demo reel** runs the 25 prompts of `apps/homebase/demo.yaml` in this
-order; the table below is that list. 106 tools in 17 groups: for each prompt the router first picks 1-3 groups, then
+order; the table below is that list. 111 tools in 17 groups: for each prompt the router first picks 1-3 groups, then
 the agent picks the tools inside them.
 
 ### 0:00-0:10 Hook (real speed)
@@ -63,7 +63,7 @@ inbox, on your machine."
    leave the machine, it works offline and costs nothing per request.
 2. **What runs on the NPU?** The agent model that reads the request, picks the tool group and writes the tool call. It
    runs all the time, so it goes on the most power-efficient unit. Vision and embeddings burst on the iGPU, OCR on the CPU.
-3. **What if the model picks the wrong tool?** Routing first narrows 106 tools in 17 groups to 1-3 groups, so the
+3. **What if the model picks the wrong tool?** Routing first narrows 111 tools in 17 groups to 1-3 groups, so the
    choice is small. Every action is reversible: drafts, QR codes, `.ics` files, nothing sent or paid. The tool wall shows every
    call, and the benchmark (`apps/_bench/suite.yaml`, `tool-inbox-*`) measures tool choice per model.
 4. **Privacy?** Offline guard on (no outbound sockets), no telemetry, files stay in the app folder, `redact` before sharing.

@@ -209,6 +209,15 @@ def _find_tool(name: str):
     raise ValueError(f"no homebase tool called '{name}'")
 
 
+def _risk(name: str) -> str:
+    """The tool's risk tier from its module's RISK table (tools.py's rule: missing = read, unknown = act)."""
+    for module in _skill_modules().values():
+        if any(fn.__name__ == name for fn in getattr(module, "TOOLS", [])):
+            tier = (getattr(module, "RISK", {}) or {}).get(name, "read")
+            return tier if tier in ("read", "prepare", "act", "blocked") else "act"
+    return "read"
+
+
 def _invoice_fields(item: dict) -> dict:
     """payee/iban/amount/reference/bic for payment_qr, read with the money skill's invoice parser."""
     money = _skill_modules().get("money")
@@ -333,7 +342,8 @@ def feed(limit: int = 20) -> list[dict]:
 
 def run_action(card_id: str, index: int) -> dict:
     """Run one suggested action of a feed card (the tool it names, with the card's args) and record the outcome on
-    the card in the feed: status 'done' or 'failed' plus the result text.
+    the card in the feed: status 'done' or 'failed' plus the result text. An action whose tool needs the user's
+    approval (risk 'act') or never runs (risk 'blocked') is not run here: status 'needs_approval' or 'refused'.
 
     Args:
         card_id: the card's id from feed or process_inbox
@@ -348,12 +358,19 @@ def run_action(card_id: str, index: int) -> dict:
     if not 0 <= i < len(actions):
         raise ValueError(f"card '{card_id}' has no action {i} (it has {len(actions)})")
     action = actions[i]
-    try:
-        out = _find_tool(action["tool"])(**(action.get("args") or {}))
-        status = "done"
-        result = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str)
-    except Exception as e:  # noqa: BLE001 - the failure goes on the card for the user to see
-        status, result = "failed", f"{type(e).__name__}: {e}"
+    risk = _risk(str(action.get("tool", "")))
+    if risk == "blocked":
+        status, result = "refused", f"{action['tool']} is blocked in Homebase and never runs."
+    elif risk == "act":
+        tool = action["tool"]
+        status, result = "needs_approval", f"{tool} needs the user's approval: call {tool} itself so it is approved."
+    else:
+        try:
+            out = _find_tool(action["tool"])(**(action.get("args") or {}))
+            status = "done"
+            result = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str)
+        except Exception as e:  # noqa: BLE001 - the failure goes on the card for the user to see
+            status, result = "failed", f"{type(e).__name__}: {e}"
     action["status"], action["result"] = status, result
     text = "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cards)
     (SANDBOX / "feed.jsonl").write_text(text, encoding="utf-8")
@@ -361,3 +378,4 @@ def run_action(card_id: str, index: int) -> dict:
 
 
 TOOLS = [new_items, classify_item, process_inbox, feed, run_action]
+RISK = {"process_inbox": "prepare", "run_action": "prepare"}  # run_action itself refuses act and blocked tools

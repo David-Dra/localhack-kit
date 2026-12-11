@@ -366,3 +366,9 @@ def birthdays_coming(days: int = 30) -> str:
 
 
 TOOLS = [find_contact, add_contact, update_contact, contact_from_email, export_contact, birthdays_coming]
+RISK = {
+    "add_contact": "prepare",
+    "update_contact": "prepare",
+    "contact_from_email": "prepare",
+    "export_contact": "prepare",
+}

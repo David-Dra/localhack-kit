@@ -315,4 +315,36 @@ def compare_documents(a: str, b: str) -> str:
     return head + "\n" + "\n".join(shown) + more
 
 
-TOOLS = [list_documents, read_document, search_text, file_document, find_deadlines, redact, compare_documents]
+def delete_document(path: str) -> str:
+    """Delete a document (it moves to the sandbox trash). Needs the user's approval first.
+
+    Args:
+        path: File inside the sandbox, e.g. "docs/old-offer.txt".
+    """
+    src = _safe(path)
+    if not src.is_file():
+        return f"error: no file {path}"
+    rel = _rel(src)
+    if rel.startswith("trash/"):
+        return f"error: {path} is already in the trash"
+    dest = _safe(f"trash/{rel}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    n = 2
+    while dest.exists():
+        dest = dest.with_name(f"{src.stem} ({n}){src.suffix}")
+        n += 1
+    shutil.move(str(src), str(dest))
+    return f"deleted {rel}: moved to {_rel(dest)}"
+
+
+TOOLS = [
+    list_documents,
+    read_document,
+    search_text,
+    file_document,
+    find_deadlines,
+    redact,
+    compare_documents,
+    delete_document,
+]
+RISK = {"file_document": "prepare", "redact": "prepare", "delete_document": "act"}

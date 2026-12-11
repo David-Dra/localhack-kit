@@ -8,3 +8,6 @@ toolbox: all
 # A small model can't pick from 30+ tools at once: first ask it which skill groups (skills/<group>.py) the request
 # needs, then run the agent with only those groups' tools (prompts/_route.md).
 tool_routing: true
+# Every tool call (and every approval decision) goes to runs/activity/homebase.jsonl (kit/activity.py). Tools marked
+# "act" in a skill's RISK table wait for the user's approval (approvals.py); "blocked" ones never run.
+activity: true

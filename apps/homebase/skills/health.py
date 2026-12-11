@@ -313,3 +313,4 @@ TOOLS = [
     health_summary,
     family_events,
 ]
+RISK = {"add_medication": "prepare", "medication_ics": "prepare", "health_log": "prepare", "health_summary": "prepare"}

@@ -157,3 +157,4 @@ def detect_language(text: str) -> str:
 
 
 TOOLS = [translate, explain_simply, summarize, rewrite, detect_language]
+RISK: dict[str, str] = {}  # every tool only reads and answers

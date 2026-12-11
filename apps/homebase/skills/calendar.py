@@ -481,3 +481,11 @@ TOOLS = [
     add_reminder,
     export_event_ics,
 ]
+RISK = {
+    "book_appointment": "prepare",
+    "create_event": "prepare",
+    "reschedule_event": "prepare",
+    "add_reminder": "prepare",
+    "export_event_ics": "prepare",
+    "cancel_event": "act",  # removes the event for good: the user approves it first
+}

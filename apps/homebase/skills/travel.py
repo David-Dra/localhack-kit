@@ -344,3 +344,4 @@ def packing_list(destination: str, nights: int, kind: str = "leisure") -> str:
 
 
 TOOLS = [find_bookings, extract_booking, itinerary, add_trip_to_calendar, local_time, packing_list]
+RISK = {"itinerary": "prepare", "add_trip_to_calendar": "prepare"}

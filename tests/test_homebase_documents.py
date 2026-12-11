@@ -30,7 +30,7 @@ def _write(root: Path, rel: str, text: str) -> Path:
 
 def test_group_and_schemas(docs):
     assert docs.GROUP == "documents"
-    assert len(docs.TOOLS) == 7
+    assert len(docs.TOOLS) == 8
     for fn in docs.TOOLS:
         schema = tool_schema(fn)["function"]
         assert schema["description"]

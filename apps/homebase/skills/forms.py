@@ -206,3 +206,4 @@ def fill_form(path: str) -> str:
 
 
 TOOLS = [get_profile, update_profile, list_form_fields, missing_fields, fill_form]
+RISK = {"update_profile": "prepare", "fill_form": "prepare"}
