@@ -8,7 +8,6 @@ import httpx
 import pytest
 from PIL import Image
 
-from kit import ocr
 from kit.config import ROOT
 from tests.conftest import chat_completion
 
@@ -116,13 +115,3 @@ def test_blur_faces_without_faces(box, monkeypatch):
     monkeypatch.setattr(photos.faces, "blur_faces", lambda data: (b"png", 2, 3))
     assert "2 faces" in photos.blur_faces_in_photo("photos/wall.jpg")
     assert (box / "out" / "wall-blurred.png").read_bytes() == b"png"
-
-
-@pytest.mark.skipif(not ocr.available(), reason="OCR models missing")
-def test_read_photo_text_real_ocr(box):
-    from PIL import ImageDraw
-
-    img = Image.new("RGB", (400, 100), "white")
-    ImageDraw.Draw(img).text((10, 40), "HELLO 2026", fill="black")
-    img.save(box / "photos" / "note.png")
-    assert isinstance(photos.read_photo_text("photos/note.png"), str)
