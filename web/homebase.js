@@ -208,6 +208,7 @@
       node("div", { class: "head" }, node("span", { class: "title" }, c.title || "(untitled)"),
         node("span", { class: "meta" }, [c.source, c.type].filter(Boolean).join(" · "))),
       c.summary ? node("div", { class: "wrapall" }, c.summary) : null,
+      c.invalid_iban === true ? node("div", {}, node("strong", { class: "badge danger" }, "IBAN check failed. Payment blocked.")) : null,
       actions.length ? node("div", { class: "acts" }, actions) : null,
       out);
   }
@@ -229,7 +230,7 @@
       : "No results match the current local classifier. Inbox actions go to approval."));
     if (buckets.length) {
       body.append(node("ul", {}, buckets.map((row) =>
-        node("li", {}, `${sentence(row.type)} ${row.correct}/${row.total} · ${row.status === "trusted" ? "Trusted" : "Review"}`))));
+        node("li", {}, `${sentence(row.type)} ${row.correct}/${row.total} · ${row.status === "trusted" ? "Can prepare locally" : "Needs your approval"}`))));
     }
     return true;
   }

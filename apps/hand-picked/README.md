@@ -21,7 +21,7 @@ Allowed actions are `finish`, `learn`, `reference`, `archive`, and `quarantine_c
 From the repo root, set up Lemonade and download the candidates as described in the [project README](../../README.md#run-the-benchmark). Without `--model`, the CLI picks the models the same way the page does. Choose the public demo or a local path with your own labels.
 
 ```bash
-.venv/bin/python -m kit.capabilities.handpicked --dataset public --model Qwen3.5-0.8B-GGUF --model Qwen3.5-4B-GGUF
+.venv/bin/python -m kit.capabilities.handpicked --dataset public --model Qwen3-0.6B-GGUF --model Qwen3.5-2B-GGUF
 .venv/bin/python -m kit.capabilities.handpicked --test-path /path/to/decisions.jsonl
 ```
 
@@ -45,7 +45,7 @@ On Windows use `.venv\Scripts\python`. Repeat `--model <downloaded-model-id>` to
 
 The Mac run averaged 0.82 s/item and reached 3,144 MB peak RSS. The Mac and cloud runs used different test sets. The v2 rules were revised after reviewing v1 test errors. The recorded v1 reference lacks a cohort fingerprint, so the scorer suppresses the cloud comparison until the reference owner supplies the exact source file's SHA-256 as `dataset_sha256` for that result.
 
-## Record an AMD run
+## Record a benchmark
 
 For the pitch handover, create `apps/hand-picked/RESULTS.md` from a completed run. Use one `KEY: value` line for each of `ROWS`, `MODEL_A`, `MODEL_B`, `A_RAW`, `A_HARNESS`, `B_RAW`, `B_HARNESS`, `A_SPEED`, `B_SPEED`, `A_RAM`, `B_RAM`, `HARNESS_PARTS`, and `VERDICT`. Include the date, machine, reported execution device, schema status, and whether Wi-Fi was on in the notes. Record unknown values as unknown.
 

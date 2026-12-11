@@ -2,7 +2,7 @@
 
 **Find the smallest local AI model that can do your job by testing it against choices you’ve already made.**
 
-![Hand Picked workflow. Use past sorting decisions to score Qwen3.5 0.8B and 4B, then recommend the smallest qualifying model.](docs/images/hand-picked-workflow.webp)
+![Hand Picked workflow. Score local models on past sorting decisions, then recommend the smallest qualifying model.](docs/images/hand-picked-workflow.webp)
 
 [Run the benchmark](#run-the-benchmark) · [Try the inbox demo](#try-the-inbox-demo) · [Pitch deck](pitch/pitch.html) · [Developer guide](KIT.md)
 
@@ -20,7 +20,7 @@ The browser shows raw and guided accuracy, time per item, tokens per second, exe
 
 ### Recorded reference runs
 
-On 11 December 2026, the browser compared two downloaded models on ten public fictional decisions. On an NVIDIA GTX 1650 Max-Q, Qwen3-0.6B matched both labels on 0/10 decisions with the raw prompt and 5/10 with the harness. Qwen3.5-2B went from 4/10 to 9/10. The scorer selected Qwen3.5-2B on this sample. [Replay data](apps/hand-picked/samples/public_run.json)
+On 11 December 2026, Hand Picked compared two downloaded models on ten public fictional decisions. On an NVIDIA GTX 1650 Max-Q, Qwen3-0.6B matched both labels on 0/10 decisions with the raw prompt and 5/10 with the harness. Qwen3.5-2B went from 4/10 to 9/10. The scorer selected Qwen3.5-2B on this sample. [Run details](apps/hand-picked/RESULTS.md) · [Replay data](apps/hand-picked/samples/public_run.json)
 
 | Run on 10 December 2026 | Decisions | Both correct |
 | --- | ---: | ---: |
@@ -40,8 +40,8 @@ On the Linux demo PC, Lemonade already serves Qwen3-0.6B and Qwen3.5-2B. Start t
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1 -Profile ryzen
-lemonade pull Qwen3.5-0.8B-GGUF
-lemonade pull Qwen3.5-4B-GGUF
+lemonade pull Qwen3-0.6B-GGUF
+lemonade pull Qwen3.5-2B-GGUF
 .venv\Scripts\python -m kit --profile ryzen --app homebase
 ```
 
@@ -54,8 +54,8 @@ For a CPU-only Windows machine, use `cpu` in both profile arguments.
 
 ```bash
 bash scripts/setup-mac.sh
-lemonade pull Qwen3.5-0.8B-GGUF
-lemonade pull Qwen3.5-4B-GGUF
+lemonade pull Qwen3-0.6B-GGUF
+lemonade pull Qwen3.5-2B-GGUF
 .venv/bin/python -m kit --profile mac --app homebase
 ```
 
@@ -63,7 +63,7 @@ lemonade pull Qwen3.5-4B-GGUF
 
 1. Open [Hand Picked on localhost](http://127.0.0.1:8000/handpicked.html). You do not choose a model: the page lists the models it will test and says why. Choose **Public demo decisions** to try ten fictional examples. For personal decisions, put your labelled file at `apps/hand-picked/samples/test.jsonl`; the page then uses **Your past decisions**. Git excludes that file. [Labelled row format and CLI](apps/hand-picked/README.md#use-your-own-decisions)
 2. Select **Find my model**. Each model gets a row after its raw and guided passes finish. The verdict says which model to use and why.
-3. Select **Replay saved comparison** to read the last successful run with Lemonade stopped. A fresh checkout replays the bundled public comparison.
+3. Select **Play demo race** to replay the bundled ten-item comparison, or **Replay saved comparison** to review your last run. Both work with Lemonade stopped.
 
 ## Try the inbox demo
 
