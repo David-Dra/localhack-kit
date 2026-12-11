@@ -8,8 +8,11 @@ from __future__ import annotations
 import email
 import email.policy
 import hashlib
+import importlib.util
 import json
 import re
+import sys
+from email.utils import parseaddr
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent.parent
@@ -177,9 +180,101 @@ def classify_item(path: str) -> dict:
     return out
 
 
-def _card(item: dict, info: dict) -> dict:
-    args = {"path": item["path"]}
+def _skill_modules() -> dict:
+    """Every other homebase skill module, loaded by file path like apps/homebase/tools.py (shared via sys.modules)."""
+    mods = {}
+    for path in sorted((APP_DIR / "skills").glob("*.py")):
+        if path.name.startswith("_") or path.stem == "intake":
+            continue
+        name = f"kit_homebase_skill_{path.stem}"
+        module = sys.modules.get(name)
+        if module is None:
+            try:
+                spec = importlib.util.spec_from_file_location(name, path)
+                module = importlib.util.module_from_spec(spec)
+                sys.modules[name] = module
+                spec.loader.exec_module(module)
+            except Exception:  # noqa: BLE001 - a broken skill is skipped, like in tools.py
+                sys.modules.pop(name, None)
+                continue
+        mods[path.stem] = module
+    return mods
+
+
+def _find_tool(name: str):
+    for module in _skill_modules().values():
+        for fn in getattr(module, "TOOLS", []):
+            if fn.__name__ == name:
+                return fn
+    raise ValueError(f"no homebase tool called '{name}'")
+
+
+def _invoice_fields(item: dict) -> dict:
+    """payee/iban/amount/reference/bic for payment_qr, read with the money skill's invoice parser."""
+    money = _skill_modules().get("money")
+    info = {}
+    if money is not None:
+        try:
+            info = money._parse(money._text_of(_resolve(item["path"])))
+        except Exception:  # noqa: BLE001 - an unreadable invoice still gets a card
+            info = {}
+    try:
+        amount = float(info.get("amount") or 0)
+    except (TypeError, ValueError):
+        amount = 0.0
     return {
+        "payee": str(info.get("payee", "")),
+        "iban": str(info.get("iban") or info.get("iban_invalid") or ""),
+        "amount": amount,
+        "reference": str(info.get("reference", "")),
+        "bic": str(info.get("bic", "")),
+    }
+
+
+def _action_args(tool: str, item: dict, card: dict) -> dict:
+    """Arguments matching the real signature of `tool` for this item."""
+    path = item["path"]
+    is_mail = item["source"] == "mail" and path.endswith(".eml")
+    email_id = Path(path).stem
+    source = email_id if is_mail else path
+    if tool == "extract_invoice":
+        return {"source": source}
+    if tool == "payment_qr":
+        return _invoice_fields(item)
+    if tool in ("draft_unsubscribe", "add_trip_to_calendar"):
+        return {"email_id": email_id}
+    if tool in ("check_email", "quarantine_email"):
+        return {"id": email_id}
+    if tool == "find_deadlines":
+        return {"path": path}
+    if tool == "add_reminder":
+        return {"event": card["title"]}
+    if tool == "explain_simply":
+        if is_mail or path.startswith("docs/"):
+            return {"source": source}
+        try:  # language.load_source reads mail/ and docs/ only; an inbox file goes in as its text
+            text, _ = _read_text(_resolve(path))
+        except (OSError, ValueError):
+            text = path
+        return {"source": text}
+    if tool == "add_task":
+        return {"text": card["title"], "due": card.get("deadline", ""), "source": f"{item['source']}:{path}"}
+    if tool == "find_free_slots":
+        return {"duration_minutes": 30}
+    if tool == "book_appointment":
+        sender = ""
+        if is_mail:
+            try:
+                _, headers = _read_text(_resolve(path))
+                sender = parseaddr(headers.get("from", ""))[1]
+            except (OSError, ValueError):
+                sender = ""
+        return {"title": card["title"], "with_email": sender}
+    return {"path": path}
+
+
+def _card(item: dict, info: dict) -> dict:
+    card = {
         "id": item["id"],
         "source": item["source"],
         "path": item["path"],
@@ -190,10 +285,12 @@ def _card(item: dict, info: dict) -> dict:
         "party": info.get("party", ""),
         "amount": info.get("amount", ""),
         "deadline": info.get("deadline", ""),
-        "actions": [
-            {"label": label, "tool": tool, "args": dict(args)} for label, tool in ACTIONS.get(info["type"], [])
-        ],
     }
+    card["actions"] = [
+        {"label": label, "tool": tool, "args": _action_args(tool, item, card)}
+        for label, tool in ACTIONS.get(info["type"], [])
+    ]
+    return card
 
 
 def process_inbox() -> list[dict]:
@@ -212,12 +309,7 @@ def process_inbox() -> list[dict]:
     return cards
 
 
-def feed(limit: int = 20) -> list[dict]:
-    """The latest action cards from the inbox feed, newest first.
-
-    Args:
-        limit: how many cards to return
-    """
+def _read_feed() -> list[dict]:
     path = SANDBOX / "feed.jsonl"
     if not path.is_file():
         return []
@@ -227,7 +319,45 @@ def feed(limit: int = 20) -> list[dict]:
             cards.append(json.loads(line))
         except json.JSONDecodeError:
             continue
-    return cards[::-1][: max(0, int(limit))]
+    return cards
 
 
-TOOLS = [new_items, classify_item, process_inbox, feed]
+def feed(limit: int = 20) -> list[dict]:
+    """The latest action cards from the inbox feed, newest first.
+
+    Args:
+        limit: how many cards to return
+    """
+    return _read_feed()[::-1][: max(0, int(limit))]
+
+
+def run_action(card_id: str, index: int) -> dict:
+    """Run one suggested action of a feed card (the tool it names, with the card's args) and record the outcome on
+    the card in the feed: status 'done' or 'failed' plus the result text.
+
+    Args:
+        card_id: the card's id from feed or process_inbox
+        index: which action of the card to run, 0 for the first
+    """
+    cards = _read_feed()
+    card = next((c for c in reversed(cards) if c.get("id") == card_id), None)
+    if card is None:
+        raise ValueError(f"no card with id '{card_id}' in the feed")
+    actions = card.get("actions") or []
+    i = int(index)
+    if not 0 <= i < len(actions):
+        raise ValueError(f"card '{card_id}' has no action {i} (it has {len(actions)})")
+    action = actions[i]
+    try:
+        out = _find_tool(action["tool"])(**(action.get("args") or {}))
+        status = "done"
+        result = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str)
+    except Exception as e:  # noqa: BLE001 - the failure goes on the card for the user to see
+        status, result = "failed", f"{type(e).__name__}: {e}"
+    action["status"], action["result"] = status, result
+    text = "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cards)
+    (SANDBOX / "feed.jsonl").write_text(text, encoding="utf-8")
+    return {"card": card_id, "tool": action["tool"], "status": status, "result": result}
+
+
+TOOLS = [new_items, classify_item, process_inbox, feed, run_action]
