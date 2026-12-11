@@ -199,7 +199,11 @@
     return d;
   }
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const fmt = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-*] /gm, "• ");
+  // Just enough Markdown for a chat bubble: headings and **bold** become bold lines, list markers become bullets.
+  const fmt = (s) => esc(s)
+    .replace(/^#{1,6}\s+(.+?)\s*#*$/gm, "<b>$1</b>")
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/^\s*[-*] /gm, "• ");
 
   // /run is not streamed, so the page reveals the answer word by word.
   async function reveal(node, text) {
