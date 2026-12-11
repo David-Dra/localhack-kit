@@ -92,6 +92,19 @@ def demo(root: Path) -> list[str]:
     return [str(p) for p in (data.get("prompts") or []) if p] if isinstance(data, dict) else []
 
 
+def recording(root: Path) -> dict:
+    """apps/homebase/demo-recording.json (scripts/homebase_record_demo.py): {recorded, runs}; no runs when missing."""
+    path = _app_dir(root) / "demo-recording.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"recorded": None, "runs": []}
+    if not isinstance(data, dict):
+        return {"recorded": None, "runs": []}
+    runs = data.get("runs")
+    return {"recorded": data.get("recorded"), "runs": runs if isinstance(runs, list) else []}
+
+
 def feed(root: Path, limit: int = 50) -> list[dict]:
     """The newest `limit` cards from sandbox/feed.jsonl, newest first. Bad lines are skipped."""
     path = _app_dir(root) / "sandbox" / "feed.jsonl"

@@ -333,13 +333,14 @@ def reranker(cfg: Config) -> str | None:
     if not name:
         return None
     key = f"{cfg.lemonade_url}|{name}"
-    at, ok = _reranker_cache.get(key, (0.0, False))
-    if time.monotonic() - at > 60:
-        try:
-            ok = name in llm.downloaded_models(cfg)
-        except llm.LemonadeError:
-            ok = False
-        _reranker_cache[key] = (time.monotonic(), ok)
+    cached = _reranker_cache.get(key)
+    if cached is not None and time.monotonic() - cached[0] <= 60:
+        return name if cached[1] else None
+    try:
+        ok = name in llm.downloaded_models(cfg)
+    except llm.LemonadeError:
+        ok = False
+    _reranker_cache[key] = (time.monotonic(), ok)
     return name if ok else None
 
 
