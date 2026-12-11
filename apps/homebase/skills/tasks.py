@@ -247,6 +247,9 @@ def tasks_from_inbox() -> str:
             sentence = sentence.strip(" -*>\t")
             if len(sentence) < 8 or not _REQUEST.search(sentence):
                 continue
+            # fragments: "Please transfer to:", label lines like "Due date: 18 December 2026"
+            if sentence.endswith(":") or re.match(r"^[A-Z][\w /.-]{0,30}:\s", sentence):
+                continue
             text = sentence if len(sentence) <= 120 else sentence[:117] + "..."
             due = _parse_day(sentence, ref) or _parse_day(m["subject"], ref)
             result = add_task(text, due, f"mail:{m['file']}")

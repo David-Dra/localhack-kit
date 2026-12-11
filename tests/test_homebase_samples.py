@@ -85,6 +85,8 @@ def test_money_invoice_qr_subscriptions_offers(sk):
     assert (sk["box"] / "outbox" / "pay-brightwater-energy-74.36.png").is_file()
     subs = money.find_subscriptions()
     assert "IronLeaf Fitness" in subs
+    assert "Flicker+" in subs and "Tellio" in subs  # streaming renewal and phone plan count
+    assert "rent" not in subs.lower() and "Northgate" not in subs and "insurance-offer" not in subs
     cmp_ins = money.compare_offers("08-insurance-offer-a", "09-insurance-offer-b")
     assert "| price/month | 9.80 |" in cmp_ins
     cmp_phone = money.compare_offers("docs/phone-plan-offer-a.md", "docs/phone-plan-offer-b.md")
@@ -99,6 +101,7 @@ def test_travel_bookings_to_calendar(sk):
     flight = tr.extract_booking("06-flight-booking")
     assert "type: flight" in flight and "Lisbon" in flight
     assert "2026-12-23 07:05" in flight
+    assert "ref: QX7P2L" in flight
     hotel = tr.extract_booking("07-hotel-booking")
     assert "type: hotel" in hotel and "2026-12-23 14:00" in hotel and "2027-01-03 11:00" in hotel
     tr.add_trip_to_calendar("06-flight-booking")
@@ -134,6 +137,10 @@ def test_tasks_from_inbox_and_briefing(sk):
     tasks = sk["tasks"]
     made = tasks.tasks_from_inbox()
     assert "no new requests" not in made
+    items = [ln[2:] for ln in made.splitlines() if ln.startswith("- ")]
+    assert not any(t.rstrip().endswith(":") for t in items)  # "Please transfer to:"
+    assert not any(t.startswith(("Due date:", "Amount due:")) for t in items)
+    assert any("cookies" in t for t in items)  # a real request stays
     brief = tasks.daily_briefing("2026-12-11")
     assert "36 new emails" in brief
 
@@ -142,8 +149,11 @@ def test_tasks_from_inbox_and_briefing(sk):
 def test_health_appointments_and_family(sk):
     h = sk["health"]
     appts = h.appointments_due()
-    assert "Dec" in appts or "2026-12" in appts
+    # the dentist's offer mail (sent 2026-12-08) is not a visit; "your last check-up was in December 2025" is
+    assert "dentist: last 2025-12" in appts and "dentist: last 2026-12-08" not in appts
     fam = h.family_events(14)
+    concert = [ln for ln in fam.splitlines() if "20-school-event" in ln]
+    assert len(concert) == 1 and concert[0].startswith("2026-12-17")
     assert "concert" in fam.lower()
     assert "birthday" in fam.lower() or "party" in fam.lower()
 
@@ -163,7 +173,8 @@ def test_car_parking_fine(sk):
 # ---------- forms ----------
 def test_forms_fill_rental_application(sk):
     forms = sk["forms"]
-    forms.update_profile("name", "Sam Rivera")
+    assert "iban: DE44" in forms.get_profile()  # samples ship profile.yaml for Sam Rivera
+    assert sk["money"].iban_valid(forms._load_profile()["iban"])
     out = forms.fill_form("docs/rental-application-form.md")
     assert "filled: Full name" in out and "Employer" in out
     filled = (sk["box"] / "out" / "rental-application-form_filled.md").read_text(encoding="utf-8")

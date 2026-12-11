@@ -1,0 +1,9 @@
+# Fictional owner of the demo data. Used by the forms skill (get_profile, fill_form).
+name: Sam Rivera
+address: Kastanienallee 52, Apartment 3B, 10435 Berlin
+birth_date: 1991-05-14
+phone: +49 160 5550 1234
+email: sam.rivera@mailbox.example
+iban: DE44 5001 0517 5407 3249 31
+employer: Corvid Labs GmbH
+income: "3219.75"

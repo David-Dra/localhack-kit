@@ -202,9 +202,24 @@ def appointments_due() -> str:
     last: dict[str, tuple[date, str]] = {}
     for name, text, sent in _sources():
         low = text.lower()
+        visit = re.search(
+            r"(?:your last (?:check-up|checkup|visit|service|inspection) was|thanks? (?:you )?for (?:your )?visit\w*|"
+            r"(?:service|check-up|checkup|inspection|vaccination|eye test) (?:done|completed|carried out)|"
+            r"last service|invoice for (?:your )?(?:treatment|service)|treatment invoice)[^\n]*",
+            text,
+            re.I,
+        )
+        if not visit:  # offers, reminders, booking slots are not a past visit
+            continue
         for kind, (words, _) in CHECKUPS.items():
             if any(re.search(rf"\b{re.escape(w)}\b", low) for w in words):
-                dates = [d for d in _dates_in(text) if d <= _today()] or ([sent] if sent else [])
+                phrase = visit.group(0)
+                dates = [d for d in _dates_in(phrase) if d <= _today()]
+                ym = re.search(r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{4})", phrase, re.I)
+                if not dates and ym:  # "your last check-up was in December 2025"
+                    dates = [date(int(ym.group(2)), MONTHS[ym.group(1).lower()], 1)]
+                if not phrase.lower().startswith(("your last", "last service")):
+                    dates = dates or [d for d in _dates_in(text) if d <= _today()] or ([sent] if sent else [])
                 if dates:
                     seen = max(dates)
                     if kind not in last or seen > last[kind][0]:
@@ -280,9 +295,10 @@ def family_events(days: int) -> str:
         if not any(w in low for w in FAMILY_WORDS):
             continue
         subject = text.splitlines()[0].strip() if text else name
-        for d in _dates_in(text):
-            if today <= d <= end:
-                found.add((d, subject, name))
+        # one entry per event: the latest date in range is the event, earlier ones are reply-by dates
+        dates = [d for d in _dates_in(text) if today <= d <= end]
+        if dates:
+            found.add((max(dates), subject, name))
     if not found:
         return f"no family events in the next {days} days"
     return "\n".join(f"{d.isoformat()} {subj} ({src})" for d, subj, src in sorted(found))

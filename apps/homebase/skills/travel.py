@@ -88,6 +88,10 @@ def _fields(email_id: str) -> dict:
         m = re.search(rf"^\s*{label}\s*:\s*(.+)$", body, re.I | re.M)
         if m:
             info[key] = m.group(1).strip()
+    if "ref" not in info:  # mid-sentence: "your booking is confirmed. Booking reference: QX7P2L"
+        m = re.search(rf"{_LABELS['ref']}\s*:?\s*([A-Z0-9][A-Z0-9-]{{3,}})\b", subject + "\n" + body, re.I)
+        if m:
+            info["ref"] = m.group(1)
     return info
 
 

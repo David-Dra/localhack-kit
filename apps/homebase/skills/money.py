@@ -325,7 +325,18 @@ def find_subscriptions() -> str:
             r"subscri|renew|recurring|membership|abo|monthly|yearly|annual|per month|/month|contract", text, re.I
         ):
             continue
+        # an offer, a quote or the rent is not a subscription
+        if re.search(r"\b(?:offer|quote|angebot|rent|miete|cold rent|landlord|tenant|lease)\b", text, re.I):
+            continue
         pp = _period_price(text)
+        if not pp:  # "your yearly plan renews ... for EUR 129.99"
+            plan = re.search(r"\b(yearly|annual|monthly)\b[^\n]*?" + _AMOUNT_RE.pattern, text, re.I)
+            if plan and _amounts(plan.group(0)):
+                pp = (_amounts(plan.group(0))[0][0], 1 if plan.group(1).lower() != "monthly" else 12)
+        if not pp and re.search(r"\bcontract\b", text, re.I):  # a monthly phone bill: "Plan: ... Amount EUR 24.99"
+            plan = re.search(r"\bplan\b[^\n]*?" + _AMOUNT_RE.pattern, text, re.I)
+            if plan and _amounts(plan.group(0)):
+                pp = (_amounts(plan.group(0))[0][0], 12)
         if not pp:
             continue
         price, per_year = pp
