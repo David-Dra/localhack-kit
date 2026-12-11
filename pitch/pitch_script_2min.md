@@ -28,12 +28,14 @@ This is the Hand Picked inbox. 157 mails, 42 unread.
 It sorts, checks and drafts. Nothing is sent or paid until I say yes.
 
 **1:15 Scores** (slide 4)
-We score each model on 48 of my own sorting decisions.
+We score two models: Qwen3.5-0.8B, the small one, and Qwen3.5-4B, five times bigger.
+Each one is scored on 48 of my own sorting decisions.
 The cloud scores 58.3 percent on the same rows. That is the bar a small local model has to reach.
 
-**1:30 Why it is different** (slides 5 and 6)
-GAIA picks a model that fits your RAM. Hand Picked picks the smallest one that does the job.
-For a company: a score for each job, data on the laptop and memory free for other work.
+**1:30 How far it goes** (slides 5 and 6)
+Tabs are only our demo. Any job with past choices works: receipts for taxes, a doctor's inbox, email folders, replies in your own voice.
+Built on AMD GAIA: GAIA tells you which models fit your laptop. Hand Picked tests which one really works for the task at hand.
+For a company: a score for each job, data on the laptop and no cloud bill for volume jobs.
 
 **1:45 Next step and close** (slides 7 and 8)
 Next, we train that small model on your own choices.
