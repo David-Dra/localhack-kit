@@ -3,7 +3,6 @@
 import importlib.util
 import json
 import shutil
-import time
 from datetime import date, datetime
 from pathlib import Path
 
@@ -135,12 +134,10 @@ def test_notifications_and_ack(hb):
         hb.ack("nope")
 
 
-def test_briefing_without_model_is_fast_and_full(hb):
-    # CPU time of this process, not the wall clock: pytest runs this next to other workers (-n auto), so the wall clock
-    # also counts waiting for a free core, which made this fail on busy CI runners (2.4 s wall for ~0.5 s of work).
-    start = time.process_time()
+def test_briefing_falls_back_to_full_template_when_model_is_unavailable(hb, lemonade):
+    seen = lemonade(lambda request: httpx.Response(503))
     b = hb.briefing("2026-12-11", now=NOW)
-    assert time.process_time() - start < 2
+    assert any(request.url.path.endswith("/chat/completions") for request in seen)
     assert b["date"] == "2026-12-11" and b["greeting"] == "Good morning, Sam."
     assert [s["title"] for s in b["sections"]] == ["Today", "Waiting on you", "Coming up", "Watch out"]
     for s in b["sections"]:
