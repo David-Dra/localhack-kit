@@ -351,6 +351,15 @@ user prefers (appointment hours, working days, reply tone) is saved only when th
 http://127.0.0.1:8000/homebase.html (ask box, inbox timeline, tool wall, **▶ Demo reel**). The reel's prompts and what
 each one shows are in [docs/homebase-demo.md](docs/homebase-demo.md).
 
+**GAIA routing view** (`http://127.0.0.1:8000/routing.html`, 🔀 Routing in the top bar): watch the AMD GAIA agent
+route one request, live (**Route it**) or as a replay of a recorded run (**▶ Play all**, `?run=N`). It shows the agent,
+the model Lemonade's router picked, the 1-3 skill groups out of 18, each tool it called in order (out of 114), what each tool got
+and gave back, and the answer. Below that is a wall of all 114 tools, showing which ones the recorded runs used.
+
+![Routing view: a request routed by the AMD GAIA agent to Calendar, Email and Health, four numbered tool calls and the answer](docs/images/routing-run.png)
+
+![The whole routing page: the same run, the tool inputs and outputs, and the wall of all 114 tools](docs/images/routing-full-page.png)
+
 ### Hand Picked: picking the model (in progress)
 When may the local agent act alone? The user's own past choices are the right answers. Hand Picked scores local
 models on them (raw, then with a harness: rules, few-shot examples, a JSON schema and one retry) and picks the
