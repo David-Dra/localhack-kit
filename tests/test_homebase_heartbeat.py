@@ -5,6 +5,7 @@ import json
 import shutil
 from datetime import date, datetime
 from pathlib import Path
+from unittest.mock import Mock
 
 import httpx
 import pytest
@@ -134,10 +135,13 @@ def test_notifications_and_ack(hb):
         hb.ack("nope")
 
 
-def test_briefing_falls_back_to_full_template_when_model_is_unavailable(hb, lemonade):
+def test_briefing_falls_back_to_full_template_with_one_mailbox_scan(hb, monkeypatch, lemonade):
     seen = lemonade(lambda request: httpx.Response(503))
+    load_mail = Mock(wraps=hb._mails)
+    monkeypatch.setattr(hb, "_mails", load_mail)
     b = hb.briefing("2026-12-11", now=NOW)
     assert any(request.url.path.endswith("/chat/completions") for request in seen)
+    load_mail.assert_called_once_with()
     assert b["date"] == "2026-12-11" and b["greeting"] == "Good morning, Sam."
     assert [s["title"] for s in b["sections"]] == ["Today", "Waiting on you", "Coming up", "Watch out"]
     for s in b["sections"]:
@@ -165,6 +169,23 @@ def test_paid_own_and_reminded_bills_are_left_out(hb):
     # The parking fine is a bill, not also a reply owed to the office.
     assert "mail/121-parking-ticket.eml" in bills
     assert not [f for f in found if f["kind"] == "quiet_thread" and f["source"] == "mail/121-parking-ticket.eml"]
+
+
+def test_unparseable_mail_does_not_stop_the_briefing(hb, monkeypatch):
+    parser = hb.email.message_from_bytes
+    broken = b"unparseable mail"
+    (hb.SANDBOX / "mail" / "broken.eml").write_bytes(broken)
+
+    def parse(data, **kwargs):
+        if data == broken:
+            raise RecursionError("mail parser exhausted its recursion limit")
+        return parser(data, **kwargs)
+
+    monkeypatch.setattr(hb.email, "message_from_bytes", parse)
+    monkeypatch.setattr(hb, "BRIEF_MAX", 100)
+    briefing = hb.briefing(now=NOW, use_model=False)
+    assert "Hackathon kickoff" in briefing["sections"][0]["items"][0]["text"]
+    assert any(item["source"] == "mail/05-electricity-invoice.eml" for item in briefing["sections"][1]["items"])
 
 
 def test_one_window_per_order_product_and_deadline(hb):

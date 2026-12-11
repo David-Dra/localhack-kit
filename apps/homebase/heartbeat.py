@@ -115,10 +115,11 @@ def _finding(kind: str, key: str, title: str, body: str, when: str, source: str,
     }
 
 
+MailSnapshot = list[tuple[Path, email.message.EmailMessage]]
 _PARSED: dict[Path, tuple[tuple[int, int], email.message.EmailMessage]] = {}  # path -> ((mtime_ns, size), message)
 
 
-def _mails() -> list[tuple[Path, email.message.EmailMessage]]:
+def _mails() -> MailSnapshot:
     """Every mail in the sandbox, parsed once per file version: one check reads the inbox about six times, and parsing
     ~160 mails each time made the briefing take seconds. A changed or new file is parsed again; callers only read."""
     folder = SANDBOX / "mail"
@@ -136,7 +137,7 @@ def _mails() -> list[tuple[Path, email.message.EmailMessage]]:
                 hit = (stamp, email.message_from_bytes(p.read_bytes(), policy=email.policy.default))
                 _PARSED[p] = hit
             out.append((p, hit[1]))
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             continue
     return out
 
@@ -233,7 +234,7 @@ def _deadline_dates(text: str) -> list[tuple[date, str]]:
     return sorted(found.items())
 
 
-def _texts() -> list[tuple[str, str, str]]:
+def _texts(mails: MailSnapshot) -> list[tuple[str, str, str]]:
     """(source, title, text) for every text doc (docs/*.txt|md) and every mail that is not a newsletter."""
     out: list[tuple[str, str, str]] = []
     docs = SANDBOX / "docs"
@@ -243,13 +244,13 @@ def _texts() -> list[tuple[str, str, str]]:
                 text = p.read_text(encoding="utf-8", errors="replace")
                 title = next((ln.strip("# ").strip() for ln in text.splitlines() if ln.strip()), p.stem)
                 out.append((p.relative_to(SANDBOX).as_posix(), title, text))
-    for p, msg in _mails():
+    for p, msg in mails:
         if not msg.get("List-Unsubscribe"):
             out.append((_mail_ref(p), str(msg.get("Subject", p.stem)), f"{msg.get('Subject', '')}.\n{_body(msg)}"))
     return out
 
 
-def _check_deadlines(today: date) -> list[dict]:
+def _check_deadlines(today: date, mails: MailSnapshot) -> list[dict]:
     """Open tasks due within DEADLINE_DAYS (or overdue) and deadlines in text documents and personal mail."""
     out = []
     horizon = today + timedelta(days=DEADLINE_DAYS)
@@ -267,7 +268,7 @@ def _check_deadlines(today: date) -> list[dict]:
             out.append(
                 _finding("deadline", key, task["text"], body, task["due"], "tasks", "high" if late else "normal")
             )
-    for source, title, text in _texts():
+    for source, title, text in _texts(mails):
         for d, sentence in _deadline_dates(text):
             if today <= d <= horizon:
                 left = (d - today).days
@@ -297,7 +298,7 @@ def _paid_texts() -> str:
     return "\n".join(lines).upper()
 
 
-def _check_bills(today: date) -> list[dict]:
+def _check_bills(today: date, mails: MailSnapshot) -> list[dict]:
     """Invoices in mail due within BILL_DAYS (or up to 30 days overdue), read with the money skill's parser. Skipped:
     the owner's own invoices, and invoices whose number shows up as paid in a bank statement. A reminder and its
     invoice are one bill: the latest mail per invoice number wins."""
@@ -305,7 +306,7 @@ def _check_bills(today: date) -> list[dict]:
     owner_name, owner_mail = _owner()
     paid = _paid_texts()
     latest: dict[str, tuple[datetime, Path, object, str]] = {}
-    for p, msg in _mails():
+    for p, msg in mails:
         text = money._text_of(p)
         if msg.get("List-Unsubscribe") or not _BILL_WORDS.search(text):
             continue
@@ -353,7 +354,7 @@ def _hhmm(dt: datetime) -> str:
     return dt.astimezone(TZ).strftime("%H:%M")
 
 
-def _check_calendar(now: datetime) -> list[dict]:
+def _check_calendar(now: datetime, mails: MailSnapshot) -> list[dict]:
     """Overlapping events from today on, events tomorrow, and wrong-day bookings: an event or a booking mail whose
     weekday does not match its date (e.g. 'Thursday review' on a Wednesday, 'Mon 15 Dec' when the 15th is a Tuesday)."""
     today = now.date()
@@ -395,7 +396,7 @@ def _check_calendar(now: datetime) -> list[dict]:
             out.append(
                 _finding("event", f"event:{e.uid}:{start.isoformat()}", e.summary, body, start.isoformat(), "calendar")
             )
-    for p, msg in _mails():
+    for p, msg in mails:
         if msg.get("List-Unsubscribe"):
             continue
         sent = _sent(msg)
@@ -427,11 +428,10 @@ def _check_calendar(now: datetime) -> list[dict]:
     return out
 
 
-def _check_quiet_threads(now: datetime) -> list[dict]:
+def _check_quiet_threads(now: datetime, mails: MailSnapshot) -> list[dict]:
     """Threads whose last message is someone asking the owner something, unanswered (no reply, no draft) for more than
     QUIET_DAYS and at most QUIET_MAX_DAYS days."""
     owner_mail = _owner()[1]
-    mails = _mails()
     by_mid = {str(m.get("Message-ID", "")).strip(): p for p, m in mails if m.get("Message-ID")}
     parent: dict[Path, Path] = {}
     answered: set[str] = set()
@@ -488,7 +488,7 @@ def _check_quiet_threads(now: datetime) -> list[dict]:
     return out
 
 
-def _check_home(today: date) -> list[dict]:
+def _check_home(today: date, mails: MailSnapshot) -> list[dict]:
     """Return windows and warranties that end within WINDOW_DAYS days. Return windows come from the home skill's order
     rows, plus any 'return ... until <date>' sentence in a source those rows don't cover (no delivery date found)."""
     home = _skill("home")
@@ -498,7 +498,7 @@ def _check_home(today: date) -> list[dict]:
         for r in home._order_rows()
     ]
     known = {src for src, *_ in returns}
-    for source, title, text in _texts():
+    for source, title, text in _texts(mails):
         if source not in known:
             returns += [(source, title, d, s) for d, s in _deadline_dates(text) if _RETURN.search(s)]
     orders: set[str] = set()  # "shipped" and "delivered" mails of one order are one return window
@@ -557,11 +557,11 @@ def _check_health(today: date) -> list[dict]:
     return out
 
 
-def _check_scams() -> list[dict]:
+def _check_scams(mails: MailSnapshot) -> list[dict]:
     """Mail the security skill scores as suspicious (score 3+) or phishing (6+)."""
     security = _skill("security")
     out = []
-    for p, _ in _mails():
+    for p, _ in mails:
         score, signals, subject = security._analyse(p)
         if score < SCAM_SCORE:
             continue
@@ -585,14 +585,19 @@ def _check_scams() -> list[dict]:
 def _collect(now: datetime, new_items: bool, use_model: bool) -> list[dict]:
     """Every check's findings. A failing check is logged and skipped: one broken skill never stops the heartbeat."""
     today = now.date()
+    try:
+        mails = _mails()
+    except Exception as e:  # noqa: BLE001 - a mail scan failure must not stop the other checks
+        _log.warning("homebase heartbeat: could not scan mail: %s", e)
+        mails = []
     checks = [
-        (_check_bills, (today,)),
-        (_check_home, (today,)),
-        (_check_calendar, (now,)),
-        (_check_quiet_threads, (now,)),
+        (_check_bills, (today, mails)),
+        (_check_home, (today, mails)),
+        (_check_calendar, (now, mails)),
+        (_check_quiet_threads, (now, mails)),
         (_check_health, (today,)),
-        (_check_scams, ()),
-        (_check_deadlines, (today,)),
+        (_check_scams, (mails,)),
+        (_check_deadlines, (today, mails)),
     ]
     if new_items:
         checks.insert(0, (_check_new_items, (use_model,)))

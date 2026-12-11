@@ -1,4 +1,4 @@
-// Routing view: one request read left to right. The prompt goes to Lemonade's router, which picks a model; the agent
+// Adapted from localhack-kit PR #112 (9ff3cbd). The prompt goes to Lemonade's router, which picks a model; the agent
 // model picks 1–3 of the 18 skill groups, then the tools inside them; the tools' results become the answer. Wires join
 // the stages and a light runs along the route that was taken. Replays the recorded demo
 // (apps/homebase/demo-recording.json, every tool) or routes a question live. Click a skill group to open it.
@@ -347,7 +347,7 @@
     box.replaceChildren(
       h("div", { class: "text" }, run.error ? `Did not finish: ${run.error}` : run.answer || "(no answer)"),
       h("div", { class: "facts" },
-        h("span", { class: "badge" }, "0 bytes to the cloud"),
+        run.needsApproval ? h("a", { class: "badge", href: "homebase.html" }, "Review approval in Hand Picked") : null,
         run.model ? h("span", { class: "badge" }, `${short(run.model)}${run.device ? ` · ${run.device}` : ""}`) : null,
         h("span", { class: "badge num" }, `${n} tool${n === 1 ? "" : "s"}`),
         secs != null ? h("span", { class: "badge num" }, `${secs} s`) : null));
@@ -426,6 +426,7 @@
 
   // ---------- live ----------
   async function live(prompt) {
+    if ($("ask-btn").disabled) return;
     stopPlay();
     const my = ++token;
     $("runs").value = "";
@@ -440,8 +441,8 @@
       think($("gaia"));
       $("tools-n").textContent = "· the agent is choosing…";
       const t0 = performance.now();
-      const r = await getJSON("/api/apps/homebase/run", {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: prompt, tools: true }),
+      const r = await getJSON("/api/miso/run", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: prompt }),
       });
       if (my !== token) return;
       const steps = (r.data || {}).steps || [];
@@ -449,6 +450,7 @@
       const run = {
         prompt, router, groups: route.groups || [], model: r.model, device: r.device, answer: r.text,
         backend: (r.data || {}).backend || "", ms: Math.round(performance.now() - t0),
+        needsApproval: Boolean(r.data?.approvals?.length),
         steps: steps.filter((st) => st.tool !== "route").map((st) => ({ ...st, group: groupOf(st.tool) })),
       };
       nameAgent(run);
@@ -470,7 +472,7 @@
     try {
       tools = (await getJSON("/api/homebase/tools")).tools || [];
     } catch (e) {
-      $("prompt-text").textContent = `Homebase is not running here: ${e.message}`;
+      $("prompt-text").textContent = `Hand Picked is not running here: ${e.message}`;
       return;
     }
     byGroup = {};
@@ -493,6 +495,7 @@
     drawGroups();
     drawWall();
     drawRuns();
+    document.querySelector(".rec").hidden = !runs.length;
     new ResizeObserver(redraw).observe($("map"));
     $("map").addEventListener("transitionend", redraw);
     addEventListener("resize", redraw);
@@ -512,7 +515,15 @@
       else if (e.key === "ArrowLeft") go(current() - 1);
     });
     const start = new URL(location.href).searchParams;
-    if (start.has("play")) playAll();
+    let misoRun;
+    try {
+      misoRun = JSON.parse(sessionStorage.getItem("miso.routing"));
+      sessionStorage.removeItem("miso.routing");
+    } catch { /* The routing page can run without session storage. */ }
+    if (misoRun && Array.isArray(misoRun.steps)) {
+      misoRun.steps = misoRun.steps.map((step) => ({ tool: step.tool, group: groupOf(step.tool) }));
+      show(misoRun);
+    } else if (start.has("play")) playAll();
     else if (start.has("run")) go(Number(start.get("run")) - 1);
     window.kitPalette?.provide(() => [
       { title: "▶ Play the routing demo", hint: "100 recorded requests, every tool", run: playAll },

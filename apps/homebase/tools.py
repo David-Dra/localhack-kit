@@ -44,6 +44,8 @@ def seed_sandbox(sandbox: Path = SANDBOX, samples: Path = SAMPLES) -> bool:
 
 def load_skills(skills: Path = SKILLS) -> list[Callable]:
     """Import every skills/*.py and return all their TOOLS, each tagged with its module's GROUP."""
+    from kit.homebase import handpicked_trust_enabled
+
     tools: list[Callable] = []
     for path in sorted(skills.glob("*.py")):
         if path.name.startswith("_"):
@@ -70,6 +72,11 @@ def load_skills(skills: Path = SKILLS) -> list[Callable]:
         except Exception as e:  # noqa: BLE001 - a broken skill is skipped, never fatal
             sys.modules.pop(mod_name, None)
             warnings.warn(f"homebase: skipped skill {path.name}: {e}", stacklevel=2)
+    if handpicked_trust_enabled():
+        for fn in tools:
+            # Direct writes have no verified inbox card. Intake can stage cards and gate their actions itself.
+            if fn.risk == "prepare" and fn.__name__ not in {"process_inbox", "run_action"}:
+                fn.risk = "act"
     return tools
 
 

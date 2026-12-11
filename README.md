@@ -1,42 +1,87 @@
 # Hand Picked
 
-[![CI](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml)
+**Find the smallest local AI model that can do your job by testing it against choices you’ve already made.**
 
-**A private inbox that runs on your laptop.** Hand Picked sorts emails, documents, and phone photos, then prepares reply drafts, payment QR codes, and calendar files for review. It is built with **localhack-kit**, where every model call goes to [Lemonade](https://lemonade-server.ai) on this machine. No cloud model APIs; sending or deleting waits for approval.
+![Hand Picked workflow. Use past sorting decisions to score Qwen3.5 0.8B and 4B, then recommend the smallest qualifying model.](docs/images/hand-picked-workflow.webp)
 
-[Run the inbox demo](#run-the-inbox-demo) · [Capabilities](#capabilities) · [Model-selection benchmark](#model-selection-benchmark) · [Pitch deck PDF](pitch/pitch.pdf) · [2-minute script](pitch/pitch_script_2min.md)
+[Run the benchmark](#run-the-benchmark) · [Try the inbox demo](#try-the-inbox-demo) · [Pitch deck](pitch/pitch.html) · [Developer guide](KIT.md)
 
-<p align="center">
-  <a href="docs/images/routing-run.png"><img src="docs/images/routing-run.png" alt="The routing view shows a request, local model, selected skill groups, tool calls, and answer" width="49%"></a>
-  <a href="docs/images/routing-full-page.png"><img src="docs/images/routing-full-page.png" alt="The full routing page and Homebase tool catalog" width="49%"></a>
-</p>
+Built for Local Hack Berlin with AMD and Copernicus. The demo job is sorting browser tabs, downloads, and Claude sessions into an **action** and a **group**. For example, an inference tutorial might be marked **learn** and filed under **AI & agents**.
 
-Hand Picked was built for Local Hack Berlin with AMD and Copernicus. The [Homebase inbox](#hand-picked-inbox-demo) uses AMD GAIA to select relevant tools and Lemonade to run the model locally. Review every proposed action before it is sent or applied.
+## How it works
 
-## Run the inbox demo
+| Step | What Hand Picked does |
+| --- | --- |
+| **Score the baseline** | Picks up to three downloaded chat models that fit in 70% of the RAM (the AMD GAIA rule) and runs them through local Lemonade on the same labelled decisions using a short prompt. |
+| **Score with the harness** | Runs the same models again with sorting rules, 10 examples, a JSON schema, validation, and one retry for invalid output. An item counts as correct when both the action and group match. |
+| **Recommend a model** | Chooses the smallest model by Lemonade’s reported size within five percentage points of both the best local score and the cloud reference, when available. If every local model falls more than five points below the reference, the app reports that the cloud scored higher. When size is missing for any of several eligible models, it reports insufficient evidence. |
 
-Set up the machine and download its models first; models are never pulled at runtime.
+The browser shows raw and guided accuracy, time per item, tokens per second, execution device, model size, and whether Lemonade enforced the response schema. Model size comes from Lemonade’s catalog. Hardware detection reports AMD NPU availability separately.
 
-**macOS**
+### Recorded reference runs
 
-```bash
-gh repo clone David-Dra/localhack-kit ~/dev/localhack-kit
-cd ~/dev/localhack-kit
-bash scripts/setup-mac.sh
-.venv/bin/python -m kit.smoke
-.venv/bin/python -m kit --app homebase
-```
+On 11 December 2026, the browser compared two downloaded models on ten public fictional decisions. On an NVIDIA GTX 1650 Max-Q, Qwen3-0.6B matched both labels on 0/10 decisions with the raw prompt and 5/10 with the harness. Qwen3.5-2B went from 4/10 to 9/10. The scorer selected Qwen3.5-2B on this sample. [Replay data](apps/hand-picked/samples/public_run.json)
 
-**Windows** (PowerShell)
+| Run on 10 December 2026 | Decisions | Both correct |
+| --- | ---: | ---: |
+| Qwen3.5 4B Q4_K_M on an M4 Mac, with rules only | 60 | 43.3% |
+| GLM 5.3 flash cloud reference, v1 rules | 48 | 58.3% |
+
+The Mac run averaged **0.82 s/item** with **3,144 MB peak RSS**. The two runs used different test sets. The AMD two-model comparison is pending in this checkout. Hand Picked reads the saved cloud reference from disk and sends benchmark prompts only to local Lemonade. See the [benchmark notes](apps/hand-picked/README.md) and [cloud reference data](apps/hand-picked/samples/cloud_reference.json).
+
+## Run the benchmark
+
+From the repository root, set up the kit for your machine. First-time setup requires internet access and an authenticated GitHub CLI.
+
+On the Linux demo PC, Lemonade already serves Qwen3-0.6B and Qwen3.5-2B. Start the Hand Picked inbox with `.venv/bin/python -m kit --profile cpu --app homebase`. This profile selects the installed 2B model for chat and vision. Lemonade controls placement and used the NVIDIA GPU in the public run.
+
+<details open>
+<summary><strong>Windows · Ryzen AI PC</strong></summary>
 
 ```powershell
-gh repo clone David-Dra/localhack-kit; cd localhack-kit
 powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1 -Profile ryzen
-.venv\Scripts\python -m kit.smoke --profile ryzen
+lemonade pull Qwen3.5-0.8B-GGUF
+lemonade pull Qwen3.5-4B-GGUF
 .venv\Scripts\python -m kit --profile ryzen --app homebase
 ```
 
-Open <http://127.0.0.1:8000/homebase.html> and choose **Demo reel**, or open the [routing view](http://127.0.0.1:8000/routing.html) to follow the selected model, skill groups, and tool calls. Setup scripts explain and ask before installing prerequisites. See [macOS setup notes](docs/mac-setup.md), [machine profiles](profiles/), and the [hackathon-day guide](docs/hackathon-day.md) for more.
+For a CPU-only Windows machine, use `cpu` in both profile arguments.
+
+</details>
+
+<details>
+<summary><strong>macOS · Apple Silicon</strong></summary>
+
+```bash
+bash scripts/setup-mac.sh
+lemonade pull Qwen3.5-0.8B-GGUF
+lemonade pull Qwen3.5-4B-GGUF
+.venv/bin/python -m kit --profile mac --app homebase
+```
+
+</details>
+
+1. Open [Hand Picked on localhost](http://127.0.0.1:8000/handpicked.html). You do not choose a model: the page lists the models it will test and says why. Choose **Public demo decisions** to try ten fictional examples. For personal decisions, put your labelled file at `apps/hand-picked/samples/test.jsonl`; the page then uses **Your past decisions**. Git excludes that file. [Labelled row format and CLI](apps/hand-picked/README.md#use-your-own-decisions)
+2. Select **Find my model**. Each model gets a row after its raw and guided passes finish. The verdict says which model to use and why.
+3. Select **Replay saved comparison** to read the last successful run with Lemonade stopped. A fresh checkout replays the bundled public comparison.
+
+## Try the inbox demo
+
+The **Hand Picked inbox** brings email, documents, and phone photos into a private workspace. The **helper** is a small window where you ask it for a task. Open the [helper](http://127.0.0.1:8000/pet.html) or the [inbox](http://127.0.0.1:8000/homebase.html) with the kit running. Both use the [bundled fictional household data](apps/homebase/samples/README.md).
+
+![The helper beside a browser form with a request for an 11-night Lisbon packing list.](docs/images/miso-ask.webp)
+
+| Ask the helper | What you can see |
+| --- | --- |
+| **What needs my attention today?** | A briefing that brings together items from the inbox. |
+| **Draft a polite reply to my landlord.** | A draft you can review in the inbox. |
+| **Make a packing list for Lisbon, 11 nights.** | A checklist and the `packing_list` call under **Tool trace**. |
+
+Use **View routing** to see the model and selected skill groups. When a task needs permission, **Review in Hand Picked** opens the approval queue. The inbox can also require manual review for inbox types that its classifier has yet to handle reliably. This opt-in uses separately labelled inbox items. [Configure inbox trust](apps/homebase/HANDPICKED.md)
+
+![The helper’s Lisbon result with the checklist, model, selected skill groups, and packing_list tool call.](docs/images/miso-result.webp)
+
+[Inbox walkthrough](docs/homebase-demo.md) · [Benchmark implementation](kit/capabilities/handpicked.py) · [Kit setup and troubleshooting](KIT.md)
 
 ## Capabilities
 
@@ -71,7 +116,7 @@ Eleven ready-to-run apps demonstrate the capabilities:
 
 | App | Example |
 |---|---|
-| **Homebase** | Private household inbox with routed tools and approval-gated actions. |
+| **Hand Picked inbox** | Private household inbox with routed tools and approval-gated actions. |
 | **Study Buddy** | Ask questions about notes and PDFs, with cited answers or a quiz. |
 | **Snap Sort** | Turn a receipt, whiteboard, or fridge photo into structured data. |
 | **Voice Notes** | Record an idea and get a transcript, summary, and action items. |
@@ -82,22 +127,6 @@ Eleven ready-to-run apps demonstrate the capabilities:
 | **Sentinel** | Triage phishing, prompt injection, and SSH logs locally. |
 | **Vault** | File and search paperwork, including deadlines. |
 | **Data Desk** | Explore a spreadsheet with read-only queries and charts. |
-
-### Hand Picked inbox demo
-
-Homebase brings household emails, documents, and phone photos into one timeline. Its 114 tools are organized into 18 skill groups; routing selects only the groups relevant to a request. It prepares drafts and files in its sandbox. Nothing is paid, and sending, deleting, cancelling, or quarantining requires approval. See the [demo walkthrough](docs/homebase-demo.md) and [approval flow](docs/demo.md).
-
-## Model-selection benchmark
-
-The benchmark uses past decisions to find the smallest local model that can do a specific job. The first job is sorting browser tabs, downloads, and Claude sessions into an action and a group.
-
-| Stage | What it checks |
-|---|---|
-| Baseline | Score Qwen3.5 0.8B and 4B on the same labelled decisions with a short prompt. |
-| Guided run | Add sorting rules, examples, a JSON schema, and one retry; require both labels to match. |
-| Recommendation | Pick the smallest model within five percentage points of the best local score and saved cloud reference; report when local models fall short. |
-
-The saved GLM 5.3 flash reference matched both labels on 58.3% of 48 decisions. The AMD comparison is pending. See the [benchmark design](apps/hand-picked/README.md) and [reference data](apps/hand-picked/samples/cloud_reference.json).
 
 ## Explore and build
 

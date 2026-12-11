@@ -197,8 +197,8 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
       </div>
       <div class="mtab">
         <div><span>Model</span><span>Fits in RAM</span><span>Does my job well</span></div>
-        <div><span>Qwen3.5-0.8B</span><span>Yes</span><span class="q">?</span></div>
-        <div><span>Qwen3.5-4B</span><span>Yes</span><span class="q">?</span></div>
+        <div><span>Qwen3-0.6B</span><span>Yes</span><span class="q">?</span></div>
+        <div><span>Qwen3.5-2B</span><span>Yes</span><span class="q">?</span></div>
         <div><span>A 30B model</span><span>No</span><span class="q">?</span></div>
       </div>
     </div>
@@ -238,20 +238,20 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   </section>
 
   <!-- 4 How it works: scores -->
-  <section class="slide" data-title="Scores" data-path="how-it-works" data-notes="15 s. The local run has not finished yet: say so plainly. If apps/hand-picked/RESULTS.md has numbers before the pitch, put them in. Each cell is one test row. Filled cells = rows with action and group both right. Cloud reference: GLM 5.3 flash, v1 rules, same 48 rows, measured 2026-12-10, no new cloud call. Do not show the optimistic v2 score (77.1 %) unless asked. Then say it is optimistic. All local numbers come from apps/hand-picked/RESULTS.md in the team repo.">
+  <section class="slide" data-title="Scores" data-path="how-it-works" data-notes="20 s. You never pick a model: Hand Picked takes the ones that fit this laptop and says why. Ten fictional decisions. Before and after the harness: the 0.6B model went from zero to five right, the 2B model from four to nine, and the 2B qualified. Say plainly: this ran on an NVIDIA GTX 1650 Max-Q, the AMD run on my 48 private rows is next. The cloud 58.3 % is on those 48 rows, so it is not the same test yet. The bar shows the share right, not one cell per row.">
     <div class="kicker" style="--k:var(--finish)"><i></i>How it works</div>
-    <div class="h">Scored on your own choices.</div>
-    <p class="p" style="margin-top:1.2cqw">Each local model is scored on 48 of my own sorting decisions. The smallest model that reaches the bar wins.</p>
+    <div class="h">A harness makes a small model good enough.</div>
+    <p class="p" style="margin-top:1.2cqw">Ten public fictional decisions. A row passes when the action and the group both match.</p>
     <div class="rows" style="margin-top:2.4cqw">
-      <div class="r cloud"><div class="who">The bar to beat<small>Cloud, GLM 5.3 flash</small></div><div class="cells" style="--c:var(--cloud-d)"></div><div class="v">58.3 %</div></div>
-      <div class="r" data-scan><div class="who">Qwen3.5-0.8B<small>Small, 0.8 GB, with harness</small></div><div class="cells" style="--c:#188038"></div><div class="v run">Scoring</div></div>
-      <div class="r" data-scan><div class="who">Qwen3.5-4B<small>5x bigger, 2.8 GB, with harness</small></div><div class="cells" style="--c:#e37400"></div><div class="v run">Scoring</div></div>
+      <div class="r"><div class="who">Qwen3-0.6B<small>0 % without the harness</small></div><div class="cells" style="--c:#e37400"></div><div class="v">50 %</div></div>
+      <div class="r"><div class="who">Qwen3.5-2B<small>40 % without. Qualified.</small></div><div class="cells" style="--c:#188038"></div><div class="v">90 %</div></div>
     </div>
     <div class="steps3">
-      <div><b>1. Score</b>48 of my real tab and download decisions, sorted by hand. Two local models: Qwen3.5-0.8B and Qwen3.5-4B.</div>
-      <div><b>2. Add a harness</b>Examples and output rules. Then score again.</div>
-      <div><b>3. Pick the smallest that passes</b>The smallest model close to the best score wins. If none is good enough: the cloud. The local run sends nothing to the cloud.</div>
+      <div><b>1. It picks the candidates</b>The models that fit in 70 % of your RAM, the AMD GAIA rule. You never choose one, and it says why.</div>
+      <div><b>2. Score, then add a harness</b>Examples and output rules. Then score again.</div>
+      <div><b>3. Pick the smallest that passes</b>Within 5 points of the best. If none is good enough: the cloud, and by how much.</div>
     </div>
+    <p class="p" style="margin-top:1.4cqw;font-size:1.25cqw">Ran locally on an NVIDIA GTX 1650 Max-Q. Next: the AMD run on my 48 private decisions, the same rows where the cloud scored 58.3 %.</p>
     <div class="pg">4 / 8</div>
   </section>
 
@@ -355,8 +355,8 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   const MEM = {
     'the-problem':   [['big', 'Biggest model that fits', 70], ['apps', 'Your other apps', 22]],
     'in-one-line':   [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
-    'how-it-works':  [['small', 'Qwen3.5-0.8B', 14], ['mid', 'Qwen3.5-4B', 34], ['apps', 'Your other apps', 22]],
-    'live':          [['small', 'Qwen3.5-0.8B', 14], ['mid', 'Qwen3.5-4B', 34], ['apps', 'Your other apps', 22]],
+    'how-it-works':  [['mid', 'Qwen3-0.6B', 14], ['small', 'Qwen3.5-2B', 24], ['apps', 'Your other apps', 22]],
+    'live':          [['mid', 'Qwen3-0.6B', 14], ['small', 'Qwen3.5-2B', 24], ['apps', 'Your other apps', 22]],
     'compared':      [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
     'more-jobs':     [['small', 'Tabs', 14], ['job2', 'Receipts', 14], ['mid', 'Inbox', 14], ['apps', 'Your other apps', 22]],
     'business-case': [['small', 'Job 1', 18], ['job2', 'Job 2', 18], ['apps', 'Your other apps', 22]],

@@ -7,7 +7,9 @@
 
 (() => {
   const PAGES = [
-    { title: "🏠 Homebase", hint: "your private inbox, briefing and agent", href: "homebase.html" },
+    { title: "🏠 Inbox", hint: "your private inbox, briefing and agent", href: "homebase.html" },
+    { title: "Find my model", hint: "the smallest local model that does your job", href: "handpicked.html" },
+    { title: "Helper", hint: "ask Hand Picked for a task", href: "pet.html" },
     { title: "🔀 Routing", hint: "watch the GAIA agent route each request: skill group, tools, model", href: "routing.html" },
     { title: "App page", hint: "ask the current app", href: "index.html" },
     { title: "Playground", hint: "compare two prompts or models side by side", href: "playground.html" },

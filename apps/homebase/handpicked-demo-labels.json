@@ -1,0 +1,19 @@
+{
+  "mail/05-electricity-invoice.eml": "invoice",
+  "mail/13-phishing-bank.eml": "scam",
+  "mail/23-doctor-confirmation.eml": "appointment",
+  "mail/35-coworking-invoice.eml": "invoice",
+  "mail/53-brightwater-invoice-sep.eml": "invoice",
+  "mail/55-fibrelane-invoice-oct.eml": "invoice",
+  "mail/72-hivedesk-invoice-nov.eml": "invoice",
+  "mail/73-brightwater-invoice-oct.eml": "invoice",
+  "mail/76-fibrelane-invoice-nov.eml": "invoice",
+  "mail/87-chimney-invoice.eml": "invoice",
+  "mail/90-hotel-isarblick-invoice.eml": "invoice",
+  "mail/106-shieldwise-renewal.eml": "contract",
+  "mail/113-fibrelane-invoice-dec.eml": "invoice",
+  "mail/115-parking-space-renewal.eml": "contract",
+  "mail/136-glaserei-invoice.eml": "invoice",
+  "mail/152-tax-refund-scam.eml": "scam",
+  "mail/155-parcel-fee-scam.eml": "scam"
+}

@@ -11,7 +11,7 @@ import pytest
 
 from kit import activity
 from kit.apps import AppSpec, RunRequest
-from kit.capabilities import agent
+from kit.capabilities import agent, run
 from tests.conftest import chat_completion, make_app
 from tests.test_agent import scripted, tool_call_reply
 
@@ -227,7 +227,8 @@ def _gated_app(root, **extra) -> AppSpec:
     return load_app(root, "hb")
 
 
-def test_agent_files_an_approval_instead_of_acting(approvals, box, root, cfg, lemonade, monkeypatch):
+@pytest.mark.parametrize("tools_enabled", [False, True])
+def test_agent_files_an_approval_instead_of_acting(approvals, box, root, cfg, lemonade, monkeypatch, tools_enabled):
     tools = {fn.__name__: fn for fn in _skills()}
     picked = [tools["send_email"], tools["pay_now"], tools["search_email"]]
     for fn in picked:  # the real skills point at the real sandbox: run them against this test's box
@@ -242,7 +243,7 @@ def test_agent_files_an_approval_instead_of_acting(approvals, box, root, cfg, le
             chat_completion("Your reply waits for your approval."),
         )
     )
-    r = agent.run(cfg, app, RunRequest(input="send my reply to Anna and pay the bill"))
+    r = run(cfg, app, RunRequest(input="send my reply to Anna and pay the bill", tools=tools_enabled))
     assert r.text == "Your reply waits for your approval."
     steps = r.data["steps"]
     assert steps[0]["result"].startswith("waiting for the user's approval (id apr-")

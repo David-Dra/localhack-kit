@@ -12,8 +12,7 @@ Pathname:  pitch/pitch.md
 Purpose:   Text source for the Hand Picked pitch deck (Local Hack Berlin, AMD x Copernicus, 2026-12-11).
            Eight slides (1 problem, 2 one line, 3 demo, 4 scores, 5 more jobs, 6 business, 7 next step, 8 close), about 2 minutes. Designed deck: pitch/pitch.html (same text, edited by hand).
            Plain fallback: pitch/pitch_plain.html, built from this file by pitch/build_html.py.
-           Every token in double curly braces is an open number. Fill it only from apps/hand-picked/RESULTS.md (team repo David-Dra/localhack-kit). Never invent a number.
-           Check before the demo: grep -rn '{{[A-Z]' pitch/ must print nothing.
+           Score sources: apps/hand-picked/README.md and samples/public_run.json (local run), samples/cloud_reference.json (cloud). Never invent a number.
 -->
 
 # Hand Picked
@@ -55,19 +54,22 @@ It drafts replies, payments and bookings. You decide: nothing is sent or paid. R
 
 ---
 
-## How it works
+## A harness makes a small model good enough
 
-1. Score on your own choices: 48 of my real tab and download decisions, sorted by hand. Two local models.
-2. Add a harness (examples and output rules) and score again.
-3. Pick the smallest model close to the best score. If no local model is good enough, say an honest no: use the cloud.
+Ten public fictional decisions. A row passes when the action and the group both match.
 
-| Model | Score (action and group both right) |
-|---|---|
-| The bar to beat: cloud (GLM 5.3 flash) | 58.3 % |
+| Model | Without harness | With harness |
+|---|---:|---:|
+| Qwen3-0.6B | 0 % | 50 % |
+| Qwen3.5-2B | 40 % | 90 %, qualified |
 
-The local run sends nothing to the cloud.
+1. It picks the candidates: the models that fit in 70 % of your RAM, the AMD GAIA rule. You never choose one, and it says why.
+2. Score, then add a harness: examples and output rules. Then score again.
+3. Pick the smallest that passes: within 5 points of the best. If none is good enough: the cloud, and by how much.
 
-<!-- 15 s. The local run has not finished yet: say so plainly. Cloud reference: GLM 5.3 flash, v1 rules, same 48 rows, measured 2026-12-10 (source: app/data/cloud_reference.json). If apps/hand-picked/RESULTS.md has numbers before the pitch, put them in. -->
+Ran locally on an NVIDIA GTX 1650 Max-Q. Next: the AMD run on my 48 private decisions, the same rows where the cloud scored 58.3 %.
+
+<!-- 1:10–1:31. You never pick a model: Hand Picked takes the ones that fit this laptop and says why. Before and after the harness, the 0.6B model went from zero to five right, the 2B model from four to nine and qualified. Say plainly: NVIDIA today, AMD next. -->
 
 ---
 

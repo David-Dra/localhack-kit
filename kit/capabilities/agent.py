@@ -463,10 +463,17 @@ def route_tools(cfg: Config, app: AppSpec, query: str, tools: list[Callable], mo
     return kept, {"tool": "route", "args": {"query": query}, "result": f"groups: {', '.join(chosen)}", "groups": chosen}
 
 
+class ToolRoutingError(llm.LemonadeError):
+    """The model failed while selecting tool groups, before any app tool could run."""
+
+
 def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
     system = render(app.dir, req.prompt, input=req.input)
     tools = load_tools(app.dir)  # before the snapshot: files a tools module sets up on import aren't this run's work
-    tools, route_step = route_tools(cfg, app, req.input, tools, model=req.model)
+    try:
+        tools, route_step = route_tools(cfg, app, req.input, tools, model=req.model)
+    except llm.LemonadeError as error:
+        raise ToolRoutingError(str(error), error.status, code=error.code) from error
     gates = any(getattr(fn, "risk", None) in ("act", "blocked") for fn in tools)
     approvals = load_approvals(app.dir) if gates else None
     tools, filed = guard_tools(cfg, app, tools, req.input, approvals)

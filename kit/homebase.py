@@ -9,10 +9,13 @@ import importlib
 import importlib.util
 import json
 import logging
+import os
 import re
 import sys
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 from types import ModuleType
@@ -22,6 +25,24 @@ import yaml
 from kit.config import read_settings
 
 log = logging.getLogger(__name__)
+_request_config = ContextVar("homebase_request_config", default=None)
+
+
+@contextmanager
+def request_config(cfg):
+    token = _request_config.set(cfg)
+    try:
+        yield
+    finally:
+        _request_config.reset(token)
+
+
+def current_config():
+    return _request_config.get()
+
+
+def handpicked_trust_enabled() -> bool:
+    return os.environ.get("HOMEBASE_HANDPICKED_TRUST") == "1"
 
 
 def _app_dir(root: Path) -> Path:
@@ -98,6 +119,18 @@ def feed(root: Path, limit: int = 50) -> list[dict]:
     return list(reversed(cards[-limit:]))
 
 
+def trust_status(cfg) -> dict:
+    policy = module(cfg.root, "handpicked_trust")
+    return policy.status(cfg, sandbox(cfg.root)) if policy else {"enabled": False, "buckets": []}
+
+
+def run_feed_action(cfg, card_id: str, index: int) -> dict:
+    if not trust_status(cfg)["enabled"]:
+        raise ValueError("Hand Picked inbox trust is disabled.")
+    with request_config(cfg):
+        return _require(cfg.root, "skills/intake").run_action(card_id, index)
+
+
 # ---------- the proactive agent: heartbeat, approvals, activity, made files, phone uploads ----------
 # apps/homebase/heartbeat.py and approvals.py are loaded by file path (like the skills), registered in sys.modules so
 # their dataclasses work, and imported again when the file changes. A missing module is not an error: routes say so.
@@ -109,6 +142,7 @@ UPLOAD_NAME_MAX = 120
 BACKGROUND = True  # tests/conftest.py turns the heartbeat thread off; a test may turn it back on
 MINUTE = 60.0  # seconds; a test shortens it
 DEFAULT_CHECK_MINUTES = 15
+APPROVALS_LOCK = threading.Lock()
 MAX_CHECK_MINUTES = 24 * 60
 
 _load_lock = threading.Lock()

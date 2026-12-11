@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Homebase · localhack-kit</title>
+  <title>Inbox · Hand Picked</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -133,9 +133,11 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">localhack<span>kit</span></div>
+    <div class="brand">Hand <span>Picked</span></div>
     <nav class="links">
-      <a href="homebase.html">🏠 Homebase</a>
+      <a href="homebase.html">🏠 Inbox</a>
+      <a href="pet.html">Helper</a>
+      <a href="handpicked.html">Find my model</a>
       <a href="routing.html" title="How the GAIA agent routes each request: skill group, tools, model">🔀 Routing</a>
       <a href="index.html?app=homebase" title="The plain app page for any app">App page</a>
       <a href="playground.html">Playground</a>
@@ -150,7 +152,7 @@
   <main class="wrap hb" id="main">
     <section class="today" aria-labelledby="greeting">
       <p class="date muted" id="date"></p>
-      <h1 id="greeting">Homebase</h1>
+      <h1 id="greeting">Hand Picked</h1>
       <p class="summary" id="summary"><span class="skel"></span><span class="skel w2"></span></p>
       <div class="bar">
         <button type="button" class="secondary" id="check-btn" title="Look at the inbox, calendar and deadlines now">↻ Check now</button>
@@ -174,6 +176,10 @@
         <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false">Tools<span class="badge" id="tools-count" hidden></span></button>
       </div>
       <div class="panel stack" id="panel-waiting" role="tabpanel" aria-labelledby="tab-waiting">
+        <section id="inbox-trust" aria-labelledby="inbox-trust-title" hidden>
+          <h2 id="inbox-trust-title">Hand Picked inbox trust</h2>
+          <div id="inbox-trust-status" aria-live="polite"></div>
+        </section>
         <div class="stack" id="approvals"></div>
         <div class="stack" id="feed"><span class="skel"></span><span class="skel w2"></span></div>
       </div>
@@ -183,7 +189,7 @@
     </section>
 
     <section class="chat" aria-labelledby="ask-title">
-      <h2 id="ask-title">Ask Homebase</h2>
+      <h2 id="ask-title">Ask Hand Picked</h2>
       <form class="card" id="ask-form">
         <textarea id="ask-input" placeholder="What came in today? Draft a reply to the landlord. Make a payment QR for the electricity bill…" aria-labelledby="ask-title"></textarea>
         <div class="row">

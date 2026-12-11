@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from kit import capabilities
@@ -46,7 +46,7 @@ def run_pair(cfg: Config, app: AppSpec, req: RunRequest, a: Variant, b: Variant,
     for side, v in (("a", a), ("b", b)):
         try:
             r = capabilities.run(cfg, app, replace(req, prompt=v.prompt, model=v.model or None))
-            out[side] = asdict(r)
+            out[side] = r.public()
             entry[side] = {
                 "prompt": v.prompt,
                 "model": r.model,

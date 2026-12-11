@@ -1,4 +1,4 @@
-// Homebase: today's briefing, what waits on you (approvals and inbox cards), the chat with its tool steps, what the
+// Hand Picked: today's briefing, what waits on you (approvals and inbox cards), the chat with its tool steps, what the
 // agent made, the activity log, the tool wall and notifications. Every call goes to this machine's kit API; a route
 // the server does not have yet (404/503) leaves its part of the page quiet instead of breaking the rest.
 (() => {
@@ -178,9 +178,9 @@
     updateWaiting();
   }
 
-  function actionCard(c) {
+  function actionCard(c, trustEnabled) {
     const out = node("div", { class: "out" });
-    const actions = (c.actions || []).map((a) => {
+    const actions = (c.actions || []).map((a, index) => {
       const prompt = `Run ${a.tool} with ${JSON.stringify(a.args || {})}`;
       return node("button", {
         type: "button", class: "secondary", title: prompt,
@@ -189,8 +189,13 @@
           btn.disabled = true;
           out.textContent = `Running ${a.tool}…`;
           try {
-            const { text, steps } = await run(prompt);
-            out.replaceChildren(node("div", {}, rich(text)), stepsDetails(steps));
+            if (trustEnabled) {
+              const action = await post(`/api/homebase/feed/${encodeURIComponent(c.id)}/actions/${index}`);
+              out.textContent = action.result || action.status;
+            } else {
+              const { text, steps } = await run(prompt);
+              out.replaceChildren(node("div", {}, rich(text)), stepsDetails(steps));
+            }
             refreshAfterRun();
           } catch (e) {
             out.textContent = `${a.tool}: ${e.message || e}`;
@@ -207,11 +212,34 @@
       out);
   }
 
+  async function loadInboxTrust() {
+    let status;
+    try {
+      status = await getJSON("/api/homebase/trust");
+    } catch (e) {
+      if (e.status === 404) return false;
+      throw e;
+    }
+    $("inbox-trust").hidden = !status.enabled;
+    if (!status.enabled) return false;
+    const buckets = status.buckets || [];
+    const body = $("inbox-trust-status");
+    body.replaceChildren(node("p", { class: "empty" }, buckets.length
+      ? "Unmeasured item types go to approval."
+      : "No results match the current local classifier. Inbox actions go to approval."));
+    if (buckets.length) {
+      body.append(node("ul", {}, buckets.map((row) =>
+        node("li", {}, `${sentence(row.type)} ${row.correct}/${row.total} · ${row.status === "trusted" ? "Trusted" : "Review"}`))));
+    }
+    return true;
+  }
+
   async function loadFeed() {
     try {
-      const cards = listOf(await getJSON("/api/homebase/feed"), "cards");
+      const [response, trustEnabled] = await Promise.all([getJSON("/api/homebase/feed"), loadInboxTrust()]);
+      const cards = listOf(response, "cards");
       nCards = cards.length;
-      $("feed").replaceChildren(...cards.map(actionCard));
+      $("feed").replaceChildren(...cards.map((card) => actionCard(card, trustEnabled)));
     } catch (e) {
       nCards = 0;
       $("feed").replaceChildren(...(missing(e) ? [] : [empty(`Inbox cards could not load: ${e.message || e}`)]));
@@ -493,7 +521,7 @@
     $("bell-count").textContent = open.length;
     $("bell").classList.toggle("has", open.length > 0);
     $("bell").title = open.length ? `${open.length} notification${open.length === 1 ? "" : "s"}` : "Notifications";
-    document.title = `${open.length ? `(${open.length}) ` : ""}Homebase · localhack-kit`;
+    document.title = `${open.length ? `(${open.length}) ` : ""}Inbox · Hand Picked`;
     $("notes").replaceChildren(...(notes.length ? notes.map((n) => {
       const li = node("li", { class: n.acked ? "acked" : null },
         node("span", { class: "t" }, n.title || sentence(n.kind) || "Notification"),
@@ -519,7 +547,7 @@
     if (!canNotify() || Notification.permission !== "granted") return;
     for (const n of fresh.slice(0, 3)) {
       try {
-        const d = new Notification(n.title || "Homebase", { body: n.body || "", tag: `hb-${n.id}`, icon: "icons/icon-192.png" });
+        const d = new Notification(n.title || "Hand Picked", { body: n.body || "", tag: `hb-${n.id}`, icon: "icons/icon-192.png" });
         d.onclick = () => { window.focus(); $("notes-dialog").showModal(); };
       } catch { /* some browsers only allow notifications from a service worker */ }
     }
@@ -643,10 +671,10 @@
 
   // ---------- ⌘K commands ----------
   window.kitPalette?.provide(() => [
-    { title: "Check now", hint: "look at the inbox, calendar and deadlines", group: "Homebase", run: checkNow },
-    { title: "Add to inbox", hint: "files or a photo", group: "Homebase", run: () => $("add-file").click() },
-    { title: "Notifications", hint: "what Homebase told you", group: "Homebase", run: () => $("bell").click() },
-    ...TABS.map((t) => ({ title: `Show ${$(`tab-${t}`).firstChild.textContent}`, hint: "tab", group: "Homebase", run: () => showTab(t, true) })),
+    { title: "Check now", hint: "look at the inbox, calendar and deadlines", group: "Hand Picked", run: checkNow },
+    { title: "Add to inbox", hint: "files or a photo", group: "Hand Picked", run: () => $("add-file").click() },
+    { title: "Notifications", hint: "what Hand Picked told you", group: "Hand Picked", run: () => $("bell").click() },
+    ...TABS.map((t) => ({ title: `Show ${$(`tab-${t}`).firstChild.textContent}`, hint: "tab", group: "Hand Picked", run: () => showTab(t, true) })),
   ]);
 
   function loadAll() { loadBriefing(); loadApprovals(); loadFeed(); loadMade(); loadActivity(); loadNotifications(); }
