@@ -4,7 +4,7 @@ A starter kit for building **AI apps that run entirely on your own laptop**. A s
 plain web page, with every model call going to [Lemonade](https://lemonade-server.ai), AMD's local model server.
 No cloud APIs, no accounts, no build step.
 
-Clone it, run one setup script, and you have ten working example apps, a prompt playground, a model benchmark and
+Clone it, run one setup script, and you have eleven working example apps, a prompt playground, a model benchmark and
 building blocks to make your own app by copying a folder and editing a prompt:
 - chat and documents with cited answers;
 - photos, OCR, QR codes and screen capture;
@@ -175,6 +175,7 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | **voice-notes** (`voice`) | Record a thought → transcript, summary and action items, read back to you. |
 | **meeting-minutes** (`voice`, `speakers: auto`) | Record a meeting (or **▶ Try standup**, a two-voice sample) → who said what, decisions, open questions and each person's action items, with the summary read aloud. The recording is split by speaker on this machine first (`kit/diarize.py`: sherpa-onnx with pyannote segmentation-3.0 and a 3D-Speaker voice-embedding model, ~32 MB, about 1 s per 10 s of audio), then each turn is transcribed on its own. Speakers are numbered, not named. Without the models (`scripts/fetch_vendor.py diarize`) it makes one plain transcript and says why. |
 | **desk-agent** (`agent`) | Sorts, reads and writes files, but only inside `apps/desk-agent/sandbox/`. Uses AMD GAIA when installed (`pip install amd-gaia`), else a built-in tool-calling loop. |
+| **homebase** (`agent`, `tool_routing: true`) | One private inbox for emails, documents and phone photos. The agent sorts each item, picks 1-3 skill groups (`apps/homebase/skills/*.py`) for the request and prepares drafts and files in its sandbox. Nothing is ever sent or paid. |
 | **web-agent** (`agent`) | Browses public websites in a fenced headless Chrome: searches, clicks, reads, answers with the URL. Needs `python -m kit --online`. Never types passwords or buys anything. |
 | **first-aid** (`grounded`) | Offline first-aid guidance (trail, disaster, sea, off-world habitat) from a bundled reference in `knowledge/`: numbered steps, each citing its section, plus when to get help. CAG by default: after the first question the ~5k-token reference comes from the KV cache (the answer's meta line shows the cached tokens). **Hands-free**: press 🎙, say what happened; it
 sends and reads the steps aloud, the first one about a second after the answer arrives. Not a substitute for training; have a medical professional review the reference before relying on it. |
@@ -312,6 +313,15 @@ The **⚡ chip** in the top bar opens the hardware panel. It lists the processor
 reason one is missing and the NPU's utilization, plus every model in memory and its device. `python -m kit.smoke`
 prints the same as an `INFO hardware` line, and the playground's A/B view shows it per side, so you can compare
 an NPU model with an iGPU one. Files an agent creates or changes in its `sandbox/` are linked on the answer.
+
+### Homebase
+One private inbox for a household: emails, documents and phone photos land in one timeline, and the local agent sorts
+each item and puts an action card under it (pay, reply, file, book). It has 106 tools in 17 groups
+(`apps/homebase/skills/*.py`: email, money, calendar, documents, travel, health and more); `tool_routing: true` picks the 1-3
+groups that fit each request, so the model only sees a few tools at a time. Drafts, payment QR codes and files are
+written to its sandbox: nothing is ever sent or paid. Start it with `python -m kit --app homebase` and open
+http://127.0.0.1:8000/homebase.html (ask box, inbox timeline, tool wall, **▶ Demo reel**). The reel's prompts and what
+each one shows are in [docs/homebase-demo.md](docs/homebase-demo.md).
 
 ## Capability explorer
 `http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar, or ⌘K): one cheatsheet page to prepare with and

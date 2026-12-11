@@ -678,6 +678,7 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
         hint = render(TOOLBOX_DIR, "_context")
         system = f"{render(app.dir, req.prompt, input=req.input, context=hint).strip()}\n\n{guide.strip()}"
     own = agent.load_tools(app.dir) if app.entry == "agent" else []
+    own, route_step = agent.route_tools(cfg, app, req.input, own, model=req.model) if own else (own, None)
     names = {fn.__name__ for fn in own}
     tools = own + [fn for fn in tools if fn.__name__ not in names]  # an app's own tool wins on a name clash
     before = sandbox.snapshot(app) if own else None
@@ -700,6 +701,10 @@ def run(cfg: Config, app: AppSpec, req: RunRequest) -> llm.Result:
         )
     result.ms = result.ms or int((time.perf_counter() - t0) * 1000)
     result.data["toolbox"] = [fn.__name__ for fn in tools]
+    if route_step:
+        result.data["steps"] = [route_step, *result.data.get("steps", [])]
+        if "groups" in route_step:
+            result.data["groups"] = route_step["groups"]
     if mcp_errors:
         result.data["mcp_errors"] = mcp_errors
     if ctx.images:

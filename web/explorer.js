@@ -77,13 +77,14 @@
       ],
     },
     {
-      id: "apps", title: "Example apps", intro: "Ten working apps in `apps/`. Switch with the App picker, or start one: `python -m kit --app snap-sort`.",
+      id: "apps", title: "Example apps", intro: "Eleven working apps in `apps/`. Switch with the App picker, or start one: `python -m kit --app snap-sort`.",
       items: [
         { icon: "📚", name: "study-buddy", line: "Drop PDFs or notes, ask with cited answers, or pick the quiz prompt.", how: "`docs`. Prompts: system, quiz.", roles: ["chat", "embed", "rerank?"] },
         { icon: "🧾", name: "snap-sort", line: "Photo of a receipt, whiteboard or fridge: structured JSON and a short summary.", how: "`vision`. Prompts: system, receipt, whiteboard (each with a schema).", roles: ["vision"] },
         { icon: "📝", name: "voice-notes", line: "Record a thought: transcript, summary and action items, read back to you.", how: "`voice`.", roles: ["stt", "chat", "tts"] },
         { icon: "👥", name: "meeting-minutes", line: "Who said what, decisions, open questions and each person's action items.", how: "`voice`, `speakers: auto`. ▶ Try standup plays a two-voice sample.", roles: ["stt", "chat", "tts"], setup: "`fetch_vendor.py diarize` (~32 MB)" },
         { icon: "🗂", name: "desk-agent", line: "Sorts, reads and writes files, only inside its sandbox.", how: "`agent`. Tools: `list_files`, `read_file`, `write_file`, `move_file`.", roles: ["chat"] },
+        { icon: "🏠", name: "homebase", line: "One private inbox for emails, documents and phone photos: sorts each item and prepares drafts, never sends.", how: "`agent`, `tool_routing: true`: the model first picks 1-3 skill groups (`skills/*.py`), then works with only those tools.", roles: ["chat"] },
         { icon: "🌐", name: "web-agent", line: "Browses public sites in a fenced headless Chrome and answers with the URL.", how: "`agent`. Needs `python -m kit --online` and Google Chrome. Tools: `open_page`, `read_page`, `click`, `type_text`, `go_back`, `screenshot`.", roles: ["chat"],
           more: "Every connection goes through the kit's fence proxy (`kit/browser.py`): public HTTPS only, no downloads, never types passwords." },
         { icon: "⛑", name: "first-aid", line: "Offline first-aid steps from a bundled reference, each citing its section, plus when to get help.", how: "`grounded` (CAG). Hands-free: 🎙, say what happened, hear the steps.", roles: ["chat"],
@@ -171,6 +172,9 @@
     {
       id: "platform", title: "Pages and platform", intro: "Around the apps: the other pages, what keeps data on the machine, and team tools.",
       items: [
+        { icon: "🏠", name: "Homebase page", line: "A private inbox: emails, documents and photos in one timeline, each with an action card; 106 tools in 17 groups.",
+          how: "`python -m kit --app homebase`, then `/homebase.html`: ask box, inbox timeline, tool wall, ▶ Demo reel. Nothing is sent or paid.",
+          api: "`GET /api/homebase/tools`, `GET /api/homebase/feed`, `GET /api/homebase/demo`", files: "`web/homebase.html`, `apps/homebase/`" },
         { icon: "🧪", name: "Prompt playground", line: "Two prompts or two models on the same input, side by side, with time and tokens.",
           how: "`/playground.html`. Prompts reload on every request: edit the `.md`, press Run again.", api: "`POST /api/playground`, `GET /api/playground/log`", files: "`kit/playground.py`, `runs/log.jsonl`" },
         { icon: "⚙", name: "Settings", line: "Profile, the model per role, thinking, voice, tools, router and start page, applied at once.",
@@ -269,6 +273,9 @@
         ["`GET /api/models`", "Models Lemonade has downloaded"],
         ["`POST /api/playground`", "Run the playground's A/B"],
         ["`GET /api/playground/log`", "Recent playground runs"],
+        ["`GET /api/homebase/tools`", "Every Homebase tool by group (the tool wall)"],
+        ["`GET /api/homebase/feed`", "Newest Homebase action cards from the inbox feed"],
+        ["`GET /api/homebase/demo`", "The Homebase demo reel's prompts (`apps/homebase/demo.yaml`)"],
       ],
     },
     {

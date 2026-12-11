@@ -19,6 +19,7 @@ from kit import (
     cutout,
     edit,
     faces,
+    homebase,
     llm,
     offline,
     perf,
@@ -587,6 +588,22 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     @api.get("/api/playground/log")
     def playground_log(limit: int = 50):
         return {"entries": playground.read_log(playground.log_path(cfg), limit=max(1, min(limit, 500)))}
+
+    # ---------- homebase (apps/homebase): the tool wall and the inbox feed ----------
+    @api.get("/api/homebase/tools", tags=["homebase"])
+    def homebase_tools():
+        """Every homebase tool {name, group, description}, read from apps/homebase/skills/*.py."""
+        return {"tools": homebase.tools(cfg.root)}
+
+    @api.get("/api/homebase/feed", tags=["homebase"])
+    def homebase_feed(limit: int = 50):
+        """The newest action cards from apps/homebase/sandbox/feed.jsonl (newest first)."""
+        return {"cards": homebase.feed(cfg.root, max(1, min(limit, 500)))}
+
+    @api.get("/api/homebase/demo", tags=["homebase"])
+    def homebase_demo():
+        """The demo reel's prompts from apps/homebase/demo.yaml."""
+        return {"prompts": homebase.demo(cfg.root)}
 
     if WEB_DIR.is_dir():
         api.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
