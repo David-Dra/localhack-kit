@@ -166,7 +166,8 @@ def _parse(text: str) -> dict:
         total = _TOTAL_RE.search(text)
         pick = None
         if total:
-            after = [a for a in amounts if a[2] >= total.end() - 1]
+            # from the label on: "Amount due: EUR 146.20" has the currency between label and number
+            after = [a for a in amounts if a[2] >= total.start()]
             pick = after[0] if after else None
         pick = pick or max(amounts, key=lambda a: a[0])
         info["amount"], info["currency"] = round(pick[0], 2), pick[1]

@@ -1,0 +1,21 @@
+From: Fibrelane Internet <invoices@fibrelane.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Invoice FL-12-60214 for your internet
+Date: Thu, 03 Dec 2026 05:30:00 +0100
+Message-ID: <fibrelane-invoice-dec@fibrelane.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hello Sam Rivera,
+
+Invoice number:  FL-12-60214
+Product:         Fibrelane Home 250 (250 Mbit/s), December 2026
+Amount due:      EUR 39.99
+Due date:        15 December 2026
+Account holder:  Fibrelane Internet GmbH
+IBAN:            DE13 9104 0010 0003 3188 42
+Reference:       FL-12-60214
+
+Your direct debit mandate was cancelled with the bank change in November,
+so this invoice needs a transfer.

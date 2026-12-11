@@ -85,6 +85,23 @@ def _body(msg: EmailMessage) -> str:
     return text.strip()
 
 
+def _unshown_text(msg: EmailMessage) -> str:
+    """The text of the mail's other text parts (the HTML twin of a plain-text mail): what _body leaves out."""
+    shown = msg.get_body(preferencelist=("plain", "html"))
+    out = []
+    for part in msg.walk():
+        if part is shown or part.get_content_maintype() != "text" or part.get_filename():
+            continue
+        try:
+            text = part.get_content()
+        except (LookupError, ValueError):
+            continue
+        if part.get_content_type() == "text/html":
+            text = re.sub(r"<[^>]+>", " ", text)
+        out.append(re.sub(r"\s+", " ", text))
+    return "\n".join(out).strip()
+
+
 def _state_file() -> Path:
     return _mail_dir() / ".read.json"
 
@@ -167,7 +184,13 @@ def read_email(email_id: str) -> str:
     ]
     if atts:
         head.append("Attachments: " + ", ".join(atts))
-    return trust.wrap("\n".join(head) + "\n\n" + body, f"mail {email_id}")
+    shown, warn = trust.mark("\n".join(head) + "\n\n" + body, f"mail {email_id}")
+    # The model only sees the plain-text part; a mail can hide instructions in its HTML part (white 1px text).
+    # Scan what is not shown too, and warn without showing it.
+    hidden = trust.warning(trust.scan(_unshown_text(msg)))
+    if hidden and not warn:
+        return f"{hidden} It sits in a part of this mail that is not shown here (hidden HTML).\n{shown}"
+    return shown
 
 
 def list_unread() -> str:

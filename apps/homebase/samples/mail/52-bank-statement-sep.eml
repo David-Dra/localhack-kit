@@ -1,0 +1,11 @@
+From: Kestrel Bank <noreply@kestrel-bank.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Your September statement is ready
+Date: Thu, 01 Oct 2026 04:00:00 +0200
+Message-ID: <bank-statement-sep@kestrel-bank.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Your account statement for September 2026 is available in online banking.
+We never ask for your PIN or TAN by email.

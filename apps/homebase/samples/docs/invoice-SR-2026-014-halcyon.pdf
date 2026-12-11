@@ -1,0 +1,48 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 765 >>
+stream
+BT /F1 11 Tf 60 790 Td 15 TL
+/F1 14 Tf (INVOICE SR-2026-014) '
+/F1 11 Tf (Sam Rivera - UX & product design) '
+/F1 11 Tf (Kastanienallee 52, 10435 Berlin - sam.rivera@mailbox.example) '
+/F1 11 Tf () '
+/F1 11 Tf (Bill to: Halcyon Bakery Co., Oskar Lind, Bergmannstrasse 12, 10961 Berlin) '
+/F1 11 Tf (Invoice date: 10.11.2026) '
+/F1 11 Tf (Due date: 24.11.2026 \(14 days\)) '
+/F1 11 Tf () '
+/F1 11 Tf (Onboarding UX audit, 3 days \(6, 7 and 8 October 2026\) a EUR 616.67    EUR 1,850.00) '
+/F1 11 Tf (Total \(small business, no VAT under section 19 UStG\)                   EUR 1,850.00) '
+/F1 11 Tf () '
+/F1 11 Tf (Please transfer to:) '
+/F1 11 Tf (Account holder: Sam Rivera) '
+/F1 11 Tf (IBAN: DE44 5001 0517 5407 3249 31) '
+/F1 11 Tf (Reference: SR-2026-014) '
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001057 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1154
+%%EOF

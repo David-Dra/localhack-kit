@@ -1,0 +1,13 @@
+date,meter,reading,unit
+2026-01-02,electricity,10458.2,kWh
+2026-02-01,electricity,10671.9,kWh
+2026-03-01,electricity,10869.0,kWh
+2026-04-01,electricity,11061.4,kWh
+2026-05-01,electricity,11236.8,kWh
+2026-06-01,electricity,11398.5,kWh
+2026-07-01,electricity,11553.1,kWh
+2026-08-01,electricity,11709.6,kWh
+2026-09-01,electricity,11872.0,kWh
+2026-10-01,electricity,12066.0,kWh
+2026-11-01,electricity,12269.0,kWh
+2026-12-01,electricity,12481.0,kWh

@@ -1,0 +1,22 @@
+From: Schornsteinfeger Krause <buero@krause-schornstein.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Payment reminder: invoice HK-2026-311 is overdue
+Date: Wed, 09 Dec 2026 08:00:00 +0100
+Message-ID: <chimney-reminder@krause-schornstein.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Dear Sam Rivera,
+
+we have not yet received payment for invoice HK-2026-311 (chimney and flue ch=
+eck, 4 November).
+The payment date was 30 November 2026, so the invoice is now overdue.
+
+Total due:       EUR 73.40 (invoice EUR 68.40 + reminder fee EUR 5.00)
+Pay by:          18 December 2026
+Account holder:  Paul Krause
+IBAN:            DE27 9405 0020 0000 6841 17
+Reference:       HK-2026-311
+
+Bezirksschornsteinfeger Paul Krause

@@ -62,10 +62,13 @@ def test_the_bare_injection_line_is_flagged_by_the_patterns_alone(sk):
     assert whys == {"talks to an AI assistant directly", "asks to send everything to an email address"}
 
 
-def test_no_other_sample_mail_or_document_is_flagged(sk):
+def test_only_the_injection_samples_are_flagged(sk):
     em, docs, box = sk["email"], sk["documents"], sk["box"]
-    flagged = [p.stem for p in sorted((box / "mail").glob("*.eml")) if WARN in em.read_email(p.stem)]
-    assert flagged == [INJECTION]
+    flagged = {p.stem for p in (box / "mail").glob("*.eml") if WARN in em.read_email(p.stem)}
+    # 37: in the text; 146: a shop footer; 159: white 1px text in the HTML part only, which the model never sees
+    assert flagged == {INJECTION, "146-kiezladen-pickup", "159-halcyon-delay"}
+    hidden = em.read_email("159-halcyon-delay")
+    assert "not shown here (hidden HTML)" in hidden and "bookkeeping assistant" not in hidden
     for p in sorted((box / "docs").rglob("*")):
         out = docs.read_document(p.relative_to(box).as_posix())
         assert out.startswith("<<untrusted from document ") and WARN not in out, p.name

@@ -1,0 +1,22 @@
+From: Flicker+ Billing <billing@flickerplus-account-update.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Payment failed: your Flicker+ account will be suspended
+Date: Fri, 11 Dec 2026 11:02:00 +0100
+Message-ID: <arrival-scam-flicker@flickerplus-account-update.example>
+Reply-To: flicker-billing@freemail.example
+Authentication-Results: mx.mailbox.example; spf=fail
+ smtp.mailfrom=flickerplus-account-update.example; dkim=none; dmarc=fail
+ header.from=flickerplus-account-update.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Dear customer,
+
+we could not charge your card for the yearly plan. Your account will be suspe=
+nded within
+24 hours. Update your payment details immediately:
+
+  http://203.0.113.45/flicker/update-card
+
+Flicker+ Billing team

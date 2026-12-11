@@ -1,0 +1,45 @@
+From: Priya Nandakumar <priya.nandakumar@corvid-labs.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Invitation: Q1 budget review @ Tue 15 Dec 2026 14:00-15:00
+Date: Thu, 10 Dec 2026 09:05:00 +0100
+Message-ID: <invite-budget-review@corvid-labs.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==homebase-invite-budget-review-0=="
+
+--==homebase-invite-budget-review-0==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hi Sam,
+
+Jonas asked me to set up the Q1 budget review with you before the holidays.
+
+When:  Tuesday 15 December 2026, 14:00-15:00 (Berlin)
+Where: Room Kite
+
+The invite is attached. Accept or propose a new time.
+Priya
+
+--==homebase-invite-budget-review-0==
+Content-Type: text/calendar; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="invite.ics"
+MIME-Version: 1.0
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//localhack-kit//homebase demo invite//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:budget-review-q1@corvid-labs.example
+DTSTAMP:20261210T090000Z
+DTSTART;TZID=Europe/Berlin:20261215T140000
+DTEND;TZID=Europe/Berlin:20261215T150000
+SUMMARY:Q1 budget review
+LOCATION:Room Kite
+ORGANIZER:mailto:priya.nandakumar@corvid-labs.example
+ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:sam.rivera@mailbox.example
+END:VEVENT
+END:VCALENDAR
+
+--==homebase-invite-budget-review-0==--

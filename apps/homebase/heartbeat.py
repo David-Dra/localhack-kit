@@ -34,6 +34,7 @@ DEADLINE_DAYS = 3  # documents and tasks due within this many days
 BILL_DAYS = 7  # invoices due within this many days
 WINDOW_DAYS = 14  # return windows and warranties ending within this many days
 QUIET_DAYS = 5  # a thread waiting on the owner's reply for longer than this
+QUIET_MAX_DAYS = 14  # ... but not longer than this: an older unanswered thread is history, not something waiting
 COMING_DAYS = 7  # the briefing's "Coming up" horizon
 SCAM_SCORE = 3  # security._analyse score from which a mail is suspicious (6 = phishing)
 
@@ -359,7 +360,7 @@ def _check_calendar(now: datetime) -> list[dict]:
 
 def _check_quiet_threads(now: datetime) -> list[dict]:
     """Threads whose last message is someone asking the owner something, unanswered (no reply, no draft) for more than
-    QUIET_DAYS days."""
+    QUIET_DAYS and at most QUIET_MAX_DAYS days."""
     owner_mail = _owner()[1]
     mails = _mails()
     by_mid = {str(m.get("Message-ID", "")).strip(): p for p, m in mails if m.get("Message-ID")}
@@ -400,7 +401,7 @@ def _check_quiet_threads(now: datetime) -> list[dict]:
         if not addr or addr == owner_mail or _AUTOMATED.match(addr) or m.get("List-Unsubscribe") or mid in answered:
             continue
         waited = (now - sent).days
-        if waited <= QUIET_DAYS:
+        if not QUIET_DAYS < waited <= QUIET_MAX_DAYS:
             continue
         # The last message, or the one before it from the same sender (a follow-up like "calculation attached"),
         # must ask the owner something.
@@ -522,7 +523,8 @@ def _collect(now: datetime, new_items: bool, use_model: bool) -> list[dict]:
         except Exception as e:  # noqa: BLE001
             _log.warning("homebase heartbeat: %s failed: %s", fn.__name__, e)
     # A deadline that another check already reports (the bill's due date, the return window) is said once.
-    taken = {(f["source"], f["when"][:10]) for f in found if f["kind"] != "deadline"}
+    # new_item doesn't count: it is raised only on the first check, so the deadline would surface on the second.
+    taken = {(f["source"], f["when"][:10]) for f in found if f["kind"] not in ("deadline", "new_item")}
     unique, keys = [], set()
     for f in found:
         if f["kind"] == "deadline" and (f["source"], f["when"][:10]) in taken:

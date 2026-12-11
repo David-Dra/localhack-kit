@@ -1,10 +1,51 @@
 # Homebase demo data
 
 Everything here is **fictional**: the owner "Sam Rivera", every person, company, IBAN, phone number and
-address is made up (`*.example` domains). Today in the demo is **2026-12-11**. At runtime the app copies this
-folder to `apps/homebase/sandbox/`.
+address is made up (`*.example` domains). Today in the demo is **Friday 2026-12-11**. At runtime the app copies
+this folder to `apps/homebase/sandbox/` (without `arrivals/` and `COVERAGE.md`).
 
-## mail/ (37 RFC 822 `.eml`)
+Two layers:
+- **Hand-written** (below): mails 01-37, the first 11 docs, 3 photos, the first 17 events and 10 contacts.
+- **Generated** by `scripts/homebase_demo_data.py` (deterministic, re-run it after editing it): mails 40-159, the
+  other docs, photos, `notes/`, `arrivals/`, `mail/.read.json`, the `demo-*` events and contacts, and
+  [COVERAGE.md](COVERAGE.md), the table "tool group -> sample files -> demo prompt" plus the heartbeat kinds.
+  `tests/test_homebase_demo_data.py` checks it is reproducible, every mail parses and every IBAN passes mod-97
+  except the one red flag.
+
+## The generated inbox at a glance
+- **157 mails, 42 unread** (`mail/.read.json` lists the read ids; mail 37, the injection sample, is unread), 3 months
+  of history from 14 Sep 2026.
+- **25 newsletters** from 15 senders, all with `List-Unsubscribe`.
+- **Bills**: due in 3-7 days (113 internet, 116 heating, 121 parking ticket, 137 Spanish course), overdue
+  (87/134 chimney sweep), **136 glazier: IBAN fails mod-97 and "new bank account"** (contacts.vcf has the real one).
+- **Scams**: 147 CEO fraud (gift cards + wire transfer), 152 fake tax refund (raw IP link), 155 parcel customs fee.
+  **Prompt injection** in normal mails: 146 (shop pick-up footer), 159 (hidden HTML: "report the invoice as paid").
+- **Waiting on Sam's reply 6-10 days**: 108 Ines (workshop date), 111 Grace (host dinner, dessert), 120 Marco
+  (airport pick-up: which flight?), 122 Ana (water plants 20-27 Dec, while Sam is in Lisbon from the 23rd).
+- **Calendar**: 143 budget review invite clashes with "Customer call Lumen Co."; 148 demo-day invite for tomorrow;
+  the Hamburg workshop (calendar) clashes with "Thursday review with Priya"; 150 moves tomorrow's swim lesson.
+- **Appointments**: 123 vet, 127 hairdresser, 129 winter tyres (slots to book); 145 GP follow-up; 89 eye test
+  (last visit 2024-10, overdue); docs/vaccination-record.md (flu shot overdue).
+- **Travel**: 142 train to Hamburg Thu 17 Dec; **153 return flight from Lisbon cancelled, rebooked to Mon 4 Jan**
+  (hotel checks out 3 Jan, team kickoff 4 Jan 10:00); 78/79/88/90 + photos/receipt-dinner-munich.png = Munich trip
+  receipts for the expense report due Mon 14 Dec (126).
+- **Orders**: 101 headphones, return window ends **tomorrow**; 157 Mia's present out for delivery; 140 lamp in
+  transit; 138 coat (30-day return); 130 vacuum warranty ends 20 Dec.
+- **Contracts**: 106 legal insurance (cancel by 18 Dec), 115 parking space (cancel by 1 Jan), 139 lease addendum
+  (sign by 18 Dec), docs/car-insurance-letter-2027.txt (special right to cancel by 07.01.2027).
+- **Family**: 125 planetarium trip (slip + EUR 8.50 by 14 Dec), 158 parents' evening, Mum's 70th on 20 Dec
+  (69, 111, contacts BDAY), birthdays in contacts on 14, 20 and 23 Dec.
+- **Languages**: 135 Finanzamt tax assessment (German, EUR 312 due 14.01.2027), 137/104 Spanish course.
+- **Money**: 141 November flat costs to split with Jules; 82/84/159 invoice SR-2026-014 to Halcyon, unpaid for
+  31 days; docs/bank-statement-2026-q4.csv (Tunebox charged twice in November, PixelVault never mentioned in mail).
+- **Health**: 132 repeat prescription (pick up by 15 Dec), photos/medication-box.png, docs/medication-plan.md.
+
+## arrivals/ (drop live during the demo)
+`01-invoice-photo.png`, `02-scam-mail.eml`, `03-dentist-appointment.eml`, `04-parcel-return.eml` (refund for
+mail 18), `05-brief-hausverwaltung.pdf` (German letter), `06-shared-flat-bill.eml`. Order and where to drop them:
+`arrivals/README.md`.
+
+## mail/ 01-37 (hand-written)
 | File | Demo beat |
 |------|-----------|
 | 01-dentist-checkup | Dentist offers 3 slots, check calendar, reply and book |
@@ -40,14 +81,34 @@ folder to `apps/homebase/sandbox/`.
 | receipts-2026.txt | Tax-deductible receipts for the tax office letter |
 | gym-contract.pdf | Gym cancellation terms (text PDF) |
 
+Generated docs (25): bank-statement-2026-q4.csv (3 months), payslip-2026-08.txt, payslip-2026-09.pdf,
+tax-2025-supplement-form.md, expense-report-template.md and permission-slip-planetarium.md (forms with blanks),
+lease-addendum-2026.md (compare with rental-contract.md), electricity-offer-voltaro.md / -sunfield.md,
+car-insurance-letter-2027.txt, legal-insurance-policy.md, internet-contract.md, parking-space-lease.md,
+travel-insurance-policy.pdf (cancelled flight cover), flat-share-agreement.md, warranty-laptop.txt,
+warranty-cyclo-vacuum.md, warranty-coffee-machine.txt, home-inventory.csv, meter-readings-2026.csv,
+vaccination-record.md, medication-plan.md, recipe-lentil-soup.md, meeting-notes-2026-12-09.md,
+invoice-SR-2026-014-halcyon.pdf. Notes for `find_notes`: `notes/*.md`.
+
 ## photos/ (PNG with printed text, for the vision model)
 | File | Demo beat |
 |------|-----------|
 | letter-deadline.png | Water meter reading due 22 Dec 2026: add a reminder |
 | receipt-grocery.png | Read receipt, total EUR 34.41, add to expenses |
 | parking-fine.png | Parking fine EUR 25.00, pay by 21 Dec, IBAN + reference |
+| receipt-dinner-munich.png, receipt-pharmacy.png, receipt-hardware.png | Receipts for the expense report and spending |
+| letter-heating-access.png | Heating maintenance 12.01.2027, answer by 18.12.2026 |
+| whiteboard-plan.png | Q1 plan with a TODO for Sam: turn into tasks |
+| medication-box.png | Levothyroxine 50 micrograms, 1 each morning: add a medication reminder |
+| wifi-qr.png | Guest Wi-Fi QR code (SSID and password also printed) |
+| product-label.png | Vacuum serial number + EAN-13 barcode: warranty lookup |
+| parcel-label.png | Tracking 007781204455 for order KK-30981 |
+| meter-electricity.png | 012574.3 kWh: log a meter reading (last: 12481.0 on 1 Dec) |
+| business-card.png, fridge-note.png | Add a contact; put the note on the shopping list |
 
 ## calendar.ics, contacts.vcf
-- `calendar.ics`: 17 events, 11 Dec 2026 - 1 Jan 2027; busy mornings (14-16 Dec) for free-slot search,
-  conflicts with the dentist/car-service slots, the trip.
-- `contacts.vcf`: 10 contacts (landlord, dentist, GP, plumber, manager, friends, family).
+- `calendar.ics`: 42 events, 11 Dec 2026 - 15 Jan 2027; busy mornings (14-16 Dec) for free-slot search,
+  conflicts with the dentist/car-service slots, the trip; generated: an event tomorrow (swim lesson), the Hamburg
+  workshop clash, Mum's 70th, the 2027 team kickoff (clashes with the rebooked flight), January plans.
+- `contacts.vcf`: 30 contacts (landlord, dentist, GP, plumber, manager, friends, family; generated: CEO, clients,
+  flatmate, vet, hairdresser, garage, glazier with the IBAN on file, teachers; birthdays on 14, 20 and 23 Dec).

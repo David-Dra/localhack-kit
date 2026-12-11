@@ -57,7 +57,14 @@ def test_run_check_finds_the_demo_beats_and_dedups(hb):
     assert ("return", "mail/18-parcel-return.eml") in by_source  # until 17 Dec
     assert ("deadline", "mail/04-landlord-rent-3.eml") in by_source  # confirm by 12 Dec
     quiet = [n for n in first if n["kind"] == "quiet_thread"]
-    assert [n["source"] for n in quiet] == ["mail/25-landlord-calc.eml"]  # landlord thread, last mail 3 Dec
+    # owed replies more than 5 and at most 14 days old: the landlord (3 Dec), Ines, Grace, Marco. Ana (5 Dec 10:30)
+    # has waited 5 days 21 hours, not yet more than 5; older unanswered threads are history.
+    assert {n["source"] for n in quiet} == {
+        "mail/25-landlord-calc.eml",
+        "mail/108-ines-workshop-dates.eml",
+        "mail/111-grace-christmas-reply.eml",
+        "mail/120-marco-airport-pickup.eml",
+    }
     stored = (hb.SANDBOX / "notifications.jsonl").read_text().splitlines()
     assert len(stored) == len(first)
 
@@ -110,7 +117,8 @@ def test_a_draft_reply_ends_the_quiet_thread(hb):
     (drafts / "re-rent.eml").write_text(
         f"To: h.vogel@vogel-immobilien.example\nIn-Reply-To: {mid}\n\nWednesday works.\n"
     )
-    assert "quiet_thread" not in _kinds(hb.run_check(NOW, use_model=False))
+    quiet = {n["source"] for n in hb.run_check(NOW, use_model=False) if n["kind"] == "quiet_thread"}
+    assert quiet and "mail/25-landlord-calc.eml" not in quiet  # the other owed replies still wait
 
 
 def test_notifications_and_ack(hb):
@@ -157,5 +165,5 @@ def test_briefing_summary_from_the_model(hb, lemonade):
 def test_briefing_for_another_day(hb):
     b = hb.briefing("2026-12-14", now=NOW, use_model=False)
     today = [it["text"] for it in b["sections"][0]["items"]]
-    assert any("Doctor" in t for t in today) and len(today) == 3
+    assert any("Doctor" in t for t in today) and len(today) == 5  # calendar.ics has 5 events on Mon 14 Dec
     assert date.fromisoformat(b["date"]).weekday() == 0

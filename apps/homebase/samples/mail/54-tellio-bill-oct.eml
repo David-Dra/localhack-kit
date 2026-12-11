@@ -1,0 +1,10 @@
+From: Tellio Mobile <billing@tellio.example>
+To: Sam Rivera <sam.rivera@mailbox.example>
+Subject: Your bill for October: EUR 24.99
+Date: Sat, 03 Oct 2026 07:15:00 +0200
+Message-ID: <tellio-bill-oct@tellio.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Plan: Tellio 20 GB. Amount EUR 24.99 will be debited on 15 October 2026.
