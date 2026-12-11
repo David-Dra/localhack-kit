@@ -3,7 +3,6 @@
 import importlib.util
 import json
 import shutil
-import time
 from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import Mock
@@ -136,12 +135,12 @@ def test_notifications_and_ack(hb):
         hb.ack("nope")
 
 
-def test_briefing_without_model_is_fast_and_full(hb, monkeypatch):
+def test_briefing_falls_back_to_full_template_with_one_mailbox_scan(hb, monkeypatch, lemonade):
+    seen = lemonade(lambda request: httpx.Response(503))
     load_mail = Mock(wraps=hb._mails)
     monkeypatch.setattr(hb, "_mails", load_mail)
-    start = time.perf_counter()
     b = hb.briefing("2026-12-11", now=NOW)
-    assert time.perf_counter() - start < 2
+    assert any(request.url.path.endswith("/chat/completions") for request in seen)
     load_mail.assert_called_once_with()
     assert b["date"] == "2026-12-11" and b["greeting"] == "Good morning, Sam."
     assert [s["title"] for s in b["sections"]] == ["Today", "Waiting on you", "Coming up", "Watch out"]

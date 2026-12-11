@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import contextlib
+import json
+import tempfile
 import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field, replace
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import Body, FastAPI, Form, Request, UploadFile, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from kit import (
     bench,
@@ -33,7 +37,7 @@ from kit import (
     wake,
     web,
 )
-from kit.access import Access, TokenGate, qr_svg, socket_refusal
+from kit.access import LOOPBACK, Access, TokenGate, qr_svg, socket_refusal
 from kit.apps import AppSpec, NotFound, RunRequest, list_apps, load_app
 from kit.capabilities import agent, data, docs, vault, voice
 from kit.config import ROOT, Config
@@ -69,6 +73,12 @@ class MisoRetry:
 class MisoRequest:
     input: str
     retry: MisoRetry | None = None
+
+
+@dataclass
+class HandPickedRequest:
+    models: tuple[str, str]
+    dataset: Literal["public", "private"] = "public"
 
 
 @asynccontextmanager
@@ -108,7 +118,8 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         this one may load web/vendor/pyodide and nothing else, so the code cannot call the kit's API or the internet.
         The page's files get Cache-Control: no-cache, so after an update the browser checks the ETag (a cheap 304)
         instead of running yesterday's JavaScript from its heuristic cache."""
-        resp = await call_next(request)
+        with homebase.request_config(cfg):
+            resp = await call_next(request)
         path = request.url.path
         if path == "/run-worker.js":
             resp.headers["Content-Security-Policy"] = run_worker_csp(f"{request.url.scheme}://{request.url.netloc}")
@@ -169,6 +180,74 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         """The machine as Lemonade sees it: processor, NPU / GPU / CPU (and why one is missing), loaded models."""
         return llm.hardware(cfg)
 
+    last_score = cfg.root / "runs" / "handpicked" / "last_run.json"
+    score_state = {"running": False, "models": []}
+
+    def local_request(request: Request):
+        if not request.client or request.client.host not in LOOPBACK or request.url.hostname not in LOOPBACK:
+            raise HTTPException(403, "Run Hand Picked on this computer using localhost.")
+        if request.headers.get("origin") not in (None, str(request.base_url).rstrip("/")):
+            raise HTTPException(403, "Open Hand Picked on this computer.")
+
+    @api.get("/api/handpicked/status")
+    async def handpicked_status(request: Request):
+        local_request(request)
+        return score_state
+
+    @api.get("/api/handpicked/options")
+    def handpicked_options(request: Request):
+        from kit.capabilities import handpicked
+
+        local_request(request)
+        return {
+            "models": handpicked.available_models(cfg),
+            "preferred": handpicked.DEFAULT_MODELS,
+            "private": (cfg.root / "apps/hand-picked/samples/test.jsonl").is_file(),
+        }
+
+    @api.get("/api/handpicked/replay")
+    async def handpicked_replay(request: Request):
+        local_request(request)
+        try:
+            return json.loads(last_score.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            recorded = cfg.root / "apps/hand-picked/samples/public_run.json"
+            if recorded.is_file():
+                return {**json.loads(recorded.read_text(encoding="utf-8")), "bundled": True}
+            raise HTTPException(404, "There is no saved comparison on this computer yet.") from None
+        except (OSError, ValueError):
+            raise HTTPException(409, "The saved run could not be read. Run the comparison again.") from None
+
+    @api.post("/api/handpicked/run")
+    async def handpicked_run(request: Request, selection: HandPickedRequest | None = None):
+        from kit.capabilities import handpicked
+
+        local_request(request)
+        if score_state["running"]:
+            raise HTTPException(409, "A comparison is already running.")
+        score_state.update(running=True, models=[])
+
+        async def progress(row):
+            score_state["models"].append(row)
+
+        try:
+            models = list(selection.models) if selection else list(handpicked.DEFAULT_MODELS)
+            dataset = selection.dataset if selection else None
+            result = await handpicked.run(models, cfg=cfg, on_row=progress, dataset=dataset)
+            last_score.parent.mkdir(parents=True, exist_ok=True)
+            temporary = None
+            try:
+                with tempfile.NamedTemporaryFile(mode="w", dir=last_score.parent, encoding="utf-8", delete=False) as f:
+                    temporary = Path(f.name)
+                    json.dump(result, f, allow_nan=False)
+                temporary.replace(last_score)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+            return result
+        finally:
+            score_state["running"] = False
+
     @api.get("/api/apps")
     def apps():
         found = list_apps(cfg.root)
@@ -186,7 +265,7 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def run_app(app: AppSpec, req: RunRequest):
         if not req.model:
             req = replace(req, model=sessions.model_for(cfg, app, req.session))
-        result = asdict(capabilities.run(cfg, app, req))
+        result = capabilities.run(cfg, app, req).public()
         message = {"input": req.input, "prompt": req.prompt, "had_image": bool(req.image), **result}
         sessions.append(cfg, app, req.session, message)
         return result
@@ -641,6 +720,18 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def homebase_feed(limit: int = 50):
         """The newest action cards from apps/homebase/sandbox/feed.jsonl (newest first)."""
         return {"cards": homebase.feed(cfg.root, max(1, min(limit, 500)))}
+
+    @api.get("/api/homebase/trust", tags=["homebase"])
+    def homebase_trust():
+        return homebase.trust_status(cfg)
+
+    @api.post("/api/homebase/feed/{card_id}/actions/{index}", tags=["homebase"])
+    def homebase_feed_action(card_id: str, index: int, request: Request):
+        if request.headers.get("origin") not in (None, str(request.base_url).rstrip("/")):
+            raise HTTPException(403, "Open Homebase on the kit to review this action.")
+        if not access:
+            local_request(request)
+        return homebase.run_feed_action(cfg, card_id, index)
 
     @api.get("/api/homebase/demo", tags=["homebase"])
     def homebase_demo():

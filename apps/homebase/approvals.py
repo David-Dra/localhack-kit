@@ -21,13 +21,14 @@ import importlib.util
 import json
 import re
 import sys
-import threading
 import uuid
 from datetime import datetime
 from email import policy
 from email.parser import BytesParser
 from email.utils import getaddresses, parseaddr
 from pathlib import Path
+
+from kit.homebase import APPROVALS_LOCK as _lock
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.name
@@ -50,7 +51,6 @@ _STOP = set(
     "eml txt pdf draft drafts outbox ready mail email emails reply docs doc files file inbox sandbox subject "
     "re fwd aw wg com org net www http https".split()
 )
-_lock = threading.Lock()
 
 
 # ---------- store ----------
@@ -250,7 +250,7 @@ def model_check(cfg, item: dict) -> dict:
 
 
 # ---------- the queue ----------
-def request(tool: str, args: dict, request_text: str) -> dict:
+def request(tool: str, args: dict, request_text: str, *, source_card: tuple[str, int] | None = None) -> dict:
     """File an approval request for an action and return it (status "pending"). A blocked tool is refused."""
     found = _find_tool(tool)
     if found is None:
@@ -274,7 +274,13 @@ def request(tool: str, args: dict, request_text: str) -> dict:
         "result": None,
     }
     with _lock:
-        _write([*_read(), item])
+        items = _read()
+        if source_card is not None:
+            item["source_card"] = list(source_card)
+            existing = next((entry for entry in items if entry.get("source_card") == item["source_card"]), None)
+            if existing is not None:
+                return existing
+        _write([*items, item])
     return item
 
 

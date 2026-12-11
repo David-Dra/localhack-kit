@@ -1,0 +1,29 @@
+{
+ "note": "Cloud scores measured 2026-12-10 via distil labs teacher eval, re-scored here on the same 48 rows (no new cloud call). v2 rules were written after reading v1 test errors, so v2 is optimistic.",
+ "results": {
+  "glm-5.3-flash (v1 prompt)": {
+   "rows": 48,
+   "unmatched": 0,
+   "parse_fail": 0,
+   "action": 0.792,
+   "group": 0.729,
+   "both": 0.583
+  },
+  "glm-5.3-flash (v2 prompt)": {
+   "rows": 48,
+   "unmatched": 0,
+   "parse_fail": 0,
+   "action": 0.833,
+   "group": 0.854,
+   "both": 0.771
+  },
+  "glm-5.3-large (v2 prompt)": {
+   "rows": 48,
+   "unmatched": 0,
+   "parse_fail": 0,
+   "action": 0.875,
+   "group": 0.771,
+   "both": 0.646
+  }
+ }
+}

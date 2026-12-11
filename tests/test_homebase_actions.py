@@ -4,9 +4,15 @@ import importlib.util
 import inspect
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+
+from kit import homebase, llm
+from kit.capabilities import handpicked
+from kit.capabilities.agent import load_tools
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "apps/homebase/samples"
@@ -35,6 +41,12 @@ def intake(tmp_path, monkeypatch, cfg):
 
 def _info(kind: str) -> dict:
     return {"type": kind, "title": f"A {kind}", "summary": "", "deadline": "2026-12-24"}
+
+
+@pytest.fixture
+def trust_policy(intake, monkeypatch, cfg):
+    monkeypatch.setattr(handpicked, "available_models", lambda _: [{"id": cfg.models["chat"]}])
+    return homebase.module(intake.APP_DIR.parent.parent, "handpicked_trust")
 
 
 def test_every_action_table_tool_exists(intake):
@@ -116,3 +128,157 @@ def test_run_action_never_runs_act_or_blocked_tools(intake):
     assert held["status"] == "needs_approval" and "call quarantine_email itself" in held["result"]
     assert (intake.SANDBOX / "mail" / f"{INVOICE}.eml").is_file()
     assert intake.run_action("c2", 1)["status"] == "refused"
+
+
+def test_handpicked_unknown_card_queues_approval_once(intake, monkeypatch, cfg):
+    root = intake.APP_DIR.parent.parent
+    queue = homebase.module(root, "approvals")
+    monkeypatch.setattr(queue, "SANDBOX", intake.SANDBOX)
+    monkeypatch.setenv("HOMEBASE_HANDPICKED_TRUST", "1")
+    monkeypatch.setattr(intake, "classify_item", lambda path: _info("invoice"))
+    card = intake.process_inbox()[0]
+
+    pending = intake.run_action(card["id"], 1)
+    assert pending["status"] == "pending"
+    assert not list((intake.SANDBOX / "outbox").glob("pay-*.png"))
+    assert intake.run_action(card["id"], 1)["approval"] == pending["approval"]
+    assert len(queue.pending()) == 1
+    assert queue.decide(pending["approval"], False, cfg=None)["status"] == "denied"
+    assert intake.run_action(card["id"], 1)["status"] == "denied"
+
+
+def test_handpicked_trust_is_bound_to_model_classifier_and_card(intake, monkeypatch, cfg, trust_policy):
+    root = intake.APP_DIR.parent.parent
+    queue = homebase.module(root, "approvals")
+    policy = trust_policy
+    monkeypatch.setattr(queue, "SANDBOX", intake.SANDBOX)
+    monkeypatch.setenv("HOMEBASE_HANDPICKED_TRUST", "1")
+    model = cfg.models["chat"]
+    signature = policy.classifier_signature(cfg)
+    monkeypatch.setattr(
+        llm,
+        "chat_json",
+        lambda *args, **kwargs: llm.Result(
+            "", 10, model, data=_info("invoice"), schema="enforced", reported_model=model
+        ),
+    )
+    card = next(card for card in intake.process_inbox() if card["path"] == f"mail/{INVOICE}.eml")
+    report = {
+        "model": model,
+        "classifier_signature": signature,
+        "buckets": {
+            "invoice": {"correct": 9, "actual": 10, "predicted": 10},
+            "scam": {"correct": 3, "actual": 3, "predicted": 3},
+        },
+    }
+    report_file = intake.SANDBOX / "handpicked_trust.json"
+    report_file.write_text(json.dumps(report))
+    assert policy.status(cfg, intake.SANDBOX)["buckets"] == [
+        {"type": "invoice", "correct": 9, "total": 10, "status": "trusted"},
+        {"type": "scam", "correct": 3, "total": 3, "status": "review"},
+    ]
+    with homebase.request_config(cfg):
+        assert intake.run_action(card["id"], 0)["status"] == "done"
+        report["model"] = "Some-other-local-model"
+        report_file.write_text(json.dumps(report))
+        assert intake.run_action(card["id"], 1)["status"] == "pending"
+
+
+def test_handpicked_evaluation_uses_homebase_schema(intake, monkeypatch, cfg, trust_policy):
+    labels = intake.SANDBOX / "labels.json"
+    labels.write_text(json.dumps({f"mail/{INVOICE}.eml": "invoice", f"mail/{NEWSLETTER}.eml": "newsletter"}))
+    model = cfg.models["chat"]
+    monkeypatch.setattr(
+        llm,
+        "chat_json",
+        lambda *args, **kwargs: llm.Result(
+            "", 10, model, data=_info("invoice"), schema="enforced", reported_model=model
+        ),
+    )
+    assert trust_policy.evaluate(cfg, labels, intake.SANDBOX)["buckets"] == {
+        "invoice": {"correct": 1, "actual": 1, "predicted": 2},
+        "newsletter": {"correct": 0, "actual": 1, "predicted": 0},
+    }
+
+
+@pytest.mark.parametrize(
+    "reported_model,backend", [(None, None), ("Some-other-local-model", None), ("active", "cloud")]
+)
+def test_handpicked_rejects_unconfirmed_local_reply(intake, monkeypatch, cfg, trust_policy, reported_model, backend):
+    labels = intake.SANDBOX / "labels.json"
+    path = f"mail/{INVOICE}.eml"
+    labels.write_text(json.dumps({path: "invoice"}))
+    monkeypatch.setenv("HOMEBASE_HANDPICKED_TRUST", "1")
+    reported_model = cfg.models["chat"] if reported_model == "active" else reported_model
+    monkeypatch.setattr(
+        llm,
+        "chat_json",
+        lambda *args, **kwargs: llm.Result(
+            "",
+            10,
+            cfg.models["chat"],
+            data=_info("invoice"),
+            schema="enforced",
+            reported_model=reported_model,
+            backend=backend,
+        ),
+    )
+    assert "classification_model" not in intake.classify_item(path)
+    with pytest.raises(ValueError, match="configured model did not classify"):
+        trust_policy.evaluate(cfg, labels, intake.SANDBOX)
+
+
+def test_handpicked_checks_catalog_before_transmitting_inbox_text(intake, monkeypatch, cfg):
+    policy = homebase.module(intake.APP_DIR.parent.parent, "handpicked_trust")
+    labels = intake.SANDBOX / "labels.json"
+    path = f"mail/{INVOICE}.eml"
+    labels.write_text(json.dumps({path: "invoice"}))
+    monkeypatch.setenv("HOMEBASE_HANDPICKED_TRUST", "1")
+    monkeypatch.setattr(handpicked, "available_models", lambda _: [])
+    received = []
+    monkeypatch.setattr(llm, "chat_json", lambda *args, **kwargs: received.append(args))
+    assert intake.classify_item(path)["classified_by"] == "keywords"
+    with pytest.raises(ValueError, match="downloaded direct local chat model"):
+        policy.evaluate(cfg, labels, intake.SANDBOX)
+    assert not received
+
+
+def test_handpicked_gates_direct_preparation_and_batch_inbox_wrappers(intake, monkeypatch):
+    monkeypatch.delenv("HOMEBASE_HANDPICKED_TRUST", raising=False)
+    normal = {tool.__name__: tool.risk for tool in load_tools(intake.APP_DIR)}
+    assert normal["tasks_from_inbox"] == "prepare"
+    monkeypatch.setenv("HOMEBASE_HANDPICKED_TRUST", "1")
+    guarded = {tool.__name__: tool.risk for tool in load_tools(intake.APP_DIR)}
+    for tool in ("tasks_from_inbox", "contact_from_email", "save_attachments", "draft_reply", "payment_qr"):
+        assert guarded[tool] == "act"
+    assert guarded["process_inbox"] == guarded["run_action"] == "prepare"
+    assert guarded["pay_now"] == "blocked"
+
+
+def test_handpicked_signature_changes_with_effective_thinking(monkeypatch, cfg, trust_policy):
+    monkeypatch.setenv("LOCALHACK_THINKING", "0")
+    previous = trust_policy.classifier_signature(cfg)
+    monkeypatch.setenv("LOCALHACK_THINKING", "1")
+    assert previous != trust_policy.classifier_signature(cfg)
+
+
+def test_handpicked_app_initialization_and_status_do_not_deadlock(tmp_path, monkeypatch):
+    shutil.copytree(
+        ROOT / "apps/homebase",
+        tmp_path / "apps/homebase",
+        ignore=shutil.ignore_patterns("sandbox", "samples", "__pycache__"),
+    )
+    monkeypatch.setenv("HOMEBASE_HANDPICKED_TRUST", "1")
+    check = """
+from pathlib import Path
+import sys
+from kit import homebase
+from kit.config import Config
+
+root = Path(sys.argv[1])
+cfg = Config(root, "mac", "homebase", "http://127.0.0.1:13305/api/v1")
+homebase._with_data(root)
+assert homebase.module(root, "tools").TOOLS
+assert homebase.trust_status(cfg) == {"enabled": True, "buckets": []}
+"""
+    subprocess.run([sys.executable, "-c", check, str(tmp_path)], cwd=ROOT, timeout=10, check=True)

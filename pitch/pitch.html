@@ -7,11 +7,10 @@ Pathname:  pitch/pitch.html
 Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Copernicus, 2026-12-11). 8 slides, about 2 minutes.
            Design "Memory bar": a bar of the laptop's memory runs under every slide. The biggest model fills it;
            the smallest model that passes leaves it mostly free. Shares in the bar are an illustration, labelled so.
-           Scores are drawn as 48 tab cells per model: one cell per test row, filled cells = rows right (a count, not a row map).
+           Each measured run has one tab cell per decision. Filled cells show the number of correct decisions.
            Text source: pitch/pitch.md. Keys: arrows, space or click to move, N speaker notes, F full screen, Home, End.
            System fonts only, no network needed.
-           Open numbers: every token in double curly braces (dashed chip on screen). Fill them only from docs/RESULTS.md.
-           Score tokens take the form "62.5 %": the cells then fill. Check: grep -rn '{{[A-Z]' pitch/ must print nothing.
+           Score sources: apps/hand-picked/README.md and samples/cloud_reference.json in David-Dra/localhack-kit.
 -->
 <html lang="en">
 <head>
@@ -102,17 +101,16 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   .pick { display: flex; gap: .8cqw; align-items: center; font-size: 1.15cqw; color: var(--mute); }
   .pick span { font-size: 1.45cqw; font-weight: 700; color: #202124; border-radius: .55cqw; padding: .45cqw 1cqw; background: var(--c); }
 
-  /* slide 3: tab cells, one per test row */
+  /* slide 4: tab cells, one per test row */
   .rows { display: grid; gap: 1.1cqw; }
-  .r { display: grid; grid-template-columns: 15cqw 1fr 7.2cqw; gap: 1.2cqw; align-items: center; }
+  .r { display: grid; grid-template-columns: 22cqw 1fr 14cqw; gap: 1.2cqw; align-items: center; }
   .r .who { font-size: 1.25cqw; font-weight: 700; line-height: 1.25; }
   .r .who small { display: block; font-weight: 500; color: var(--mute); font-size: 1cqw; }
-  .cells { display: grid; grid-template-columns: repeat(48, 1fr); gap: .18cqw; height: 2cqw; }
+  .cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .18cqw; height: 2cqw; }
   .cells i { border-radius: .3cqw .3cqw .05cqw .05cqw; background: #eceef1; transition: background .25s; }
-  .cells.empty i { background: none; border: .1cqw dashed #f0b27a; }
   .r .v { font-size: 1.9cqw; font-weight: 800; letter-spacing: -.03em; text-align: right; font-variant-numeric: tabular-nums; }
   .r.cloud .v { color: var(--cloud-d); }
-  .r .v.nr { font-size: 1.3cqw; color: var(--mute); }
+  .score-note { margin-top: 1.2cqw; font-size: 1.3cqw; line-height: 1.35; color: var(--mute); }
   .steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; margin-top: 2.2cqw; padding-top: 1.3cqw; border-top: .25cqw solid var(--ink); }
   .steps3 div { font-size: 1.2cqw; line-height: 1.4; color: var(--mute); }
   .steps3 b { display: block; color: var(--ink); font-size: 1.4cqw; margin-bottom: .3cqw; }
@@ -135,6 +133,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   .cmp div span { color: var(--mute); }
   .cmp div.us { border-bottom: 0; }
   .cmp div.us b, .cmp div.us span { color: var(--finish-d); font-weight: 800; }
+  .cmp.tight div { padding: .75cqw 0; font-size: 1.5cqw; }
   .line { font-size: 2.1cqw; font-weight: 700; letter-spacing: -.02em; margin-top: 2.4cqw; }
 
   /* slide 6: business */
@@ -179,7 +178,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   <div class="page">
 
   <!-- 1 The problem -->
-  <section class="slide on" data-title="Which model?" data-path="the-problem" data-notes="20 s. Ask the room: who has more than 20 tabs open right now? Wait for hands. Point at the memory bar: the biggest model that fits leaves little room. Our example job: sort my tabs. Then: you have an AI laptop. Which model should do it? A model that fits in RAM can still do it badly. And the biggest model that fits takes RAM from everything else.">
+  <section class="slide on" data-title="Which model?" data-path="the-problem" data-notes="0:00–0:17. Hands up if you have more than twenty tabs open. I do too. My laptop can run several AI models. The model list tells me what fits in memory. Which one can actually sort those tabs?">
     <div class="two">
       <div>
         <div class="kicker" style="--k:var(--quar)"><i></i>Hand Picked</div>
@@ -198,7 +197,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   </section>
 
   <!-- 2 One line -->
-  <section class="slide" data-title="Hand Picked" data-path="in-one-line" data-notes="15 s. The tab is a neutral row from the few-shot set, not from the test rows. I sorted it by hand as learn, AI and agents. No one had to label it. Point at the memory bar: the smallest model that passes leaves most of the memory free.">
+  <section class="slide" data-title="Hand Picked" data-path="in-one-line" data-notes="0:17–0:30. Hand Picked starts with choices you already made. I filed this tab under AI and marked it to learn. We use decisions like that to find the smallest model that gets your job right.">
     <div class="kicker" style="--k:var(--learn)"><i></i>Hand Picked in one line</div>
     <div class="h" style="max-width:78cqw">Local first.<br>Cloud when it is better.</div>
     <div class="two" style="margin-top:3cqw; align-items:start">
@@ -212,7 +211,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   </section>
 
   <!-- 3 Live demo: the inbox -->
-  <section class="slide" data-title="Demo" data-path="live" data-notes="40 s. Live demo or the video of the Hand Picked inbox. Fictional demo inbox: 157 mails, 42 unread, owner Sam Rivera. Ask: What needs my attention today? Then: Process my inbox. Then: Is the mail from my bank real? Point out: nothing is sent or paid, risky steps wait for approval. If the demo fails, go on to the next slide. Do not say NPU unless RESULTS.md shows it.">
+  <section class="slide" data-title="Demo" data-path="live" data-notes="0:30–1:10. Meet Sam Rivera. This is Sam’s fictional inbox, with emails, files and photos together. I’ll ask what needs attention, then have the agent sort it. Let’s check this bank email. The agent can flag it and draft a response. I still decide what gets sent or paid.">
     <div class="live">LIVE DEMO · HAND PICKED INBOX</div>
     <div class="big" style="margin-top:1.4cqw">One private inbox.<br>A local agent sorts it.</div>
     <div class="flow">
@@ -223,56 +222,60 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   </section>
 
   <!-- 4 How it works: scores -->
-  <section class="slide" data-title="Scores" data-path="how-it-works" data-notes="15 s. The local run has not finished yet: say so plainly. If apps/hand-picked/RESULTS.md has numbers before the pitch, put them in. Each cell is one test row. Filled cells = rows with action and group both right. Cloud reference: GLM 5.3 flash, v1 rules, same 48 rows, measured 2026-12-10, no new cloud call. Do not show the optimistic v2 score (77.1 %) unless asked. Then say it is optimistic. All local numbers come from apps/hand-picked/RESULTS.md in the team repo.">
-    <div class="kicker" style="--k:var(--finish)"><i></i>How it works</div>
-    <div class="h">Scored on your own choices.</div>
-    <div class="rows" style="margin-top:2.2cqw">
-      <div class="r"><div class="who">Local models<small>raw and with harness</small></div><div class="cells" style="--c:var(--learn-d)"></div><div class="v nr">Not run yet</div></div>
-      <div class="r cloud"><div class="who">Cloud reference<small>GLM 5.3 flash, 10 Dec</small></div><div class="cells" style="--c:var(--cloud-d)"></div><div class="v">58.3 %</div></div>
+  <section class="slide" data-title="Scores" data-path="how-it-works" data-notes="1:10–1:31. Here are ten fictional decisions. We score each model before and after adding examples and output rules. The smaller model went from zero to five right. The two-billion-parameter model went from four to nine and qualified. We still need the AMD run on the private set.">
+    <div class="kicker" style="--k:var(--finish)"><i></i>Public offline demo · 10 fictional decisions</div>
+    <div class="h">What changed with a harness?</div>
+    <div class="rows" style="margin-top:2.2cqw" aria-label="Raw to harness exact-match scores">
+      <div class="r" data-rows="10" data-correct="5"><div class="who">Qwen3-0.6B<small>Model size 0.356 GB</small></div><div class="cells" aria-hidden="true" style="--c:var(--learn-d)"></div><div class="v">0% → 50%</div></div>
+      <div class="r" data-rows="10" data-correct="9"><div class="who">Qwen3.5-2B<small>Model size 1.87 GB · qualified</small></div><div class="cells" aria-hidden="true" style="--c:var(--finish-d)"></div><div class="v">40% → 90%</div></div>
     </div>
+    <p class="score-note">Filled cells show rows with both action and group right after the harness. Both models ran locally on an NVIDIA GTX 1650 Max-Q GPU.</p>
     <div class="steps3">
-      <div><b>1. Score</b>48 of my real tab and download decisions, sorted by hand. Two local models.</div>
+      <div><b>1. Score</b>Test each local model on the same set of your prior sorting decisions.</div>
       <div><b>2. Add a harness</b>Examples and output rules. Then score again.</div>
-      <div><b>3. Pick the smallest that passes</b>The smallest model close to the best score wins. If none is good enough: the cloud. The local run sends nothing to the cloud.</div>
+      <div><b>3. Pick the smallest that passes</b>Choose the smallest model within five percentage points of the best local score.</div>
     </div>
+    <p class="score-note">Separate historical runs include M4 Mac at 43.3% on 60 decisions and GLM cloud at 58.3% on 48 decisions. The AMD private comparison is pending.</p>
     <div class="pg">4 / 8</div>
   </section>
 
-  <!-- 5 Comparison -->
-  <section class="slide" data-title="Others" data-path="compared" data-notes="10 s. Not a rival to GAIA: we build on its Hardware Advisor. GAIA uses a 70 % RAM rule.">
-    <div class="kicker" style="--k:var(--ref)"><i></i>How tools help you choose</div>
-    <div class="h">Other tools pick by size.<br>Hand Picked picks by results.</div>
-    <div class="cmp">
-      <div><b>DreamServer</b><span>Installs a full local AI stack</span></div>
-      <div><b>ODS</b><span>Installs a stack</span></div>
-      <div><b>GAIA Hardware Advisor</b><span>Picks a model that fits your RAM</span></div>
-      <div class="us"><b>Hand Picked</b><span>Picks the smallest model that does your job well, measured on your own choices</span></div>
+  <!-- 5 More jobs -->
+  <section class="slide" data-title="More jobs" data-path="more-jobs" data-notes="1:31–1:42. The same idea could work for receipts or email filing. AMD GAIA tells you what fits on the laptop. Hand Picked tests which model can handle the job.">
+    <div class="kicker" style="--k:var(--learn)"><i></i>How far it goes</div>
+    <div class="h">Your past choices become the answer key.</div>
+    <div class="cmp tight">
+      <div class="us"><b>Sort tabs and downloads</b><span>How you filed them before</span></div>
+      <div><b>Sort receipts for taxes</b><span>Last year’s categories</span></div>
+      <div><b>Triage a doctor’s inbox</b><span>Labels staff already gave</span></div>
+      <div><b>File email into folders</b><span>Folders you already use</span></div>
+      <div><b>Draft replies in your voice</b><span>Messages you already sent</span></div>
+      <div><b>Pre-check paperwork</b><span>Official requirements</span></div>
     </div>
-    <p class="line">We build on GAIA. GAIA says what fits. Hand Picked says what is enough.</p>
+    <p class="line" style="margin-top:1.6cqw">AMD GAIA’s Hardware Advisor shows which models fit.<br>Hand Picked tests which ones work for the job.</p>
     <div class="pg">5 / 8</div>
   </section>
 
   <!-- 6 Business case -->
-  <section class="slide" data-title="Why buy" data-path="business-case" data-notes="15 s. Only say a cost number if it is in docs/RESULTS.md. Otherwise delete the cost line.">
+  <section class="slide" data-title="Why buy" data-path="business-case" data-notes="1:42–1:51. For IT teams, that means a measured score before a job moves onto the laptop. Passing jobs can keep their data on the machine.">
     <div class="kicker" style="--k:var(--finish)"><i></i>Business case</div>
     <div class="h">Why a company buys AI laptops</div>
     <div class="biz">
       <div style="--c:var(--finish-d)"><b>A score for each job</b><span>IT sees how well a job runs on the laptop before it moves the job there.</span></div>
       <div style="--c:var(--ref-d)"><b>Private data stays on the laptop</b><span>Jobs that run locally send nothing to the cloud.</span></div>
-      <div style="--c:var(--learn-d)"><b>RAM left for other work</b><span>The smallest model that passes runs the job. No cloud bill for volume jobs.</span></div>
-      <div style="--c:var(--quar-d)"><b>An honest no</b><span>Where the cloud is better, you see by how much.</span></div>
+      <div style="--c:var(--learn-d)"><b>Room for other work</b><span>Teams can choose a smaller model when it meets the quality threshold.</span></div>
+      <div style="--c:var(--quar-d)"><b>Comparable scores</b><span>A cloud comparison uses the same labelled decisions.</span></div>
     </div>
         <div class="pg">6 / 8</div>
   </section>
 
   <!-- 7 Next step -->
-  <section class="slide" data-title="Next step" data-path="next-step" data-notes="10 s. 236 = all rows in train.jsonl, the 10 few-shot rows included. FieldProof is an earlier project with a different task. Say so. Not done today. Training needs an upload to distil labs, only with consent.">
+  <section class="slide" data-title="Next step" data-path="next-step" data-notes="1:51–1:57. Next, we’d use those choices to train a smaller model, with the owner’s consent.">
     <div class="kicker" style="--k:var(--learn)"><i></i>Next step</div>
     <div class="h">Make the small model better: train it on your own data.</div>
     <div class="two" style="grid-template-columns: .9fr 1.1fr; margin-top: 2.6cqw; align-items: center">
       <div><div class="huge">236</div><p class="p" style="margin-top:1cqw">sorted rows of my own, ready for training</p></div>
       <div class="facts">
-        <div>Your past choices are a <b>test set today.</b> Tomorrow they are <b>training data</b> for the smallest model.</div>
+        <div>Today your past choices <b>score the models.</b> Tomorrow they <b>train the smallest one.</b></div>
         <div>Our distil labs pipeline took a small model from <b>0.7 % to 89.6 %</b> in an earlier project (FieldProof, a different task).</div>
         <div>Training needs an upload. <b>Only with your consent.</b></div>
       </div>
@@ -281,7 +284,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
   </section>
 
   <!-- 8 Close -->
-  <section class="slide" data-title="Thank you" data-path="thank-you" data-notes="5 s. Thank the AMD and Copernicus teams. Questions welcome.">
+  <section class="slide" data-title="Thank you" data-path="thank-you" data-notes="1:57–2:00. That’s Hand Picked. Thank you.">
     <div class="close">
       <div class="big">Hand Picked.</div>
       <div class="sub"><em>Local first.</em> Cloud when it is better.</div>
@@ -296,16 +299,12 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
 <div class="notes" id="notes"></div>
 
 <script>
-  // Placeholder style only while the text is still a {{TOKEN}}.
-  document.querySelectorAll('.ph').forEach(el => { if (!/\{\{.*\}\}/.test(el.textContent)) el.classList.remove('ph'); });
-
-  // Score cells: 48 per row. Filled = round(score % x 48). A value that is not a number leaves dashed empty cells.
-  const N = 48;
-  document.querySelectorAll('.r').forEach(r => {
+  // One cell per decision in this run.
+  document.querySelectorAll('.r[data-rows]').forEach(r => {
     const cells = r.querySelector('.cells');
-    cells.innerHTML = '<i></i>'.repeat(N);
-    const m = r.querySelector('.v').textContent.match(/(\d+(?:\.\d+)?)\s*%/);
-    if (m) cells.dataset.n = Math.round(parseFloat(m[1]) / 100 * N); else cells.classList.add('empty');
+    const total = Number(r.dataset.rows);
+    cells.innerHTML = '<i></i>'.repeat(total);
+    cells.dataset.n = Number(r.dataset.correct);
   });
   function fillCells(slide, on) {
     slide.querySelectorAll('.cells[data-n]').forEach(c => {
@@ -323,7 +322,7 @@ Purpose:   Designed pitch deck for Hand Picked (Local Hack Berlin, AMD x Coperni
     'in-one-line':   [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
     'how-it-works':  [['small', 'Small model', 14], ['mid', 'Bigger model', 34], ['apps', 'Your other apps', 22]],
     'live':          [['small', 'Small model', 14], ['mid', 'Bigger model', 34], ['apps', 'Your other apps', 22]],
-    'compared':      [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],
+    'more-jobs':     [['small', 'Tabs', 14], ['job2', 'Receipts', 14], ['mid', 'Inbox', 14], ['apps', 'Your other apps', 22]],
     'business-case': [['small', 'Job 1', 18], ['job2', 'Job 2', 18], ['apps', 'Your other apps', 22]],
     'next-step':     [['small', 'Trained small model', 12], ['apps', 'Your other apps', 22]],
     'thank-you':     [['small', 'Smallest model', 18], ['apps', 'Your other apps', 22]],

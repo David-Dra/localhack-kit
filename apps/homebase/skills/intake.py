@@ -14,8 +14,11 @@ import importlib.util
 import json
 import re
 import sys
+from contextlib import nullcontext
 from email.utils import parseaddr
 from pathlib import Path
+
+from kit import homebase
 
 APP_DIR = Path(__file__).resolve().parent.parent
 SANDBOX = APP_DIR / "sandbox"
@@ -54,7 +57,7 @@ _spec.loader.exec_module(trust)
 def _cfg():
     from kit.config import load_config
 
-    return load_config()
+    return homebase.current_config() or load_config()
 
 
 def _rel(path: Path) -> str:
@@ -167,21 +170,33 @@ def classify_item(path: str) -> dict:
     Args:
         path: file inside the homebase sandbox
     """
+    return _classify_item(path)
+
+
+def _classify_item(path: str, *, capture_evidence: bool = False, cfg=None) -> dict:
     full = _resolve(path)
     text, headers = _read_text(full)
     flags = trust.scan(text)
     warn = trust.warning(flags)
+    policy = homebase.module(APP_DIR.parent.parent, "handpicked_trust")
+    verified = bool(policy and (capture_evidence or policy.enabled()))
     try:
         from kit import llm
         from kit.prompts import render, schema
 
         block = trust.mark(text, f"{full.parent.name} {full.name}", deep=False)[0]  # scanned just above
         prompt = render(APP_DIR, "_classify", input=block)
-        result = llm.chat_json(_cfg(), [{"role": "user", "content": prompt}], schema(APP_DIR, "_classify"))
+        cfg = cfg or _cfg()
+        if verified and not capture_evidence:
+            policy.require_local_classifier(cfg)
+        with llm.direct_transport() if verified else nullcontext():
+            result = llm.chat_json(cfg, [{"role": "user", "content": prompt}], schema(APP_DIR, "_classify"))
         data = dict(result.data or {})
         if data.get("type") not in TYPES:
             raise ValueError(f"model gave no valid type: {data.get('type')!r}")
-    except Exception:  # model down, bad JSON, no config: the inbox still sorts itself
+    except Exception as error:  # model down, bad JSON, no config: the inbox still sorts itself
+        if capture_evidence:
+            raise ValueError(f"{path}: local classifier failed.") from error
         out = _keyword_classify(text, headers, full.name)
         if any(f["severity"] == "high" for f in flags):
             out.update(type="scam", suggested_actions=[label for label, _ in ACTIONS["scam"]])
@@ -193,6 +208,18 @@ def classify_item(path: str) -> dict:
     out["classified_by"] = "model"
     if warn:
         out["warning"] = warn
+    if (
+        verified
+        and not result.route
+        and result.schema == "enforced"
+        and result.backend != "cloud"
+        and result.reported_model == result.model == cfg.models.get("chat")
+    ):
+        try:
+            out["classification_model"] = result.model
+            out["classifier_signature"] = policy.classifier_signature(cfg)
+        except OSError:
+            pass
     return out
 
 
@@ -313,6 +340,9 @@ def _card(item: dict, info: dict) -> dict:
     }
     if info.get("warning"):
         card["warning"] = info["warning"]
+    for key in ("classification_model", "classifier_signature"):
+        if key in info:
+            card[key] = info[key]
     card["actions"] = [
         {"label": label, "tool": tool, "args": _action_args(tool, item, card)}
         for label, tool in ACTIONS.get(info["type"], [])
@@ -377,6 +407,33 @@ def run_action(card_id: str, index: int) -> dict:
         raise ValueError(f"card '{card_id}' has no action {i} (it has {len(actions)})")
     action = actions[i]
     risk = _risk(str(action.get("tool", "")))
+    root = APP_DIR.parent.parent
+    policy = homebase.module(root, "handpicked_trust")
+    if risk != "blocked" and policy and policy.enabled():
+        try:
+            cfg = homebase.current_config()
+            path = card["path"]
+            unchanged = _item_id(path, _resolve(path)) == card_id
+            permitted = unchanged and risk != "act" and policy.permits(card, cfg, SANDBOX)
+        except (KeyError, OSError, TypeError, ValueError):
+            permitted = False
+        if not permitted:
+            queue = homebase.module(root, "approvals")
+            if queue is None:
+                raise ValueError("The Homebase approval queue is unavailable.")
+            approval = queue.request(action["tool"], action.get("args") or {}, "", source_card=(card_id, i))
+            return {
+                "card": card_id,
+                "tool": action["tool"],
+                "status": approval["status"],
+                "result": approval["result"]
+                or (
+                    "Review this action in the approval queue."
+                    if approval["status"] in queue.OPEN
+                    else f"Approval request {approval['status']}."
+                ),
+                "approval": approval["id"],
+            }
     if risk == "blocked":
         status, result = "refused", f"{action['tool']} is blocked in Homebase and never runs."
     elif risk == "act":

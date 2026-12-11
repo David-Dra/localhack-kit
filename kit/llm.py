@@ -12,7 +12,8 @@ import re
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass, field
 
 import httpx
 import openai
@@ -21,9 +22,21 @@ from kit.config import Config
 
 # Tests swap this for an httpx.Client with a MockTransport. None means a normal network client.
 http_client: httpx.Client | None = None
+_direct_client: ContextVar[httpx.Client | None] = ContextVar("lemonade_direct_client", default=None)
 
 # First request to a model loads it into memory, which can take a while on a laptop.
 TIMEOUT_S = 600.0
+
+
+@contextmanager
+def direct_transport() -> Iterator[None]:
+    """Disable environment proxies and redirects for a caller that has verified its Lemonade endpoint."""
+    with httpx.Client(timeout=TIMEOUT_S, trust_env=False, follow_redirects=False) as direct_client:
+        token = _direct_client.set(http_client if http_client is not None else direct_client)
+        try:
+            yield
+        finally:
+            _direct_client.reset(token)
 
 
 @dataclass
@@ -47,10 +60,18 @@ class Result:
     # "enforced" when the answer was held to the prompt's JSON schema (chat_json), "unsupported" when the backend
     # refused it and the plain request ran instead; None without a schema.
     schema: str | None = None
+    # Keep the response identity separate from the requested model and from Lemonade's routing trace.
+    reported_model: str | None = None
 
     def __post_init__(self) -> None:
         if self.tokens_per_s is None:
             self.tokens_per_s = speed(self.output_tokens, self.ms)
+
+    def public(self) -> dict:
+        """Preserve the kit's response format while using the reported identity for local verification."""
+        response = asdict(self)
+        del response["reported_model"]
+        return response
 
 
 def speed(output_tokens: int | None, ms: int) -> float | None:
@@ -71,7 +92,7 @@ def client(cfg: Config) -> openai.OpenAI:
     return openai.OpenAI(
         base_url=cfg.lemonade_url,
         api_key=os.environ.get("LEMONADE_API_KEY") or "lemonade",  # Lemonade ignores it unless configured
-        http_client=http_client,
+        http_client=_direct_client.get() or http_client,
         max_retries=0,
         timeout=TIMEOUT_S,
     )
@@ -194,6 +215,7 @@ def chat(cfg: Config, messages: list[dict], role: str = "chat", model: str | Non
         output_tokens=usage.completion_tokens if usage else None,
         cached_tokens=getattr(details, "cached_tokens", None),
         route=route,
+        reported_model=resp.model,
         data={"tool_calls": calls} if calls else {},  # only when `tools=` was passed and the model called one
         **performance(cfg, answered),
     )
@@ -244,8 +266,9 @@ def lemonade_get(cfg: Config, path: str) -> dict:
         {"Authorization": f"Bearer {os.environ['LEMONADE_API_KEY']}"} if os.environ.get("LEMONADE_API_KEY") else {}
     )
     try:
-        if http_client is not None:
-            r = http_client.get(url, headers=headers, timeout=5.0)
+        active_client = _direct_client.get() or http_client
+        if active_client is not None:
+            r = active_client.get(url, headers=headers, timeout=5.0)
         else:
             with httpx.Client(timeout=5.0) as c:
                 r = c.get(url, headers=headers)
@@ -428,8 +451,9 @@ def placement(cfg: Config, model: str, *, fresh: bool = False) -> tuple[str | No
 def performance(cfg: Config, model: str) -> dict:
     """Device, backend, time to first token and decode speed of the request that just finished. Lemonade's /stats
     describe its last request, so two apps answering at the same moment can swap numbers."""
-    device, backend = placement(cfg, model)
-    stats = lemonade_get(cfg, "stats")
+    direct = _direct_client.get() is not None
+    device, backend = placement(cfg, model, fresh=direct)
+    stats = {} if direct else lemonade_get(cfg, "stats")
     ttft, tps = stats.get("time_to_first_token"), stats.get("tokens_per_second")
     return {
         "device": device,

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hand Picked · localhack-kit</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    main.wrap {display:block;max-width:60rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+    h1 {font-size:clamp(2rem,6vw,4rem);line-height:1.04;max-width:18ch}
+    .actions {display:flex;flex-wrap:wrap;gap:.7rem;margin:2rem 0 1rem}
+    .choices {display:flex;flex-wrap:wrap;gap:1rem;margin:1.5rem 0}
+    .choices label {display:grid;gap:.35rem;min-width:0;max-width:100%}
+    .choices select {max-width:100%;padding:.55rem;color:var(--fg);background:var(--surface)}
+    .scores {overflow-x:auto} table {width:100%;border-collapse:collapse}
+    th,td {padding:.7rem .45rem;text-align:left;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  </style>
+  <script defer src="handpicked.js"></script>
+</head>
+<body>
+  <header class="topbar"><strong>Hand Picked</strong><nav class="links"><a href="homebase.html">Homebase</a></nav></header>
+  <main class="wrap">
+    <h1>Sort my tabs, downloads and Claude sessions</h1>
+    <p>Compare two local models against your past choices. Each model tries the job twice, first with a short prompt and then with examples and sorting rules.</p>
+    <p id="hardware" class="muted">Checking this computer…</p>
+    <div class="choices">
+      <label>Decisions<select id="dataset"><option value="public">Public demo decisions</option></select></label>
+      <label>First local model<select id="first"></select></label>
+      <label>Second local model<select id="second"></select></label>
+    </div>
+    <p id="availability" class="muted" role="status">Looking for downloaded local models…</p>
+    <div class="actions"><button id="run" disabled>Run comparison</button><button id="replay" class="secondary">Replay saved comparison</button><button id="refresh" class="ghost">Refresh models</button></div>
+    <p id="status" role="status"></p>
+    <section id="results" hidden><h2>Comparison</h2>
+      <p>Scores count items with both the correct action and group. Timing and device are from the harness run.</p>
+      <div class="scores" tabindex="0" role="region" aria-label="Model results"><table><thead><tr>
+        <th>Model</th><th>Raw</th><th>Harness</th><th>s/item</th><th>tokens/s</th><th>Device</th><th>Model size (GB)</th><th>Schema</th>
+      </tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <p id="verdict" aria-live="polite"></p>
+    <p class="muted">Cloud reference · GLM 5.3 flash matched both choices on 58.3% of 48 items, measured 2026-12-10.</p>
+  </main>
+</body>
+</html>
