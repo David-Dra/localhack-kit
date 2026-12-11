@@ -2,20 +2,21 @@
 
 [![CI](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml)
 
-**Your inbox, handled on your own laptop.** Homebase reads your emails, letters and phone photos. It sorts each one and
+**Hand Picked: your inbox, handled on your own laptop.** Hand Picked reads your emails, letters and phone photos. It sorts each one and
 prepares the next step: a reply draft, a payment QR code, a calendar file. A local agent does this with over 100 tools.
 Nothing is paid, and sending or deleting waits for your approval. Wi-Fi can be off.
 
-Homebase is built on **localhack-kit**, a starter kit for AI apps that run only on your own laptop. It is a small Python
+Hand Picked is built on **localhack-kit**, a starter kit for AI apps that run only on your own laptop. It is a small Python
 server (FastAPI) and a plain web page. Every model call goes to [Lemonade](https://lemonade-server.ai), AMD's local
 model server, which can run a model on the NPU, the integrated GPU or the CPU. No cloud APIs, no accounts, no build
 step.
 
-**In progress: Hand Picked**, Homebase's trust check. When may the agent act alone? Hand Picked tests local models on
-your own past choices and picks the smallest one that is good enough. If none is, it says the cloud is better.
-[More below](#hand-picked-homebases-trust-check-in-progress).
+**When may the agent act alone?** Hand Picked tests local models on your own past choices and picks the smallest one
+that is good enough. If none is, it says the cloud is better. The inbox demo is built and runs today (code folder
+`apps/homebase`). The model scorer (#99) is not run yet: its spec and data are in PR #115.
+[More below](#hand-picked-picking-the-model-in-progress).
 
-Try Homebase after [setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event):
+Try the Hand Picked inbox demo after [setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event):
 ```bash
 .venv/bin/python -m kit --app homebase    # then open http://127.0.0.1:8000/homebase.html
 ```
@@ -333,7 +334,7 @@ reason one is missing and the NPU's utilization, plus every model in memory and 
 prints the same as an `INFO hardware` line, and the playground's A/B view shows it per side, so you can compare
 an NPU model with an iGPU one. Files an agent creates or changes in its `sandbox/` are linked on the answer.
 
-### Homebase
+### Hand Picked inbox demo (`apps/homebase`)
 One private inbox for a household: emails, documents and phone photos land in one timeline, and the local agent sorts
 each item and puts an action card under it (pay, reply, file, book). It has 114 tools in 18 groups
 (`apps/homebase/skills/*.py`: email, money, calendar, documents, travel, health and more); `tool_routing: true` picks the 1-3
@@ -348,16 +349,16 @@ user prefers (appointment hours, working days, reply tone) is saved only when th
 http://127.0.0.1:8000/homebase.html (ask box, inbox timeline, tool wall, **▶ Demo reel**). The reel's prompts and what
 each one shows are in [docs/homebase-demo.md](docs/homebase-demo.md).
 
-### Hand Picked: Homebase's trust check (in progress)
+### Hand Picked: picking the model (in progress)
 When may the local agent act alone? The user's own past choices are the right answers. Hand Picked scores local
 models on them (raw, then with a harness: rules, few-shot examples, a JSON schema and one retry) and picks the
 **smallest** model that is good enough: within 5 points of the best local score and close to the cloud score. If no
 local model is good enough, it says "Cloud is better here by N points". A small model that does the job leaves memory
 free for other work. The demo job is sorting tabs, downloads and Claude sessions, scored on 48 real decisions; the
-same flow works for any job with past choices, such as Homebase's inbox types. Specs, data notes and the results
+same flow works for any job with past choices, such as the inbox types in the demo above. Specs, data notes and the results
 format: [apps/hand-picked/README.md](https://github.com/David-Dra/localhack-kit/blob/98-hand-picked/apps/hand-picked/README.md)
 (branch `98-hand-picked`). Work: #99 scorer and harness, #100 page, #101 real run on the AMD laptop, #102 trust check
-in Homebase. The test rows are private and never in git.
+in the inbox demo. The test rows are private and never in git.
 
 ## Capability explorer
 `http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar, or ⌘K): one cheatsheet page to prepare with and
