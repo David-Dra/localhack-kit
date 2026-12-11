@@ -24,7 +24,8 @@ Everything runs offline by default, and the page also works from a phone on the 
 ## Setup (about 15 minutes plus model downloads; do it before the event)
 
 You need: [`gh`](https://cli.github.com) logged in (`gh auth login`) with access to this repo, about 16 GB free
-disk for models, and your git identity set (commits must carry your own name):
+disk for models (about 110 GB with `--bench --big` on `mac`), and your git identity set (commits must carry your own
+name):
 ```bash
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"     # the email on your GitHub account
@@ -289,7 +290,7 @@ On every answer, **↻ another model…** asks the same question again with the 
 machine). The left sidebar lists older sessions; click one to reopen it, `+ New session` to start fresh. Each
 session has its own **Model** (top bar): the list shows the downloaded models that fit the app (an agent needs
 tool calling, snap-sort needs vision), `default` is the profile's. Documents dropped into study-buddy belong to
-the session and are kept in memory, so they are gone after a server restart.
+the session and are kept in `runs/docs.sqlite`, so they survive a restart; deleting the session deletes them.
 
 **Offline guard.** `python -m kit` and `python -m kit.smoke` refuse, inside the kit's own process, every outbound
 connection that doesn't go to this machine, the local network (private ranges, Docker) or the configured Lemonade.

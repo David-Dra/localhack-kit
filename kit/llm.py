@@ -340,6 +340,10 @@ def edit_image(cfg: Config, png: bytes, prompt: str, size: str, model: str | Non
             f"Lemonade is not reachable at {cfg.lemonade_url}. Start the Lemonade app (check with `lemonade status`), "
             f"then retry."
         ) from e
+    finally:
+        # Lemonade keeps the edit model (5.5 GB) loaded until another image model replaces it, so every later chat
+        # answer would share 16 GB with it. Loading it again takes under a second.
+        unload(cfg, name)
     ms = int((time.perf_counter() - t0) * 1000)
     try:
         data = r.json()
