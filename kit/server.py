@@ -60,7 +60,8 @@ class PlaygroundRequest:
 
 @asynccontextmanager
 async def _lifespan(api: FastAPI):
-    """While the server runs: every vault app's inbox folder is watched (files dropped there get filed)."""
+    """While the server runs: every vault app's inbox folder is watched (files dropped there get filed), and Homebase's
+    heartbeat checks for news every `homebase_check_minutes` (settings page; 0 = off)."""
     cfg: Config = api.state.cfg
     try:
         found = list_apps(cfg.root)
@@ -73,9 +74,13 @@ async def _lifespan(api: FastAPI):
     ]
     for w in watchers:
         w.start()
+    beat = homebase.start_heartbeat(cfg.root)
+    api.state.homebase_heartbeat = beat
     yield
     for w in watchers:
         w.stop()
+    if beat:
+        beat.stop()
 
 
 def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
@@ -604,6 +609,93 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     def homebase_demo():
         """The demo reel's prompts from apps/homebase/demo.yaml."""
         return {"prompts": homebase.demo(cfg.root)}
+
+    # ---------- homebase, the proactive part: briefing, notifications, approvals, activity, made files, uploads ----
+    @api.exception_handler(homebase.Unavailable)
+    async def _homebase_missing(_: Request, e: homebase.Unavailable):
+        return JSONResponse({"error": str(e)}, status_code=503)
+
+    @api.get("/api/homebase/briefing", tags=["homebase"])
+    def homebase_briefing(date: str | None = None):
+        """Today's (or `date`'s, YYYY-MM-DD) briefing: {date, greeting, summary, sections: [{title, items: [{text,
+        source, when, priority}]}]}. 503 while apps/homebase/heartbeat.py is missing."""
+        return homebase.briefing(cfg.root, date or None)
+
+    @api.get("/api/homebase/notifications", tags=["homebase"])
+    def homebase_notifications(include_acked: bool = False, limit: int = 50):
+        """The heartbeat's notifications, newest first (seen ones too with include_acked=true)."""
+        return {"notifications": homebase.notifications(cfg.root, max(1, min(limit, 500)), include_acked)}
+
+    @api.post("/api/homebase/notifications/{notification_id}/ack", tags=["homebase"])
+    def homebase_ack(notification_id: str):
+        """Mark one notification as seen."""
+        try:
+            result = homebase.ack(cfg.root, notification_id)
+        except LookupError as e:
+            raise NotFound(f"no notification '{notification_id}'") from e
+        return {"id": notification_id, "acked": True, "notification": result if isinstance(result, dict) else None}
+
+    @api.post("/api/homebase/check", tags=["homebase"])
+    def homebase_check():
+        """Run the heartbeat's check now (the background one runs every homebase_check_minutes); the new
+        notifications."""
+        return {"notifications": homebase.run_check(cfg.root)}
+
+    @api.get("/api/homebase/approvals", tags=["homebase"])
+    def homebase_approvals():
+        """Actions the agent prepared that wait for a yes or no: [{id, tool, args, summary, destination, recipients,
+        content, status, created}]."""
+        return {"approvals": homebase.approvals(cfg.root)}
+
+    @api.post("/api/homebase/approvals/{approval_id}", tags=["homebase"])
+    def homebase_decide(approval_id: str, approve: Annotated[bool, Body(embed=True)]):
+        """Approve ({"approve": true}) or reject one pending action."""
+        try:
+            return homebase.decide(cfg.root, approval_id, approve)
+        except LookupError as e:
+            raise NotFound(f"no pending approval '{approval_id}'") from e
+
+    @api.get("/api/homebase/activity", tags=["homebase"])
+    def homebase_activity(limit: int = 50):
+        """What the agent did lately: its tool calls and checks, newest first."""
+        return {"events": homebase.activity(cfg, max(1, min(limit, 500)))}
+
+    @api.get("/api/homebase/made", tags=["homebase"])
+    def homebase_made():
+        """Files the agent wrote for you (sandbox/outbox, sandbox/out), newest first: [{path, kind:
+        qr|ics|eml|md|csv|png|other, size, modified}]."""
+        return {"files": homebase.made(cfg.root)}
+
+    @api.get("/api/homebase/made/{path:path}", tags=["homebase"])
+    def homebase_made_file(path: str, download: bool = False):
+        """One made file (`path` as /api/homebase/made lists it). Pictures, PDFs and text show in the browser;
+        anything else downloads."""
+        file = homebase.made_file(cfg.root, path)
+        media, inline = homebase.media_type(file)
+        return FileResponse(
+            file,
+            media_type=media,
+            filename=file.name,
+            content_disposition_type="inline" if inline and not download else "attachment",
+            headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"},
+        )
+
+    @api.post("/api/homebase/inbox", tags=["homebase"])
+    async def homebase_inbox(files: list[UploadFile]):
+        """Add photos or files to Homebase's inbox (sandbox/inbox/), e.g. from a phone in LAN mode. At most 20 MB
+        each; names are cleaned and never overwrite a file."""
+        saved, errors = [], {}
+        for i, f in enumerate(files):
+            label = f.filename or f"file {i + 1}"
+            if f.size is not None and f.size > homebase.UPLOAD_MAX_BYTES:
+                errors[label] = f"{label} is over the {homebase.UPLOAD_MAX_BYTES // (1024 * 1024)} MB limit"
+                continue
+            chunks = iter(lambda f=f: f.file.read(1024 * 1024), b"")
+            try:
+                saved.append(await run_in_threadpool(homebase.save_upload, cfg.root, f.filename or "upload", chunks))
+            except ValueError as e:
+                errors[label] = str(e)
+        return {"saved": saved, "errors": errors}
 
     if WEB_DIR.is_dir():
         api.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
