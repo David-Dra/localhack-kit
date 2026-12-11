@@ -38,7 +38,7 @@ def model_says(lemonade, data: dict):
 
 def test_module_shape(intake):
     assert intake.GROUP == "intake"
-    assert [f.__name__ for f in intake.TOOLS] == ["new_items", "classify_item", "process_inbox", "feed"]
+    assert [f.__name__ for f in intake.TOOLS] == ["new_items", "classify_item", "process_inbox", "feed", "run_action"]
 
 
 def test_new_items_then_seen(intake, lemonade):
@@ -109,7 +109,7 @@ def test_process_inbox_writes_cards_and_feed(intake, lemonade):
     assert {"id", "source", "type", "title", "summary", "actions"} <= card.keys()
     assert card["source"] == "inbox" and card["type"] == "scam"
     assert [a["tool"] for a in card["actions"]] == ["check_email", "quarantine_email"]
-    assert card["actions"][0]["args"] == {"path": "inbox/a.txt"}
+    assert card["actions"][0]["args"] == {"id": "a"}
     assert intake.feed(5) == cards
     assert intake.process_inbox() == []  # nothing new
 
