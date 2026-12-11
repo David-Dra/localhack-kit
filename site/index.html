@@ -90,15 +90,15 @@
 
   <section id="trust">
     <h2>Hand Picked: trust you can measure</h2>
-    <p class="sub">When may a local model act alone? Your own past choices are the right answers. Hand Picked scores local models on them, improves the best one with a harness, and picks the winner. It says so when the cloud is better.</p>
+    <p class="sub">When may a local model act alone? Your own past choices are the right answers. Hand Picked scores local models on them, improves them with a harness, and picks the smallest one that is good enough. That leaves memory free for other work. It says so when the cloud is better.</p>
     <ol class="flow">
       <li><div><b>Your job, your data.</b> Example: "sort my tabs, downloads and Claude sessions". The answers are how you sorted them before.</div></li>
       <li><div><b>Hardware check.</b> Chip, memory and NPU, read only.</div></li>
       <li><div><b>Score two local models.</b> Each one sorts the same items. Count how often it matches you.</div></li>
       <li><div><b>Add a harness.</b> Your rules, a few examples, a fixed JSON format and one retry. Score again.</div></li>
-      <li><div><b>Pick, or say no.</b> The best local model wins if it is close to the cloud. If not, Hand Picked says: the cloud is better here.</div></li>
+      <li><div><b>Pick the smallest, or say no.</b> The smallest model that scores close to the best one and close to the cloud wins. If none does, Hand Picked says: the cloud is better here.</div></li>
     </ol>
-    <p class="sub" style="margin-top:28px">AMD GAIA's Hardware Advisor picks a model by memory. Hand Picked picks by measured results on your own data. In Homebase it decides which kinds of items the agent may handle alone.</p>
+    <p class="sub" style="margin-top:28px">AMD GAIA's Hardware Advisor picks a model that fits in memory. Hand Picked picks the smallest model that does your job, measured on your own data. Sorting tabs is only the example: it works for any job where you have past choices. In Homebase it decides which kinds of items the agent may handle alone.</p>
     <table>
       <thead><tr><th>Reference: cloud model on the same 48 sorting decisions</th><th class="num">Action</th><th class="num">Group</th><th class="num">Both right</th></tr></thead>
       <tbody>
