@@ -77,6 +77,11 @@ def test_recording_route(client):
     assert body["recorded"] == "2026-12-11T16:00:00" and body["runs"] == [run]
     (d / "demo-recording.json").write_text("{broken")
     assert c.get("/api/homebase/recording").json()["runs"] == []
+    for value in ([], None):
+        (d / "demo-recording.json").write_text(json.dumps(value))
+        response = c.get("/api/homebase/recording")
+        assert response.status_code == 200
+        assert response.json() == {"recorded": None, "runs": []}
 
 
 def test_routing_page_is_linked():

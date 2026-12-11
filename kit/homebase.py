@@ -99,7 +99,9 @@ def recording(root: Path) -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"recorded": None, "runs": []}
-    runs = data.get("runs") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return {"recorded": None, "runs": []}
+    runs = data.get("runs")
     return {"recorded": data.get("recorded"), "runs": runs if isinstance(runs, list) else []}
 
 
