@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!--
+Author:    rhaveen-sa
+Version:   0.2.0
+Filename:  pitch_plain.html
+Pathname:  pitch/pitch_plain.html
+Purpose:   Generated from pitch/pitch.md by pitch/build_html.py; do not edit by hand.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>Hand Picked pitch</title><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0f172a;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.slide{display:none;position:absolute;inset:0;margin:auto;width:min(100vw,177.78vh);height:min(56.25vw,100vh);
+background:#fff;color:#0f172a;padding:5vh 6vh;overflow:hidden;font-size:min(2.1vw,3.7vh)}
+.slide.on{display:block}.slide.title{background:linear-gradient(135deg,#1e3a8a,#0f766e);color:#fff}
+.slide.title h1{font-size:2.6em;margin-top:18vh}.slide.title code{color:#fff;background:rgba(255,255,255,.15)}
+h1{font-size:1.9em;margin:.2em 0 .4em}h2{font-size:1.45em;margin:.1em 0 .6em;color:#1e3a8a}.title h2{color:#a7f3d0}
+em{color:#0f766e;font-style:normal}.title em{color:#a7f3d0}strong{color:#b91c1c}.title strong{color:#fde68a}
+table{border-collapse:collapse;width:100%;font-size:.78em;margin:.4em 0}th,td{border-bottom:1px solid #cbd5e1;padding:.35em .5em;text-align:left}
+th{background:#e2e8f0}pre{background:#0f172a;color:#e2e8f0;padding:.6em 1em;border-radius:8px;font-size:.62em;line-height:1.25;margin:.2em 0}
+code{background:#e2e8f0;padding:0 .2em;border-radius:4px}pre code{background:none;padding:0}li{margin:.25em 0}
+.notes{display:none;position:absolute;left:0;right:0;bottom:0;background:#fef3c7;color:#78350f;font-size:.6em;padding:.6em 1em}
+body.shownotes .notes{display:block}.num{position:absolute;right:2vh;bottom:1.5vh;font-size:.55em;color:#64748b}
+</style></head><body><section class="slide title"><h1>Hand Picked</h1>
+<h2>You have an AI laptop. Which model should do this job?</h2>
+<p>Model lists show size and RAM. They do not show if a model does <em>your</em> job well.</p>
+<p>So you take the biggest model that fits. Or you send your private data to the cloud.</p>
+<p>Local Hack Berlin · AMD x Copernicus · 11 Dec 2026</p><div class="notes">20 s. Ask the room: &quot;Who has more than 20 tabs open right now?&quot; Wait for hands. Our example job: sort my tabs and downloads. A model that fits in RAM can still do the job badly. And the biggest model that fits takes RAM from everything else.</div><div class="num">1</div></section><section class="slide"><h2>Local first. Cloud when it is better.</h2>
+<p>Hand Picked tests local models on your own past choices and picks the smallest one that does the job well. You made those choices by hand, so they are the right answers.</p>
+<p>A small model with a harness can do one job as well as a big one. The RAM it does not use stays free for other work.</p>
+<p>If no local model is good enough, Hand Picked says so.</p><div class="notes">15 s. Example row (neutral, from the few-shot set): a YouTube tab &quot;Inference Engines explained in 10min&quot;. I sorted it as learn, AI &amp; agents.</div><div class="num">2</div></section><section class="slide"><h2>Live demo: the Hand Picked inbox</h2>
+<p>One private inbox. A local agent sorts it.</p>
+<p>Ask: "What needs my attention today?" · "Process my inbox." · "Is the mail from my bank real?"</p>
+<p>It drafts replies, payments and bookings. You decide: nothing is sent or paid. Risky steps wait for your approval.</p>
+<p>Demo inbox: 157 fictional mails, 42 unread. Emails, documents and phone photos in one place.</p><div class="notes">40 s. Live demo or the video of the Hand Picked inbox (fictional owner Sam Rivera). If it fails, go on to the scores slide.</div><div class="num">3</div></section><section class="slide"><h2>How it works</h2>
+<ol>
+<li>Score on your own choices: 48 of my real tab and download decisions, sorted by hand. Two local models.</li>
+<li>Add a harness (examples and output rules) and score again.</li>
+<li>Pick the smallest model close to the best score. If no local model is good enough, say an honest no: use the cloud.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Score (action and group both right)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local models, raw and with harness</td>
+<td>Not run yet</td>
+</tr>
+<tr>
+<td>Cloud reference (GLM 5.3 flash, measured 10 Dec)</td>
+<td>58.3 %</td>
+</tr>
+</tbody>
+</table>
+<p>The local run sends nothing to the cloud.</p><div class="notes">15 s. The local run has not finished yet: say so plainly. Cloud reference: GLM 5.3 flash, v1 rules, same 48 rows, measured 2026-12-10 (source: app/data/cloud_reference.json). If apps/hand-picked/RESULTS.md has numbers before the pitch, put them in.</div><div class="num">4</div></section><section class="slide"><h2>Other tools pick by size. Hand Picked picks by results.</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>How it helps you choose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DreamServer</td>
+<td>Installs a full local AI stack</td>
+</tr>
+<tr>
+<td>ODS</td>
+<td>Installs a stack</td>
+</tr>
+<tr>
+<td>GAIA Hardware Advisor</td>
+<td>Picks a model that fits your RAM</td>
+</tr>
+<tr>
+<td><strong>Hand Picked</strong></td>
+<td>Picks the smallest model that does your job well, measured on your own choices</td>
+</tr>
+</tbody>
+</table>
+<p>We build on GAIA. GAIA says what fits. Hand Picked says what is enough.</p><div class="notes">10 s. Not a rival to GAIA: an extension of its Hardware Advisor. GAIA uses a 70 % RAM rule.</div><div class="num">5</div></section><section class="slide"><h2>Why a company buys AI laptops</h2>
+<ul>
+<li>IT gets a score for each job before it moves the job to the laptop.</li>
+<li>Jobs that run locally keep private data on the laptop.</li>
+<li>The smallest model that passes runs the job. RAM stays free for other work. Volume jobs have no cloud bill.</li>
+<li>Where the cloud is better, you see by how much.</li>
+</ul><div class="notes">15 s.</div><div class="num">6</div></section><section class="slide"><h2>Next step: make the small model better with your own data</h2>
+<p>Your past choices are a test set today. Tomorrow they are training data for the smallest model.</p>
+<ul>
+<li>I have 236 sorted rows for training.</li>
+<li>Our distil labs pipeline is ready. In an earlier project (FieldProof, a different task) it took a small model from 0.7 % to 89.6 %.</li>
+<li>Training needs an upload. Only with your consent.</li>
+</ul><div class="notes">10 s. FieldProof is an earlier project with a different task. Say so. Not done today.</div><div class="num">7</div></section><section class="slide"><h1>Hand Picked</h1>
+<h2>Local first. Cloud when it is better.</h2>
+<p>Thank you, AMD and Copernicus · Questions welcome</p><div class="notes">5 s. Questions welcome.</div><div class="num">8</div></section><script>
+const s=[...document.querySelectorAll('.slide')];let i=Math.max(0,Math.min(s.length-1,(parseInt(location.hash.slice(1))||1)-1));
+function show(){s.forEach((e,k)=>e.classList.toggle('on',k===i));location.hash=i+1}
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))i=Math.min(s.length-1,i+1);
+else if(['ArrowLeft','PageUp'].includes(e.key))i=Math.max(0,i-1);else if(e.key==='Home')i=0;else if(e.key==='End')i=s.length-1;
+else if(e.key==='n'||e.key==='N')document.body.classList.toggle('shownotes');
+else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+else return;show()});document.addEventListener('click',e=>{i=e.clientX<innerWidth/3?Math.max(0,i-1):Math.min(s.length-1,i+1);show()});show();
+</script></body></html>
