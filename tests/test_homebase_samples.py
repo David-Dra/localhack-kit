@@ -106,6 +106,11 @@ def test_travel_bookings_to_calendar(sk):
     assert "type: hotel" in hotel and "2026-12-23 14:00" in hotel and "2027-01-03 11:00" in hotel
     tr.add_trip_to_calendar("06-flight-booking")
     assert "Lisbon" in (sk["box"] / "calendar.ics").read_text(encoding="utf-8")
+    added = tr.add_trip_to_calendar("07-hotel-booking")
+    assert "Hotel stay (CA-55120) at 2026-12-23 14:00" in added
+    cal = (sk["box"] / "calendar.ics").read_text(encoding="utf-8")
+    assert "SUMMARY:Hotel stay (CA-55120)" in cal
+    assert "DTSTART:20261223T140000Z" in cal and "DTEND:20270103T110000Z" in cal
 
 
 # ---------- documents ----------
