@@ -323,3 +323,9 @@ def meter_reading(kind: str, value: float, date: str = "") -> str:
 
 
 TOOLS = [warranties, return_windows, draft_return_request, contract_renewals, draft_cancellation, meter_reading]
+RISK = {
+    "warranties": "prepare",  # also stores them in home.json
+    "draft_return_request": "prepare",
+    "draft_cancellation": "prepare",
+    "meter_reading": "prepare",
+}

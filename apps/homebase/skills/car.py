@@ -199,3 +199,4 @@ def car_costs(months: int = 12) -> str:
 
 
 TOOLS = [log_fuel, service_due, parking_fine, car_costs]
+RISK = {"log_fuel": "prepare", "parking_fine": "prepare"}  # the rest only read

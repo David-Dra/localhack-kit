@@ -151,3 +151,9 @@ def export_notes(tag: str = "") -> str:
 
 
 TOOLS = [write_note, find_notes, append_to_note, list_notes, note_from_transcript, export_notes]
+RISK = {
+    "write_note": "prepare",
+    "append_to_note": "prepare",
+    "note_from_transcript": "prepare",
+    "export_notes": "prepare",
+}

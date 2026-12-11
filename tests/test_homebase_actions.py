@@ -106,3 +106,13 @@ def test_run_action_records_failure(intake):
         intake.run_action("c1", 5)
     with pytest.raises(ValueError):
         intake.run_action("missing", 0)
+
+
+def test_run_action_never_runs_act_or_blocked_tools(intake):
+    card = {"id": "c2", "actions": [{"label": "Quarantine", "tool": "quarantine_email", "args": {"id": INVOICE}}]}
+    card["actions"].append({"label": "Pay", "tool": "pay_now", "args": {"invoice": INVOICE}})
+    (intake.SANDBOX / "feed.jsonl").write_text(json.dumps(card) + "\n")
+    held = intake.run_action("c2", 0)
+    assert held["status"] == "needs_approval" and "call quarantine_email itself" in held["result"]
+    assert (intake.SANDBOX / "mail" / f"{INVOICE}.eml").is_file()
+    assert intake.run_action("c2", 1)["status"] == "refused"

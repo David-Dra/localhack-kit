@@ -172,7 +172,7 @@
     {
       id: "platform", title: "Pages and platform", intro: "Around the apps: the other pages, what keeps data on the machine, and team tools.",
       items: [
-        { icon: "🏠", name: "Homebase page", line: "A private inbox: emails, documents and photos in one timeline, each with an action card; 106 tools in 17 groups.",
+        { icon: "🏠", name: "Homebase page", line: "A private inbox: emails, documents and photos in one timeline, each with an action card; 111 tools in 17 groups.",
           how: "`python -m kit --app homebase`, then `/homebase.html`: ask box, inbox timeline, tool wall, ▶ Demo reel. Nothing is sent or paid.",
           api: "`GET /api/homebase/tools`, `GET /api/homebase/feed`, `GET /api/homebase/demo`", files: "`web/homebase.html`, `apps/homebase/`" },
         { icon: "🧪", name: "Prompt playground", line: "Two prompts or two models on the same input, side by side, with time and tokens.",

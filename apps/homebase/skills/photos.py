@@ -192,3 +192,4 @@ def strip_metadata(path: str) -> str:
 
 
 TOOLS = [list_photos, read_photo_text, describe_photo, photo_to_document, blur_faces_in_photo, strip_metadata]
+RISK = {"photo_to_document": "prepare", "blur_faces_in_photo": "prepare", "strip_metadata": "prepare"}
