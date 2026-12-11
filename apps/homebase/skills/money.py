@@ -92,8 +92,18 @@ def _resolve(source: str) -> Path:
     for c in candidates:
         if c.is_file():
             return c
+    # A small model guesses names like 'docs/electricity_invoice.txt': name the files that share a word with it.
+    words = [w for w in re.split(r"[^a-z0-9]+", src.lower()) if len(w) > 3 and w not in {"docs", "mail", "invoice"}]
+    near = sorted(
+        f"{p.parent.name}/{p.name}" if p.parent.name == "docs" else p.stem
+        for d in ("mail", "docs")
+        if _safe(d).is_dir()
+        for p in _safe(d).iterdir()
+        if p.is_file() and any(w in p.name.lower() for w in words)
+    )
+    hint = f"; did you mean: {', '.join(near)}" if near else ""
     raise ValueError(
-        f"no email or doc called '{source}'; use an email id from the inbox or a path like 'docs/bill.txt'"
+        f"no email or doc called '{source}'; use an email id from the inbox or a path like 'docs/bill.txt'{hint}"
     )
 
 
