@@ -1,27 +1,28 @@
-# localhack-kit
+# Hand Picked
 
 [![CI](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml)
 
-**Pitch:** [open the deck](https://htmlpreview.github.io/?https://github.com/David-Dra/localhack-kit/blob/main/pitch/pitch.html) · [PDF](pitch/pitch.pdf) · [2-minute script](pitch/pitch_script_2min.md)
+**A private inbox that runs on your laptop.** Sort emails, documents, and phone photos with a local AI agent. Review the reply drafts, payment QR codes, and calendar files it prepares.
 
-**Hand Picked: your inbox, handled on your own laptop.** Hand Picked reads your emails, letters and phone photos. It sorts each one and
-prepares the next step: a reply draft, a payment QR code, a calendar file. A local agent does this with over 100 tools.
-Nothing is paid, and sending or deleting waits for your approval. Wi-Fi can be off.
+[Run the inbox demo](#run-the-inbox-demo) · [How model selection works](#model-selection-benchmark) · [Pitch deck PDF](pitch/pitch.pdf) · [2-minute script](pitch/pitch_script_2min.md)
 
-Hand Picked is built on **localhack-kit**, a starter kit for AI apps that run only on your own laptop. It is a small Python
-server (FastAPI) and a plain web page. Every model call goes to [Lemonade](https://lemonade-server.ai), AMD's local
-model server, which can run a model on the NPU, the integrated GPU or the CPU. No cloud APIs, no accounts, no build
-step.
+![Hand Picked inbox demo: the GAIA routing view shows the selected skill groups, calls to local tools, and the answer for a household request.](docs/images/routing-run.png)
 
-**When may the agent act alone?** Hand Picked tests local models on your own past choices and picks the smallest one
-that is good enough. If none is, it says the cloud is better. The inbox demo is built and runs today (code folder
-`apps/homebase`). The model scorer (#99) is not run yet: its spec and data are in PR #115.
-[More below](#hand-picked-picking-the-model-in-progress).
+Hand Picked was built for Local Hack Berlin with AMD and Copernicus. The [Homebase inbox](#hand-picked-inbox-demo-appshomebase) uses AMD GAIA to choose relevant tools and [Lemonade](https://lemonade-server.ai) to run the model locally. Sending or deleting waits for your approval.
 
-Try the Hand Picked inbox demo after [setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event):
+## Run the inbox demo
+
+After [setting up localhack-kit](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event), run this command from the repo root.
+
 ```bash
-.venv/bin/python -m kit --app homebase    # then open http://127.0.0.1:8000/homebase.html
+.venv/bin/python -m kit --app homebase
 ```
+
+Open [Homebase](http://127.0.0.1:8000/homebase.html) and select **Demo reel**, or ask “What needs my attention today?” in the fictional inbox. Open the [routing view](http://127.0.0.1:8000/routing.html) to follow the model, selected skill groups, and tool calls.
+
+## About localhack-kit
+
+Hand Picked runs on **localhack-kit**, a starter kit for building offline AI apps with FastAPI, plain HTML and JavaScript, and local models served by Lemonade.
 
 The kit also has eleven example apps, a prompt playground, a model benchmark and building blocks for your own app
 (copy a folder, edit a prompt):
@@ -356,20 +357,19 @@ route one request, live (**Route it**) or as a replay of a recorded run (**▶ P
 the model Lemonade's router picked, the 1-3 skill groups out of 18, each tool it called in order (out of 114), what each tool got
 and gave back, and the answer. Below that is a wall of all 114 tools, showing which ones the recorded runs used.
 
-![Routing view: a request routed by the AMD GAIA agent to Calendar, Email and Health, four numbered tool calls and the answer](docs/images/routing-run.png)
-
 ![The whole routing page: the same run, the tool inputs and outputs, and the wall of all 114 tools](docs/images/routing-full-page.png)
 
-### Hand Picked: picking the model (in progress)
-When may the local agent act alone? The user's own past choices are the right answers. Hand Picked scores local
-models on them (raw, then with a harness: rules, few-shot examples, a JSON schema and one retry) and picks the
-**smallest** model that is good enough: within 5 points of the best local score and close to the cloud score. If no
-local model is good enough, it says "Cloud is better here by N points". A small model that does the job leaves memory
-free for other work. The demo job is sorting tabs, downloads and Claude sessions, scored on 48 real decisions; the
-same flow works for any job with past choices, such as the inbox types in the demo above. Specs, data notes and the results
-format: [apps/hand-picked/README.md](https://github.com/David-Dra/localhack-kit/blob/98-hand-picked/apps/hand-picked/README.md)
-(branch `98-hand-picked`). Work: #99 scorer and harness, #100 page, #101 real run on the AMD laptop, #102 trust check
-in the inbox demo. The test rows are private and never in git.
+### Model selection benchmark
+
+The upcoming benchmark uses past decisions to find the smallest local model that can do a specific job. The first job is sorting browser tabs, downloads, and Claude sessions into an **action** and a **group**.
+
+| Step | What the benchmark checks |
+| --- | --- |
+| Baseline | Score Qwen3.5 0.8B and 4B on the same labelled decisions with a short prompt. |
+| Guided run | Add sorting rules, examples, a JSON schema, and one retry. Count a decision as correct when both the action and group match. |
+| Recommendation | Pick the smallest model within five percentage points of both the best local score and the saved cloud reference. Report when the local models fall short. |
+
+The saved GLM 5.3 flash reference matched both labels on **58.3% of 48 decisions** on 10 December 2026. A separate rules-only M4 Mac run used 60 decisions. The AMD comparison is pending. See the [benchmark design](apps/hand-picked/README.md) and [cloud reference data](apps/hand-picked/samples/cloud_reference.json).
 
 ## Capability explorer
 `http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar, or ⌘K): one cheatsheet page to prepare with and
