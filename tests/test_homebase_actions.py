@@ -83,6 +83,15 @@ def test_mail_card_args(intake):
     assert task["text"] == "A letter" and task["due"] == "2026-12-24"
 
 
+@pytest.mark.parametrize("kind", ["invoice", "scam"])
+def test_invalid_iban_is_flagged_on_card_and_has_no_payment_action(intake, kind):
+    name = "136-glaserei-invoice.eml"
+    shutil.copy(SAMPLES / "mail" / name, intake.SANDBOX / "mail" / name)
+    card = intake._card({"id": "bad-iban", "source": "mail", "path": f"mail/{name}"}, _info(kind))
+    assert card["invalid_iban"] is True
+    assert "payment_qr" not in {action["tool"] for action in card["actions"]}
+
+
 def test_run_action_end_to_end(intake, monkeypatch):
     kinds = {f"mail/{INVOICE}.eml": "invoice", f"mail/{NEWSLETTER}.eml": "newsletter"}
     monkeypatch.setattr(intake, "classify_item", lambda path: _info(kinds[path]))

@@ -211,16 +211,19 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         }
 
     @api.get("/api/handpicked/replay")
-    async def handpicked_replay(request: Request):
+    async def handpicked_replay(request: Request, bundled: bool = False):
         local_request(request)
+        recorded = cfg.root / "apps/hand-picked/samples/public_run.json"
         try:
-            return json.loads(last_score.read_text(encoding="utf-8"))
+            if not bundled:
+                try:
+                    return json.loads(last_score.read_text(encoding="utf-8"))
+                except FileNotFoundError:
+                    pass
+            return {**json.loads(recorded.read_text(encoding="utf-8")), "bundled": True}
         except FileNotFoundError:
-            recorded = cfg.root / "apps/hand-picked/samples/public_run.json"
-            if recorded.is_file():
-                return {**json.loads(recorded.read_text(encoding="utf-8")), "bundled": True}
             raise HTTPException(404, "There is no saved comparison on this computer yet.") from None
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError):
             raise HTTPException(409, "The saved run could not be read. Run the comparison again.") from None
 
     @api.post("/api/handpicked/run")

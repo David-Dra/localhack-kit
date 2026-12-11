@@ -261,7 +261,7 @@ def _risk(name: str) -> str:
     return "read"
 
 
-def _invoice_fields(item: dict) -> dict:
+def _invoice_fields(item: dict) -> tuple[dict, bool]:
     """payee/iban/amount/reference/bic for payment_qr, read with the money skill's invoice parser."""
     money = _skill_modules().get("money")
     info = {}
@@ -280,7 +280,7 @@ def _invoice_fields(item: dict) -> dict:
         "amount": amount,
         "reference": str(info.get("reference", "")),
         "bic": str(info.get("bic", "")),
-    }
+    }, bool(info.get("iban_invalid"))
 
 
 def _action_args(tool: str, item: dict, card: dict) -> dict:
@@ -291,8 +291,6 @@ def _action_args(tool: str, item: dict, card: dict) -> dict:
     source = email_id if is_mail else path
     if tool == "extract_invoice":
         return {"source": source}
-    if tool == "payment_qr":
-        return _invoice_fields(item)
     if tool in ("draft_unsubscribe", "add_trip_to_calendar"):
         return {"email_id": email_id}
     if tool in ("check_email", "quarantine_email"):
@@ -343,9 +341,13 @@ def _card(item: dict, info: dict) -> dict:
     for key in ("classification_model", "classifier_signature"):
         if key in info:
             card[key] = info[key]
+    fields, invalid_iban = _invoice_fields(item) if card["type"] in ("invoice", "scam") else ({}, False)
+    if invalid_iban:
+        card["invalid_iban"] = True
     card["actions"] = [
-        {"label": label, "tool": tool, "args": _action_args(tool, item, card)}
+        {"label": label, "tool": tool, "args": fields if tool == "payment_qr" else _action_args(tool, item, card)}
         for label, tool in ACTIONS.get(info["type"], [])
+        if tool != "payment_qr" or not invalid_iban
     ]
     return card
 

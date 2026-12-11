@@ -16,6 +16,7 @@ function updateControls() {
   element("run").disabled = comparing || loadingModels || !candidates.length;
   element("refresh").disabled = comparing || loadingModels;
   element("replay").disabled = comparing;
+  element("demo").disabled = comparing;
   element("dataset").disabled = comparing || loadingModels;
 }
 
@@ -92,11 +93,92 @@ function showRows(models) {
   element("results").hidden = !models.length;
 }
 
-async function compare(replay) {
+function add(parent, tag, text) {
+  const child = document.createElement(tag);
+  if (text) child.textContent = text;
+  parent.append(child);
+  return child;
+}
+
+function showRace(data, replay) {
+  const grid = element("race-models");
+  grid.replaceChildren();
+  const models = data.models;
+  element("race").hidden = data.dataset?.kind !== "public" || !models.length || !models.every(model => {
+    const matches = model.harness.exact_matches;
+    return Array.isArray(matches) && matches.length === data.rows && matches.every(value => typeof value === "boolean");
+  });
+  if (element("race").hidden) return;
+  const animate = replay && typeof Element.prototype.animate === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const model of models) {
+    const lane = add(grid, "article");
+    add(lane, "h3", model.model);
+    if (model.model === data.verdict.model) {
+      lane.dataset.picked = "";
+      add(lane, "span", "Picked").className = "badge";
+    }
+    if (model.harness.device) add(lane, "span", model.harness.device).className = "badge";
+    const matches = model.harness.exact_matches;
+    const total = matches.filter(Boolean).length;
+    const score = add(lane, "p");
+    add(score, "span", total + " of " + matches.length + " matched").className = "race-score-label";
+    const counter = add(score, "strong", (animate ? 0 : total) + "/" + matches.length + " matched");
+    counter.setAttribute("aria-hidden", "true");
+    const lanes = add(lane, "div");
+    lanes.className = "race-lanes";
+    const columns = ["Matched", "Missed"].map(label => {
+      const column = add(lanes, "div");
+      add(column, "strong", label);
+      return add(column, "ul");
+    });
+    columns[0].dataset.match = "";
+    let correct = 0;
+    matches.forEach((match, index) => {
+      const card = add(columns[match ? 0 : 1], "li", String(index + 1));
+      card.setAttribute("aria-label", "Decision " + (index + 1));
+      if (!animate) return;
+      const delay = 85 * index;
+      card.animate([{transform: "translateY(-.45rem)", opacity: 0}, {transform: "none", opacity: 1}],
+        {duration: 210, delay, easing: "ease-out", fill: "backwards"});
+      setTimeout(() => {
+        if (!counter.isConnected) return;
+        if (match) correct += 1;
+        counter.textContent = correct + "/" + matches.length + " matched";
+      }, delay + 210);
+    });
+  }
+}
+
+function showReference(data) {
+  const {models, verdict, cloud} = data;
+  const reference = element("cloud-reference");
+  reference.hidden = !Number.isFinite(cloud?.both);
+  if (!reference.hidden) {
+    reference.textContent = "Cloud reference · " + percent(cloud.both) + " matched"
+      + (cloud.measured ? " · measured " + cloud.measured : "");
+  }
+  const picked = models.find(model => model.model === verdict.model);
+  const largest = Math.max(...models.map(model => model.ram_gb));
+  const savings = element("size-savings");
+  savings.hidden = verdict.kind !== "local" || !Number.isFinite(verdict.ram_saved_gb) || !Number.isFinite(largest)
+    || !Number.isFinite(picked?.ram_gb);
+  if (!savings.hidden) {
+    element("size-label").textContent = gb(picked.ram_gb) + " picked vs " + gb(largest)
+      + " largest · " + (verdict.ram_saved_gb > 0 ? gb(verdict.ram_saved_gb) + " less estimated model memory" : "no model memory savings");
+    element("size-meter").max = largest;
+    element("size-meter").value = picked.ram_gb;
+  }
+}
+
+async function compare(replay, bundled = false) {
   comparing = true;
   updateControls();
   element("verdict").textContent = "";
   element("why").textContent = "";
+  element("race").hidden = true;
+  element("race-models").replaceChildren();
+  element("cloud-reference").hidden = true;
+  element("size-savings").hidden = true;
   element("status").textContent = replay ? "Reading the saved run…" : "Scoring the local models…";
   showRows([]);
   let active = true;
@@ -110,11 +192,13 @@ async function compare(replay) {
   }
   if (!replay) setTimeout(poll, 800);
   try {
-    const data = replay ? await load("/api/handpicked/replay") : await load("/api/handpicked/run", {
+    const data = replay ? await load("/api/handpicked/replay" + (bundled ? "?bundled=true" : "")) : await load("/api/handpicked/run", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({dataset: element("dataset").value})
     });
     showRows(data.models);
+    showRace(data, replay);
+    showReference(data);
     const origin = data.bundled ? "Bundled recorded comparison" : replay ? "Saved comparison" : "Comparison complete";
     element("status").textContent = [origin, data.dataset?.label, data.rows + " items"].filter(Boolean).join(" · ");
     const v = data.verdict;
@@ -134,6 +218,7 @@ async function compare(replay) {
 }
 element("run").onclick = () => compare(false);
 element("replay").onclick = () => compare(true);
+element("demo").onclick = () => compare(true, true);
 element("refresh").onclick = refreshModels;
 refreshModels();
 load("/api/hardware").then(hw => {
