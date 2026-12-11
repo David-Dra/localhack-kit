@@ -1,10 +1,14 @@
-# Hand Picked (in progress)
+# Hand Picked: Homebase's trust check (in progress)
 
 **Local first. Cloud when it is better.**
 
-Your own hand-made choices are the right answers. Hand Picked scores local models on them, improves the best one with a harness, and picks the winner. It says honestly when the cloud is better.
+Homebase acts on your inbox with a local agent. Hand Picked answers the question before that: **may the local model act alone on this kind of item?**
 
-GAIA's Hardware Advisor picks a model by RAM. Hand Picked picks by measured results on your own data. In Homebase it becomes the trust check: the agent acts alone only where the local model is proven to decide like you.
+Your own hand-made choices are the right answers. Hand Picked scores local models on them, improves the best one with a harness, and picks the winner. It says honestly when the cloud is better. Item types where the model matches you go to Homebase's agent; the rest go to your approval.
+
+GAIA's Hardware Advisor picks a model by RAM. Hand Picked picks by measured results on your own data.
+
+Demo data today: Rhaveen's own tab and download sorting (real, scrubbed). The same scorer works on Homebase's `_classify` types once the user has labelled past items (#102).
 
 No `app.yaml` yet, so the kit does not list this folder as an app.
 
