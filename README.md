@@ -16,8 +16,11 @@ Everything runs offline by default, and the page also works from a phone on the 
 
 **Contents:** [Setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event) ·
 [Profiles](#profiles-one-file-per-kind-of-machine) · [Capabilities](#capabilities) · [Example apps](#example-apps) ·
-[Make your own app](#make-your-own-app) · [Tests](#tests) · [Troubleshooting](#troubleshooting)
+[Capability explorer](#capability-explorer) · [Make your own app](#make-your-own-app) · [Tests](#tests) ·
+[Troubleshooting](#troubleshooting)
 
+> **Cheatsheet:** with the kit running, open `http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar):
+> every capability, app, tool and API route, and how Lemonade works, on one filterable page.
 > Teammates and coding agents: the rules are in [AGENTS.md](AGENTS.md).
 > On the day: [docs/hackathon-day.md](docs/hackathon-day.md). Showing the kit to judges: [docs/demo.md](docs/demo.md).
 
@@ -161,6 +164,8 @@ An app picks one with `entry:` in its `app.yaml`, and an input widget with `ui:`
 | `agent` | request → the model calls your Python functions (`tools.py`) until done; every step is shown | `text` |
 | `imagegen` | description → generated image | `text` |
 | `grounded` | question → answer only from a reference the app ships in `knowledge/`, citing `[S3]`-style sections. **CAG** (whole reference in a fixed prompt prefix, KV-cached by Lemonade) when it fits, else **RAG** (embedding retrieval) | `text` |
+| `vault` | dropped documents → filed into named folders; questions → the document, its file and the passage; deadlines tracked | `vault` |
+| `data` | a CSV + a question in plain words → one read-only SELECT → answer, SQL, rows and a chart | `table` |
 
 ## Example apps
 | App | What it does |
@@ -307,6 +312,20 @@ The **⚡ chip** in the top bar opens the hardware panel. It lists the processor
 reason one is missing and the NPU's utilization, plus every model in memory and its device. `python -m kit.smoke`
 prints the same as an `INFO hardware` line, and the playground's A/B view shows it per side, so you can compare
 an NPU model with an iGPU one. Files an agent creates or changes in its `sandbox/` are linked on the answer.
+
+## Capability explorer
+`http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar, or ⌘K): one cheatsheet page to prepare with and
+keep open on the day.
+- **The kit:** every app type, example app, building block, 🛠 tool, page and kit API route. Each one says how to
+  reach it, which models it needs (switch the profile to see the `mac`, `ryzen` or `cpu` models), its files and
+  its setup.
+- **Lemonade:** how a request reaches the GPU, NPU or CPU; models, recipes and backends; loading and memory; the CLI
+  and REST API; which chat model to pick, with measured speeds; troubleshooting; and a checklist for the day.
+- **This machine:** a live panel showing the active profile, its models, the devices and what is missing.
+- **Filter:** searches all of it, e.g. `NPU`, `offline`, `pull` or `photo`.
+
+The content is plain data in `web/explorer.js`. `tests/test_explorer.py` fails when an app type, app, tool, API
+route or profile model is missing from it, so a new feature also needs a line there.
 
 ## Prompt playground
 `http://127.0.0.1:8000/playground.html`: pick an app, then two prompt files **or** two models, give one input,
