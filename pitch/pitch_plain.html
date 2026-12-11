@@ -26,88 +26,92 @@ body.shownotes .notes{display:block}.num{position:absolute;right:2vh;bottom:1.5v
 <h2>You have an AI laptop. Which model should do this job?</h2>
 <p>Model lists show size and RAM. They do not show if a model does <em>your</em> job well.</p>
 <p>So you take the biggest model that fits. Or you send your private data to the cloud.</p>
-<p>Local Hack Berlin · AMD x Copernicus · 11 Dec 2026</p><div class="notes">0:00–0:17. Hands up if you have more than twenty tabs open. I do too. My laptop can run several AI models. The model list tells me what fits in memory. Which one can actually sort those tabs?</div><div class="num">1</div></section><section class="slide"><h2>Local first. Cloud when it is better.</h2>
+<p>Local Hack Berlin · AMD x Copernicus · 11 Dec 2026</p><div class="notes">20 s. Ask the room: &quot;Who has more than 20 tabs open right now?&quot; Wait for hands. Our example job: sort my tabs and downloads. A model that fits in RAM can still do the job badly. And the biggest model that fits takes RAM from everything else.</div><div class="num">1</div></section><section class="slide"><h2>Local first. Cloud when it is better.</h2>
 <p>Hand Picked tests local models on your own past choices and picks the smallest one that does the job well. You made those choices by hand, so they are the right answers.</p>
 <p>A small model with a harness can do one job as well as a big one. The RAM it does not use stays free for other work.</p>
-<p>If no local model is good enough, Hand Picked says so.</p><div class="notes">0:17–0:30. Hand Picked starts with choices you already made. I filed this tab under AI and marked it to learn. We use decisions like that to find the smallest model that gets your job right.</div><div class="num">2</div></section><section class="slide"><h2>Live demo: the Hand Picked inbox</h2>
+<p>If no local model is good enough, Hand Picked says so.</p><div class="notes">15 s. Example row (neutral, from the few-shot set): a YouTube tab &quot;Inference Engines explained in 10min&quot;. I sorted it as learn, AI &amp; agents.</div><div class="num">2</div></section><section class="slide"><h2>The Hand Picked inbox</h2>
 <p>One private inbox. A local agent sorts it.</p>
 <p>Ask: "What needs my attention today?" · "Process my inbox." · "Is the mail from my bank real?"</p>
 <p>It drafts replies, payments and bookings. You decide: nothing is sent or paid. Risky steps wait for your approval.</p>
-<p>Demo inbox: 157 fictional mails, 42 unread. Emails, documents and phone photos in one place.</p><div class="notes">0:30–1:10. Meet Sam Rivera. This is Sam’s fictional inbox, with emails, files and photos together. I’ll ask what needs attention, then have the agent sort it. Let’s check this bank email. The agent can flag it and draft a response. I still decide what gets sent or paid.</div><div class="num">3</div></section><section class="slide"><h2>What changed with a harness?</h2>
-<p>Ten public fictional decisions. A row passes when the action and group both match.</p>
+<p>157 mails sorted on the laptop · 42 unread, ranked · 3 scam mails flagged · 1 fake "new bank account" caught · 0 mails sent or bills paid without your yes</p><div class="notes">40 s. Live demo or the video of the Hand Picked inbox (fictional owner Sam Rivera). If it fails, go on to the scores slide.</div><div class="num">3</div></section><section class="slide"><h2>A harness makes a small model good enough</h2>
+<p>Ten public fictional decisions. A row passes when the action and the group both match.</p>
 <table>
 <thead>
 <tr>
 <th>Model</th>
-<th style="text-align: right;">Raw</th>
+<th style="text-align: right;">Without harness</th>
 <th style="text-align: right;">With harness</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Qwen3-0.6B</td>
-<td style="text-align: right;">0%</td>
-<td style="text-align: right;">50%</td>
+<td style="text-align: right;">0 %</td>
+<td style="text-align: right;">50 %</td>
 </tr>
 <tr>
 <td>Qwen3.5-2B</td>
-<td style="text-align: right;">40%</td>
-<td style="text-align: right;">90%</td>
+<td style="text-align: right;">40 %</td>
+<td style="text-align: right;">90 %, qualified</td>
 </tr>
 </tbody>
 </table>
-<p>Qwen3.5-2B qualified. Both ran locally on an NVIDIA GTX 1650 Max-Q GPU.</p>
-<p>Historical runs used separate sets. M4 Mac, 43.3% on 60 decisions. GLM cloud, 58.3% on 48 decisions. The AMD private comparison is pending.</p><div class="notes">1:10–1:31. Here are ten fictional decisions. We score each model before and after adding examples and output rules. The smaller model went from zero to five right. The two-billion-parameter model went from four to nine and qualified. We still need the AMD run on the private set.</div><div class="num">4</div></section><section class="slide"><h2>How far it goes</h2>
-<p>Your past choices become the answer key.</p>
+<ol>
+<li>It picks the candidates: the models that fit in 70 % of your RAM, the AMD GAIA rule. You never choose one, and it says why.</li>
+<li>Score, then add a harness: examples and output rules. Then score again.</li>
+<li>Pick the smallest that passes: within 5 points of the best. If none is good enough: the cloud, and by how much.</li>
+</ol>
+<p>Ran locally on an NVIDIA GTX 1650 Max-Q. Next: the AMD run on my 48 private decisions, the same rows where the cloud scored 58.3 %.</p><div class="notes">1:10–1:31. You never pick a model: Hand Picked takes the ones that fit this laptop and says why. Before and after the harness, the 0.6B model went from zero to five right, the 2B model from four to nine and qualified. Say plainly: NVIDIA today, AMD next.</div><div class="num">4</div></section><section class="slide"><h2>How far it goes: any job with past choices</h2>
+<p>Your choices are the answer key.</p>
 <table>
 <thead>
 <tr>
 <th>Job</th>
-<th>Example answer key</th>
+<th>Answer key</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Sort tabs and downloads</td>
-<td>How you filed them before</td>
+<td>Sort tabs and downloads (today's demo)</td>
+<td>How I sorted them before</td>
 </tr>
 <tr>
 <td>Sort receipts for taxes</td>
-<td>Last year’s categories</td>
+<td>Last year's categories</td>
 </tr>
 <tr>
-<td>Triage a doctor’s inbox</td>
-<td>Labels staff already gave</td>
+<td>Triage a doctor's inbox</td>
+<td>Labels the staff already gave</td>
 </tr>
 <tr>
 <td>File email into folders</td>
-<td>Folders you already use</td>
+<td>The folders you already use</td>
 </tr>
 <tr>
 <td>Draft replies in your voice</td>
-<td>Messages you already sent</td>
+<td>The messages you already sent</td>
 </tr>
 <tr>
-<td>Pre-check paperwork</td>
-<td>Official requirements</td>
+<td>Pre-check papers for an office</td>
+<td>The official list of required documents</td>
 </tr>
 </tbody>
 </table>
-<p>AMD GAIA’s Hardware Advisor shows which models fit. Hand Picked tests which ones work for the job.</p><div class="notes">1:31–1:42. The same idea could work for receipts or email filing. AMD GAIA tells you what fits on the laptop. Hand Picked tests which model can handle the job.</div><div class="num">5</div></section><section class="slide"><h2>Why a company buys AI laptops</h2>
+<p>Built on AMD GAIA. GAIA tells you which models fit your laptop. Hand Picked tests which one really works for the task at hand.</p><div class="notes">15 s. Tabs are only our demo. These jobs are examples, not built today.</div><div class="num">5</div></section><section class="slide"><h2>Why a company buys AI laptops</h2>
 <ul>
 <li>IT gets a score for each job before it moves the job to the laptop.</li>
 <li>Jobs that run locally keep private data on the laptop.</li>
-<li>Teams can choose a smaller model when it meets the quality threshold.</li>
-<li>A cloud comparison uses the same labelled decisions.</li>
-</ul><div class="notes">1:42–1:51. For IT teams, that means a measured score before a job moves onto the laptop. Passing jobs can keep their data on the machine.</div><div class="num">6</div></section><section class="slide"><h2>Next step: make the small model better with your own data</h2>
+<li>The smallest model that passes runs the job. RAM stays free for other work. Volume jobs have no cloud bill.</li>
+<li>Where the cloud is better, you see by how much.</li>
+</ul><div class="notes">15 s.</div><div class="num">6</div></section><section class="slide"><h2>Next step: make the small model better with your own data</h2>
 <p>Today your past choices score the models. Tomorrow they train the smallest one.</p>
 <ul>
 <li>I have 236 sorted rows for training.</li>
 <li>Our distil labs pipeline is ready. In an earlier project (FieldProof, a different task) it took a small model from 0.7 % to 89.6 %.</li>
 <li>Training needs an upload. Only with your consent.</li>
-</ul><div class="notes">1:51–1:57. Next, we’d use those choices to train a smaller model, with the owner’s consent.</div><div class="num">7</div></section><section class="slide"><h1>Hand Picked</h1>
+</ul><div class="notes">10 s. FieldProof is an earlier project with a different task. Say so. Not done today.</div><div class="num">7</div></section><section class="slide"><h1>Hand Picked</h1>
 <h2>Local first. Cloud when it is better.</h2>
-<p>Thank you, AMD and Copernicus · Questions welcome</p><div class="notes">1:57–2:00. That’s Hand Picked. Thank you.</div><div class="num">8</div></section><script>
+<p>Thank you, AMD and Copernicus · Questions welcome</p><div class="notes">5 s. Questions welcome.</div><div class="num">8</div></section><script>
 const slides = [...document.querySelectorAll('.slide')];
 const clamp = index => Math.max(0, Math.min(slides.length - 1, index));
 const fromHash = () => clamp((parseInt(location.hash.slice(1), 10) || 1) - 1);

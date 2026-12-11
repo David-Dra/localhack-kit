@@ -24,15 +24,15 @@ Meet Sam Rivera. This is Sam’s fictional inbox, with emails, files and photos 
 
 ### 1:10–1:31 · Slide 4 · Scores
 
-Here are ten fictional decisions. We score each model before and after adding examples and output rules. The smaller model went from zero to five right. The two-billion-parameter model went from four to nine and qualified. We still need the AMD run on the private set.
+You never pick a model. Hand Picked takes the ones that fit this laptop and says why. Here are ten fictional decisions. It scores each model before and after adding examples and output rules. The smaller model went from zero to five right. The two-billion-parameter model went from four to nine and qualified. We still need the AMD run on the private set.
 
 ### 1:31–1:42 · Slide 5 · More jobs
 
-The same idea could work for receipts or email filing. AMD GAIA tells you what fits on the laptop. Hand Picked tests which model can handle the job.
+The same idea works for any job where you already made the choices, like receipts or email folders. We build on AMD GAIA: GAIA tells you what fits on the laptop. Hand Picked tests which model really does the job.
 
 ### 1:42–1:51 · Slide 6 · Business case
 
-For IT teams, that means a measured score before a job moves onto the laptop. Passing jobs can keep their data on the machine.
+For IT teams, that means a measured score before a job moves onto the laptop. Passing jobs keep their data on the machine and leave RAM free. Where the cloud is better, Hand Picked says by how much.
 
 ### 1:51–1:57 · Slide 7 · Next step
 

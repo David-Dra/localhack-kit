@@ -57,6 +57,22 @@ documents are short bursts on the iGPU. OCR runs on the CPU. No cloud, no accoun
 Show: Wi-Fi still off, the tool wall with its "N tools used · 0 bytes to the cloud" line. Text: "Homebase. Your
 inbox, on your machine."
 
+## GAIA routing view (`web/routing.html`)
+
+One request read left to right: the prompt, the **AMD GAIA agent** (the model and device it runs on), the 18 skill
+groups it picks 1-3 from, the tools it calls inside them (numbered, with what does the work: vision model, OCR,
+injection classifier or plain code), the answer. Lemonade's model router sits under the agent and shows which model
+it would pick for the request. The agent label comes from the run itself (`data.backend`): "AMD GAIA agent", or "tool
+loop (GAIA off)" when the plain loop answered. Nothing on the page is mocked:
+
+- **Route it** runs the request live through `/api/router/explain` and `/api/apps/homebase/run`.
+- **Recorded requests / ▶ Play all** replay real runs from `apps/homebase/demo-recording.json`, made with
+  `scripts/homebase_record_demo.py`: the 100 requests of `demo-all.yaml`, each a chain of 3-5 tool calls across up
+  to 3 skill groups, every tool at least once. Only the animation
+  is paced for watching; the answer shows the real time.
+- Click a skill group to open its tools. Keys ← → step through the recording; `routing.html?run=7` opens request 7,
+  `?play` plays them all.
+
 ## Q&A prep
 
 1. **Why local?** Emails, IDs, bank details and medical letters are the most private data people have. Here they never

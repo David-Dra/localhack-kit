@@ -116,16 +116,27 @@ def _finding(kind: str, key: str, title: str, body: str, when: str, source: str,
 
 
 MailSnapshot = list[tuple[Path, email.message.EmailMessage]]
+_PARSED: dict[Path, tuple[tuple[int, int], email.message.EmailMessage]] = {}  # path -> ((mtime_ns, size), message)
 
 
 def _mails() -> MailSnapshot:
+    """Every mail in the sandbox, parsed once per file version: one check reads the inbox about six times, and parsing
+    ~160 mails each time made the briefing take seconds. A changed or new file is parsed again; callers only read."""
     folder = SANDBOX / "mail"
     if not folder.is_dir():
         return []
     out = []
     for p in sorted(folder.glob("*.eml")):
         try:
-            out.append((p, email.message_from_bytes(p.read_bytes(), policy=email.policy.default)))
+            st = p.stat()
+            stamp = (st.st_mtime_ns, st.st_size)
+            hit = _PARSED.get(p)
+            if hit is None or hit[0] != stamp:
+                if hit is not None:
+                    _BODIES.pop(id(hit[1]), None)  # the old version's text goes with it
+                hit = (stamp, email.message_from_bytes(p.read_bytes(), policy=email.policy.default))
+                _PARSED[p] = hit
+            out.append((p, hit[1]))
         except (OSError, ValueError, RecursionError):
             continue
     return out
@@ -141,7 +152,20 @@ def _sent(msg) -> datetime | None:
     return d.replace(tzinfo=TZ) if d.tzinfo is None else d.astimezone(TZ)
 
 
+_BODIES: dict[int, tuple[email.message.EmailMessage, str]] = {}  # id(message) -> (message, its text)
+
+
 def _body(msg) -> str:
+    """The mail's text; worked out once per parsed message (the checks ask for the same bodies again and again)."""
+    hit = _BODIES.get(id(msg))
+    if hit is not None and hit[0] is msg:
+        return hit[1]
+    text = _body_text(msg)
+    _BODIES[id(msg)] = (msg, text)
+    return text
+
+
+def _body_text(msg) -> str:
     part = msg.get_body(preferencelist=("plain", "html"))
     if part is None:
         return ""

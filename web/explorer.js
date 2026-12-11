@@ -283,6 +283,7 @@
         ["`GET /api/homebase/trust`", "Classifier calibration and approval policy by item type"],
         ["`POST /api/homebase/feed/{card_id}/actions/{index}`", "Review or run an action from an inbox card"],
         ["`GET /api/homebase/demo`", "The Homebase demo reel's prompts (`apps/homebase/demo.yaml`)"],
+        ["`GET /api/homebase/recording`", "The recorded every-tool demo the GAIA routing view replays (`demo-recording.json`)"],
         ["`GET /api/homebase/briefing`", "Homebase's briefing for today (`?date=YYYY-MM-DD` for another day)"],
         ["`GET /api/homebase/notifications`", "What the heartbeat noticed, newest first (`?include_acked=true` for seen ones too)"],
         ["`POST /api/homebase/notifications/{notification_id}/ack`", "Mark a Homebase notification as seen"],

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homebase · a private inbox that runs on your laptop</title>
-<meta name="description" content="Homebase: one private inbox for emails, documents and photos, with a local agent on an AMD Ryzen AI PC. Built on localhack-kit at Local Hack Berlin 2026.">
+<title>Hand Picked · a private inbox that runs on your laptop</title>
+<meta name="description" content="Hand Picked: one private inbox for emails, documents and photos, with a local agent on an AMD Ryzen AI PC. Built on localhack-kit at Local Hack Berlin 2026.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   /* Tokens copied from web/themes.css (default theme), so the page matches the kit. No external fonts or scripts. */
@@ -63,14 +63,14 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffd43b"/><path d="M8 17 16 9l8 8v7a1 1 0 0 1-1 1h-5v-5h-4v5H9a1 1 0 0 1-1-1z" fill="#1a1400"/></svg>Homebase</a>
+    <a class="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffd43b"/><path d="M8 17 16 9l8 8v7a1 1 0 0 1-1 1h-5v-5h-4v5H9a1 1 0 0 1-1-1z" fill="#1a1400"/></svg>Hand Picked</a>
     <nav><a href="#how">How it works</a><a href="#trust">Hand Picked</a><a href="#kit">The kit</a><a href="https://github.com/David-Dra/localhack-kit">GitHub</a></nav>
   </header>
 
   <div class="hero">
     <p class="eyebrow">Local Hack Berlin 2026 · AMD x Copernicus</p>
     <h1>Your whole inbox, handled on your own laptop.</h1>
-    <p class="lead">Homebase reads your emails, letters and phone photos, sorts them, and prepares the next step: a reply draft, a payment QR code, a calendar entry. A local agent does the work on an AMD Ryzen AI PC. Wi-Fi can be off.</p>
+    <p class="lead">Hand Picked reads your emails, letters and phone photos, sorts them, and prepares the next step: a reply draft, a payment QR code, a calendar entry. A local agent does the work on an AMD Ryzen AI PC. Wi-Fi can be off.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/David-Dra/localhack-kit#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event">Run it yourself</a>
       <a class="btn ghost" href="https://github.com/David-Dra/localhack-kit/blob/main/docs/homebase-demo.md">See the demo script</a>
@@ -79,7 +79,7 @@
 
   <section id="how">
     <h2>How it works</h2>
-    <p class="sub">One page: an ask box, the inbox as action cards, and a tool wall that shows each tool as it runs. Homebase prepares, you decide.</p>
+    <p class="sub">One page: an ask box, the inbox as action cards, and a tool wall that shows each tool as it runs. Hand Picked prepares, you decide.</p>
     <div class="grid">
       <div class="card"><span class="chip">Private</span><h3>Nothing leaves the laptop</h3><p>Models run in Lemonade, AMD's local model server. The offline guard is on by default.</p></div>
       <div class="card"><span class="chip">Safe</span><h3>Nothing is sent or paid</h3><p>Replies are drafts. Payments are QR codes. Bookings are calendar files. You approve each step.</p></div>
@@ -90,15 +90,15 @@
 
   <section id="trust">
     <h2>Hand Picked: trust you can measure</h2>
-    <p class="sub">When may a local model act alone? Your own past choices are the right answers. Hand Picked scores local models on them, improves the best one with a harness, and picks the winner. It says so when the cloud is better.</p>
+    <p class="sub">When may a local model act alone? Your own past choices are the right answers. Hand Picked scores local models on them, improves them with a harness, and picks the smallest one that is good enough. That leaves memory free for other work. It says so when the cloud is better.</p>
     <ol class="flow">
       <li><div><b>Your job, your data.</b> Example: "sort my tabs, downloads and Claude sessions". The answers are how you sorted them before.</div></li>
       <li><div><b>Hardware check.</b> Chip, memory and NPU, read only.</div></li>
       <li><div><b>Score two local models.</b> Each one sorts the same items. Count how often it matches you.</div></li>
       <li><div><b>Add a harness.</b> Your rules, a few examples, a fixed JSON format and one retry. Score again.</div></li>
-      <li><div><b>Pick, or say no.</b> The best local model wins if it is close to the cloud. If not, Hand Picked says: the cloud is better here.</div></li>
+      <li><div><b>Pick the smallest, or say no.</b> The smallest model that scores close to the best one and close to the cloud wins. If none does, Hand Picked says: the cloud is better here.</div></li>
     </ol>
-    <p class="sub" style="margin-top:28px">AMD GAIA's Hardware Advisor picks a model by memory. Hand Picked picks by measured results on your own data. In Homebase it decides which kinds of items the agent may handle alone.</p>
+    <p class="sub" style="margin-top:28px">AMD GAIA's Hardware Advisor picks a model that fits in memory. Hand Picked picks the smallest model that does your job, measured on your own data. Sorting tabs is only the example: it works for any job where you have past choices. In the inbox it decides which kinds of items the agent may handle alone.</p>
     <table>
       <thead><tr><th>Reference: cloud model on the same 48 sorting decisions</th><th class="num">Action</th><th class="num">Group</th><th class="num">Both right</th></tr></thead>
       <tbody>

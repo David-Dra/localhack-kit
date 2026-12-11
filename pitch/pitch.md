@@ -10,9 +10,9 @@ Version:   0.1.0
 Filename:  pitch.md
 Pathname:  pitch/pitch.md
 Purpose:   Text source for the Hand Picked pitch deck (Local Hack Berlin, AMD x Copernicus, 2026-12-11).
-           Eight slides (1 problem, 2 one line, 3 demo video, 4 scores, 5 more jobs, 6 business, 7 next step, 8 close), 2 minutes. Designed deck: pitch/pitch.html (same text, edited by hand).
+           Eight slides (1 problem, 2 one line, 3 demo, 4 scores, 5 more jobs, 6 business, 7 next step, 8 close), about 2 minutes. Designed deck: pitch/pitch.html (same text, edited by hand).
            Plain fallback: pitch/pitch_plain.html, built from this file by pitch/build_html.py.
-           Score sources: apps/hand-picked/README.md and samples/cloud_reference.json in David-Dra/localhack-kit.
+           Score sources: apps/hand-picked/README.md and samples/public_run.json (local run), samples/cloud_reference.json (cloud). Never invent a number.
 -->
 
 # Hand Picked
@@ -24,7 +24,7 @@ So you take the biggest model that fits. Or you send your private data to the cl
 
 Local Hack Berlin · AMD x Copernicus · 11 Dec 2026
 
-<!-- 0:00–0:17. Hands up if you have more than twenty tabs open. I do too. My laptop can run several AI models. The model list tells me what fits in memory. Which one can actually sort those tabs? -->
+<!-- 20 s. Ask the room: "Who has more than 20 tabs open right now?" Wait for hands. Our example job: sort my tabs and downloads. A model that fits in RAM can still do the job badly. And the biggest model that fits takes RAM from everything else. -->
 
 ---
 
@@ -36,11 +36,11 @@ A small model with a harness can do one job as well as a big one. The RAM it doe
 
 If no local model is good enough, Hand Picked says so.
 
-<!-- 0:17–0:30. Hand Picked starts with choices you already made. I filed this tab under AI and marked it to learn. We use decisions like that to find the smallest model that gets your job right. -->
+<!-- 15 s. Example row (neutral, from the few-shot set): a YouTube tab "Inference Engines explained in 10min". I sorted it as learn, AI & agents. -->
 
 ---
 
-## Live demo: the Hand Picked inbox
+## The Hand Picked inbox
 
 One private inbox. A local agent sorts it.
 
@@ -48,45 +48,47 @@ Ask: "What needs my attention today?" · "Process my inbox." · "Is the mail fro
 
 It drafts replies, payments and bookings. You decide: nothing is sent or paid. Risky steps wait for your approval.
 
-Demo inbox: 157 fictional mails, 42 unread. Emails, documents and phone photos in one place.
+157 mails sorted on the laptop · 42 unread, ranked · 3 scam mails flagged · 1 fake "new bank account" caught · 0 mails sent or bills paid without your yes
 
-<!-- 0:30–1:10. Meet Sam Rivera. This is Sam’s fictional inbox, with emails, files and photos together. I’ll ask what needs attention, then have the agent sort it. Let’s check this bank email. The agent can flag it and draft a response. I still decide what gets sent or paid. -->
+<!-- 40 s. Live demo or the video of the Hand Picked inbox (fictional owner Sam Rivera). If it fails, go on to the scores slide. -->
 
 ---
 
-## What changed with a harness?
+## A harness makes a small model good enough
 
-Ten public fictional decisions. A row passes when the action and group both match.
+Ten public fictional decisions. A row passes when the action and the group both match.
 
-| Model | Raw | With harness |
+| Model | Without harness | With harness |
 |---|---:|---:|
-| Qwen3-0.6B | 0% | 50% |
-| Qwen3.5-2B | 40% | 90% |
+| Qwen3-0.6B | 0 % | 50 % |
+| Qwen3.5-2B | 40 % | 90 %, qualified |
 
-Qwen3.5-2B qualified. Both ran locally on an NVIDIA GTX 1650 Max-Q GPU.
+1. It picks the candidates: the models that fit in 70 % of your RAM, the AMD GAIA rule. You never choose one, and it says why.
+2. Score, then add a harness: examples and output rules. Then score again.
+3. Pick the smallest that passes: within 5 points of the best. If none is good enough: the cloud, and by how much.
 
-Historical runs used separate sets. M4 Mac, 43.3% on 60 decisions. GLM cloud, 58.3% on 48 decisions. The AMD private comparison is pending.
+Ran locally on an NVIDIA GTX 1650 Max-Q. Next: the AMD run on my 48 private decisions, the same rows where the cloud scored 58.3 %.
 
-<!-- 1:10–1:31. Here are ten fictional decisions. We score each model before and after adding examples and output rules. The smaller model went from zero to five right. The two-billion-parameter model went from four to nine and qualified. We still need the AMD run on the private set. -->
+<!-- 1:10–1:31. You never pick a model: Hand Picked takes the ones that fit this laptop and says why. Before and after the harness, the 0.6B model went from zero to five right, the 2B model from four to nine and qualified. Say plainly: NVIDIA today, AMD next. -->
 
 ---
 
-## How far it goes
+## How far it goes: any job with past choices
 
-Your past choices become the answer key.
+Your choices are the answer key.
 
-| Job | Example answer key |
+| Job | Answer key |
 |---|---|
-| Sort tabs and downloads | How you filed them before |
-| Sort receipts for taxes | Last year’s categories |
-| Triage a doctor’s inbox | Labels staff already gave |
-| File email into folders | Folders you already use |
-| Draft replies in your voice | Messages you already sent |
-| Pre-check paperwork | Official requirements |
+| Sort tabs and downloads (today's demo) | How I sorted them before |
+| Sort receipts for taxes | Last year's categories |
+| Triage a doctor's inbox | Labels the staff already gave |
+| File email into folders | The folders you already use |
+| Draft replies in your voice | The messages you already sent |
+| Pre-check papers for an office | The official list of required documents |
 
-AMD GAIA’s Hardware Advisor shows which models fit. Hand Picked tests which ones work for the job.
+Built on AMD GAIA. GAIA tells you which models fit your laptop. Hand Picked tests which one really works for the task at hand.
 
-<!-- 1:31–1:42. The same idea could work for receipts or email filing. AMD GAIA tells you what fits on the laptop. Hand Picked tests which model can handle the job. -->
+<!-- 15 s. Tabs are only our demo. These jobs are examples, not built today. -->
 
 ---
 
@@ -94,10 +96,10 @@ AMD GAIA’s Hardware Advisor shows which models fit. Hand Picked tests which on
 
 - IT gets a score for each job before it moves the job to the laptop.
 - Jobs that run locally keep private data on the laptop.
-- Teams can choose a smaller model when it meets the quality threshold.
-- A cloud comparison uses the same labelled decisions.
+- The smallest model that passes runs the job. RAM stays free for other work. Volume jobs have no cloud bill.
+- Where the cloud is better, you see by how much.
 
-<!-- 1:42–1:51. For IT teams, that means a measured score before a job moves onto the laptop. Passing jobs can keep their data on the machine. -->
+<!-- 15 s. -->
 
 ---
 
@@ -109,7 +111,7 @@ Today your past choices score the models. Tomorrow they train the smallest one.
 - Our distil labs pipeline is ready. In an earlier project (FieldProof, a different task) it took a small model from 0.7 % to 89.6 %.
 - Training needs an upload. Only with your consent.
 
-<!-- 1:51–1:57. Next, we’d use those choices to train a smaller model, with the owner’s consent. -->
+<!-- 10 s. FieldProof is an earlier project with a different task. Say so. Not done today. -->
 
 ---
 
@@ -118,4 +120,4 @@ Today your past choices score the models. Tomorrow they train the smallest one.
 
 Thank you, AMD and Copernicus · Questions welcome
 
-<!-- 1:57–2:00. That’s Hand Picked. Thank you. -->
+<!-- 5 s. Questions welcome. -->
