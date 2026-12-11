@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#020617">
+  <title>Workspace · Hand Picked</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    html, body { height: 100%; }
+    body { min-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    .workspace-head { flex: 0 0 auto; display: flex; align-items: center; gap: .75rem 1.25rem; padding: .55rem 1rem;
+      background: var(--surface); border-bottom: 1px solid var(--line); }
+    .workspace-head .brand { white-space: nowrap; }
+    .workspace-head p { margin: 0; color: var(--muted); font-size: .82rem; }
+    .workspace-head .links { margin-left: auto; }
+    .workspace-nav { flex: 0 0 auto; display: flex; align-items: center; gap: .35rem; padding: .5rem 1rem;
+      overflow-x: auto; scrollbar-width: thin; background: var(--canvas); border-bottom: 1px solid var(--line); }
+    .workspace-nav button { flex: 0 0 auto; background: transparent; color: var(--muted); border-color: transparent; padding: .38rem .72rem; }
+    .workspace-nav button[aria-current="page"] { color: var(--fg-strong); background: var(--raised); border-color: var(--line); }
+    .workspace-nav .group-label { flex: 0 0 auto; color: var(--faint); font-size: .72rem; margin: 0 .1rem 0 .55rem; }
+    .workspace-view { flex: 1 1 auto; min-height: 0; position: relative; background: var(--canvas); }
+    .workspace-view iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--canvas); }
+    @media (max-width: 640px) {
+      .workspace-head { padding: .45rem .7rem; }
+      .workspace-head p { display: none; }
+      .workspace-nav { padding: .4rem .55rem; gap: .2rem; }
+      .workspace-nav .group-label { display: none; }
+      .workspace-nav button { padding: .42rem .65rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="workspace-head">
+    <div class="brand">Hand <span>Picked</span></div>
+    <p>One workspace for your local AI tools</p>
+    <nav class="links" aria-label="Workspace controls">
+      <a href="index.html">App page</a>
+      <button id="theme-toggle" class="ghost" type="button" title="Toggle dark / light theme">◐</button>
+    </nav>
+  </header>
+  <nav class="workspace-nav" aria-label="Features">
+    <span class="group-label">HOME</span>
+    <button data-page="homebase.html" aria-current="page">🏠 Inbox</button>
+    <button data-page="pet.html">🐾 Miso</button>
+    <button data-page="routing.html">🔀 Routing</button>
+    <span class="group-label">BUILD</span>
+    <button data-page="index.html">💬 Apps</button>
+    <button data-page="playground.html">Playground</button>
+    <button data-page="explorer.html">📖 Explorer</button>
+    <span class="group-label">SYSTEM</span>
+    <button data-page="performance.html">Performance</button>
+    <button data-page="bench.html">🏁 Benchmark</button>
+    <button data-page="settings.html">⚙ Settings</button>
+  </nav>
+  <main class="workspace-view">
+    <iframe id="workspace-frame" title="Workspace feature" src="homebase.html"></iframe>
+  </main>
+  <script src="common.js"></script>
+  <script>
+    "use strict";
+    const frame = document.getElementById("workspace-frame");
+    const buttons = [...document.querySelectorAll(".workspace-nav button[data-page]")];
+    function openPage(page, push = true) {
+      const target = buttons.find((button) => button.dataset.page === page) || buttons[0];
+      buttons.forEach((button) => {
+        if (button === target) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      if (frame.getAttribute("src") !== target.dataset.page) frame.src = target.dataset.page;
+      if (push) history.replaceState(null, "", `?page=${encodeURIComponent(target.dataset.page)}`);
+      frame.title = target.textContent.trim();
+    }
+    buttons.forEach((button) => button.addEventListener("click", () => openPage(button.dataset.page)));
+    const requested = new URLSearchParams(location.search).get("page");
+    if (requested) openPage(requested, false);
+    addEventListener("message", (event) => {
+      if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+      if (event.data?.type === "workspace:navigate") openPage(event.data.page);
+    });
+    addEventListener("keydown", (event) => {
+      if (event.altKey && /^[1-9]$/.test(event.key)) {
+        const button = buttons[Number(event.key) - 1];
+        if (button) { event.preventDefault(); openPage(button.dataset.page); }
+      }
+    });
+  </script>
+</body>
+</html>

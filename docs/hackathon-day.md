@@ -36,6 +36,7 @@ cp -r apps/_template apps/my-app          # folder name = app name (no leading "
 # edit apps/my-app/prompts/system.md: the prompt; {{input}} is what the user typed
 .venv/bin/python -m kit --app my-app      # open http://127.0.0.1:8000
 ```
+- The root URL opens the Workspace, with Inbox, Miso, Routing, Apps, Playground, Explorer, Performance, Benchmark, and Settings in one responsive page. `--app` selects the app shown in Apps.
 - Prompts reload on every request: edit and press Send again, no restart.
 - Compare two prompts or two models on the same input: `http://127.0.0.1:8000/playground.html`.
 - Agent app: copy `apps/desk-agent/tools.py` as a start; every function in `TOOLS` becomes a tool

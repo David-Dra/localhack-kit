@@ -19,7 +19,7 @@ TRUE = {"1", "true", "yes", "on"}
 def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="python -m kit", description="Run the localhack-kit web app.")
     p.add_argument("--profile", help="machine profile in profiles/ (default: config.yaml)")
-    p.add_argument("--app", help="app in apps/ the page opens first (default: config.yaml)")
+    p.add_argument("--app", help="app selected in the Workspace's Apps view (default: config.yaml)")
     p.add_argument(
         "--host",
         default=os.environ.get("LOCALHACK_HOST") or None,
