@@ -107,7 +107,8 @@ def _score(
     cfg: Config, model: str, decisions: list[Decision], prompt: str, *, fewshot: list, retry: str | None
 ) -> dict:
     calls = []
-    action = group = both = 0
+    action = group = 0
+    exact_matches = []
     invalid = 0
     elapsed = 0.0
     for item, expected, groups in decisions:
@@ -151,14 +152,15 @@ def _score(
         group_correct = answer.get("group") == expected["group"]
         action += action_correct
         group += group_correct
-        both += action_correct and group_correct
+        exact_matches.append(action_correct and group_correct)
     speeds = [call.tokens_per_s for call in calls if call.tokens_per_s is not None]
     devices = {call.device for call in calls}
     schema_status = {call.schema for call in calls}
     return {
         "action": action / len(decisions),
         "group": group / len(decisions),
-        "both": both / len(decisions),
+        "both": sum(exact_matches) / len(decisions),
+        "exact_matches": exact_matches,
         "seconds_per_item": elapsed / len(decisions),
         "tokens_per_s": statistics.median(speeds) if speeds else None,
         "device": next(iter(devices)) if len(devices) == 1 else None,
@@ -330,6 +332,9 @@ async def run(
             harness = await asyncio.to_thread(
                 _score, cfg, model, decisions, harness_prompt, fewshot=fewshot, retry=retry
             )
+            raw.pop("exact_matches")
+            if kind != "public":
+                harness.pop("exact_matches")
             row = {
                 "model": model,
                 "ram_gb": sizes[model],

@@ -60,6 +60,7 @@ def test_runs_raw_then_harness_with_retry(lemonade, tmp_path):
     assert result["cloud"] is None
     assert result["verdict"]["model"] == "test-chat"
     assert streamed[0]["raw"]["both"] == streamed[0]["harness"]["both"] == 1
+    assert "exact_matches" not in streamed[0]["harness"]
     assert streamed[0]["harness"]["schema"] == "enforced"
     assert streamed[0]["harness"]["retries"] == 3
     assert len(seen) == 9

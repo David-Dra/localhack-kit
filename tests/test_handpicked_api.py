@@ -51,12 +51,17 @@ def test_replay_bundled_result_without_models(cfg):
     sample = cfg.root / "apps/hand-picked/samples/public_run.json"
     sample.parent.mkdir(parents=True)
     sample.write_text(json.dumps({"dataset": {"kind": "public"}, "rows": 10}))
+    last_run = cfg.root / "runs/handpicked/last_run.json"
 
     async def exercise():
         transport = httpx.ASGITransport(app=create_app(cfg))
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
             data = (await client.get("/api/handpicked/replay")).json()
             assert data["bundled"] and data["dataset"]["kind"] == "public"
+            last_run.parent.mkdir(parents=True)
+            last_run.write_text(json.dumps({"dataset": {"kind": "private"}, "rows": 48}))
+            assert (await client.get("/api/handpicked/replay")).json()["rows"] == 48
+            assert (await client.get("/api/handpicked/replay?bundled=true")).json() == data
 
     asyncio.run(exercise())
 

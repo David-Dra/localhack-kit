@@ -1,9 +1,9 @@
-# Homebase: the 2-minute demo
+# Hand Picked inbox demo
 
-Homebase (`apps/homebase`, issue #93): one private inbox (emails, documents, phone photos) on a Ryzen AI PC. A local
+Homebase (`apps/homebase`, issue #93) brings emails, documents, and phone photos into one private inbox. A local
 agent (GAIA backend via Lemonade) routes each request to a tool group and calls the tool. Nothing is sent or paid:
-replies are drafts, payments are QR codes, bookings are calendar files. NPU runs the always-on agent, the iGPU does
-vision and embedding bursts, the CPU does OCR. The offline guard is on.
+replies are drafts, payments are QR codes, and bookings are calendar files. Lemonade reports which device served the
+request. The offline guard is on.
 
 ## Script
 
