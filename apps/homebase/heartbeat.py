@@ -36,6 +36,7 @@ WINDOW_DAYS = 14  # return windows and warranties ending within this many days
 QUIET_DAYS = 5  # a thread waiting on the owner's reply for longer than this
 QUIET_MAX_DAYS = 14  # ... but not longer than this: an older unanswered thread is history, not something waiting
 COMING_DAYS = 7  # the briefing's "Coming up" horizon
+BRIEF_MAX = 6  # items shown per briefing section; the rest is counted in the section's "more"
 SCAM_SCORE = 3  # security._analyse score from which a mail is suspicious (6 = phishing)
 
 _LOCK = threading.Lock()
@@ -51,7 +52,14 @@ _AUTOMATED = re.compile(
     r"offers|news|newsletters?|deals|info|support|hello|service|sales|shop|stay|winner|donate|letters)@",
     re.I,
 )
-_RETURN = re.compile(r"\breturn|rückgabe|widerruf", re.I)
+# A return window ("return it by", "returns within 30 days"), not "please return the signed slip".
+_RETURN = re.compile(
+    r"\breturns?(?: it| them| the (?:item|order|parcel|goods))?\s+(?:by|until|before|within)\b|return window|"
+    r"rückgabe|widerruf",
+    re.I,
+)
+# Invoice, order and case numbers: HD-1109, FL-11-58840, BW-2026-108207, ELK-552190.
+_NUMBER = re.compile(r"\b[A-Z]{2,4}-(?:[A-Z0-9]+-)*\d{3,}\b")
 _DAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 _MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 _WEEKDAY_DATE = re.compile(
@@ -245,15 +253,50 @@ def _check_deadlines(today: date) -> list[dict]:
     return out
 
 
+def _paid_texts() -> str:
+    """The text column of every outgoing payment in the bank statements (docs/*.csv with an amount column), upper
+    case and joined: an invoice number found here has been paid."""
+    import csv
+
+    lines = []
+    for p in sorted((SANDBOX / "docs").glob("*.csv")):
+        try:
+            rows = list(csv.DictReader(p.read_text(encoding="utf-8").splitlines()))
+        except (OSError, UnicodeDecodeError, csv.Error):
+            continue
+        for row in rows:
+            amount = next((v for k, v in row.items() if k and k.lower().startswith("amount")), None)
+            if amount and amount.strip().startswith("-"):
+                lines.append(" ".join(str(v) for v in row.values() if v))
+    return "\n".join(lines).upper()
+
+
 def _check_bills(today: date) -> list[dict]:
-    """Invoices in mail due within BILL_DAYS (or up to 30 days overdue), read with the money skill's parser."""
+    """Invoices in mail due within BILL_DAYS (or up to 30 days overdue), read with the money skill's parser. Skipped:
+    the owner's own invoices, and invoices whose number shows up as paid in a bank statement. A reminder and its
+    invoice are one bill: the latest mail per invoice number wins."""
     money = _skill("money")
-    out = []
+    owner_name, owner_mail = _owner()
+    paid = _paid_texts()
+    latest: dict[str, tuple[datetime, Path, object, str]] = {}
     for p, msg in _mails():
         text = money._text_of(p)
         if msg.get("List-Unsubscribe") or not _BILL_WORDS.search(text):
             continue
+        if owner_mail and parseaddr(str(msg.get("From", "")))[1].lower() == owner_mail:
+            continue
+        m = _NUMBER.search(str(msg.get("Subject", ""))) or _NUMBER.search(text)
+        number = m.group(0) if m else p.name
+        if m and re.search(rf"\b{re.escape(number.upper())}\b", paid):
+            continue
+        sent = _sent(msg) or datetime.min.replace(tzinfo=TZ)
+        if number not in latest or sent >= latest[number][0]:
+            latest[number] = (sent, p, msg, text)
+    out = []
+    for _, p, msg, text in latest.values():
         info = money._parse(text)
+        if owner_name and str(info.get("payee", "")).strip().lower() == owner_name.lower():
+            continue
         try:
             due = date.fromisoformat(str(info.get("due", "")))
         except ValueError:
@@ -432,17 +475,28 @@ def _check_home(today: date) -> list[dict]:
     for source, title, text in _texts():
         if source not in known:
             returns += [(source, title, d, s) for d, s in _deadline_dates(text) if _RETURN.search(s)]
+    orders: set[str] = set()  # "shipped" and "delivered" mails of one order are one return window
     for source, title, last_day, sentence in returns:
         left = (last_day - today).days
+        m = _NUMBER.search(title)
+        if m and m.group(0) in orders:
+            continue
         if 0 <= left <= WINDOW_DAYS:
+            if m:
+                orders.add(m.group(0))
             body = f"Return by {last_day.isoformat()} ({_days(left)})" + (f": {sentence}" if sentence else "")
             key = f"return:{source}:{last_day.isoformat()}"
             out.append(
                 _finding("return", key, title, body, last_day.isoformat(), source, "high" if left <= 3 else "normal")
             )
+    said: list[tuple[date, set[str]]] = []  # the registration and the reminder mail of one product: said once
     for r in home._warranty_rows():
         if not r["end"]:
             continue
+        words = {w for w in re.findall(r"[a-z]{4,}", r["name"].lower()) if w not in ("your", "warranty", "ends")}
+        if any(end == r["end"] and words & seen for end, seen in said):
+            continue
+        said.append((r["end"], words))
         left = (r["end"] - today).days
         if 0 <= left <= WINDOW_DAYS:
             body = f"{r['years']}-year warranty ends {r['end'].isoformat()} ({_days(left)})"
@@ -525,9 +579,20 @@ def _collect(now: datetime, new_items: bool, use_model: bool) -> list[dict]:
     # A deadline that another check already reports (the bill's due date, the return window) is said once.
     # new_item doesn't count: it is raised only on the first check, so the deadline would surface on the second.
     taken = {(f["source"], f["when"][:10]) for f in found if f["kind"] not in ("deadline", "new_item")}
+    # A bill that is also an unanswered mail (a fine from an office) is a bill: paying it is the answer.
+    billed = {f["source"] for f in found if f["kind"] == "bill"}
     unique, keys = [], set()
+    deadlines: list[tuple[str, set[str]]] = []  # the school's mail and the scanned slip: one deadline
     for f in found:
         if f["kind"] == "deadline" and (f["source"], f["when"][:10]) in taken:
+            continue
+        if f["kind"] == "deadline":
+            words = {w for w in re.findall(r"[a-z]{7,}", f["title"].lower()) if w[:3] not in _MONTHS}
+            words -= set(_DAY_NAMES)
+            if any(day == f["when"][:10] and words & seen for day, seen in deadlines):
+                continue
+            deadlines.append((f["when"][:10], words))
+        if f["kind"] == "quiet_thread" and f["source"] in billed:
             continue
         if f["key"] not in keys:
             keys.add(f["key"])
@@ -612,7 +677,7 @@ def _template_summary(day: date, sections: list[dict]) -> str:
     def n(count: int, word: str) -> str:
         return f"{count} {word}{'' if count == 1 else 's'}"
 
-    today, waiting, coming, watch = (len(s["items"]) for s in sections)
+    today, waiting, coming, watch = (len(s["items"]) + s.get("more", 0) for s in sections)
     first = sections[0]["items"][0]["text"] if today else ""
     text = f"{day.strftime('%A %d %B').replace(' 0', ' ')}: {n(today, 'event')}"
     text += f" (first: {first})" if first else ""
@@ -631,6 +696,8 @@ def _model_summary(day: date, sections: list[dict]) -> str:
         lines += [f"- {it['text']}" + (" [high]" if it["priority"] == "high" else "") for it in s["items"]] or [
             "- none"
         ]
+        if s.get("more"):
+            lines.append(f"- and {s['more']} more")
     prompt = render(APP_DIR, "_briefing", date=day.strftime("%A %d %B %Y"), input="\n".join(lines))
     result = llm.chat(_cfg(), [{"role": "user", "content": prompt}], max_tokens=220, timeout=90)
     return result.text.strip()
@@ -639,7 +706,8 @@ def _model_summary(day: date, sections: list[dict]) -> str:
 def briefing(date: str | None = None, now: datetime | None = None, *, use_model: bool = True) -> dict:
     """The daily briefing for `date` (YYYY-MM-DD, default today): {date, greeting, summary, summary_by, sections}.
     sections: Today (events), Waiting on you (deadlines, bills, replies owed, overdue check-ups), Coming up (next 7
-    days), Watch out (scams, conflicts); each item {text, source, when, priority}. The summary is written by the chat
+    days), Watch out (scams, conflicts); each item {text, source, when, priority}. Every section but Today shows at
+    most BRIEF_MAX items, the most pressing first; its "more" counts the rest. The summary is written by the chat
     model (prompts/_briefing.md) when Lemonade answers, else a template sentence. Reads only, writes nothing."""
     clock = _now(now)
     day = datetime.strptime(date, "%Y-%m-%d").date() if date else clock.date()
@@ -663,16 +731,25 @@ def briefing(date: str | None = None, now: datetime | None = None, *, use_model:
     def by_when(items: list[dict]) -> list[dict]:
         return sorted(items, key=lambda it: (it["priority"] != "high", it["when"] or "9999"))
 
-    waiting = [_item(f) for f in found if f["kind"] in ("deadline", "bill", "quiet_thread", "checkup")]
+    # Dated things (deadlines, bills) before replies owed, before check-ups that can wait a week.
+    rank = {"deadline": 0, "bill": 0, "quiet_thread": 1, "checkup": 2}
+    owed = [f for f in found if f["kind"] in rank]
+    owed.sort(key=lambda f: (f["priority"] != "high", rank[f["kind"]], f["when"]))
+    waiting = [_item(f) for f in owed]
     coming = [event_item(e, True) for e in later]
     coming += [_item(f) for f in found if f["kind"] in ("return", "warranty")]
     watch = [_item(f) for f in found if f["kind"] in ("scam", "conflict")]
     sections = [
         {"title": "Today", "items": [event_item(e, False) for e in todays]},
-        {"title": "Waiting on you", "items": by_when(waiting)},
-        {"title": "Coming up", "items": sorted(coming, key=lambda it: it["when"] or "9999")},
+        {"title": "Waiting on you", "items": waiting},
+        # Windows that close (returns, warranties) before plain calendar events: those need a decision.
+        {"title": "Coming up", "items": sorted(coming, key=lambda it: (it["source"] == "calendar", it["when"] or "9"))},
         {"title": "Watch out", "items": by_when(watch)},
     ]
+    for s in sections[1:]:  # a briefing is read in a minute: the most pressing few, and how many more there are
+        s["more"] = max(0, len(s["items"]) - BRIEF_MAX)
+        s["items"] = s["items"][:BRIEF_MAX]
+    sections[0]["more"] = 0
     name = _owner()[0].split(" ")[0]
     hour = clock.hour if day == clock.date() else 8
     part = "morning" if hour < 12 else "afternoon" if hour < 18 else "evening"

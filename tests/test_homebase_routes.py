@@ -98,6 +98,26 @@ def fakes(app_dir):
     return app_dir
 
 
+SEEDING_TOOLS = """
+from pathlib import Path
+
+box = Path(__file__).parent / "sandbox" / "mail"
+box.mkdir(parents=True, exist_ok=True)
+(box / "01-hello.eml").write_text("Subject: hello\\n\\nhi")
+"""
+
+
+def test_a_fresh_install_has_its_demo_data_before_the_first_question(client, fakes):
+    """tools.py copies the demo data in when imported; the briefing and Check now must not wait for a chat question."""
+    (fakes / "tools.py").write_text(SEEDING_TOOLS)
+    assert client.get("/api/homebase/briefing").status_code == 200
+    assert (fakes / "sandbox" / "mail" / "01-hello.eml").is_file()
+    (fakes / "sandbox" / "mail" / "01-hello.eml").unlink()
+    (fakes / "tools.py").write_text(SEEDING_TOOLS + "\n# changed\n")  # a changed file is imported again
+    assert client.post("/api/homebase/check").status_code == 200
+    assert (fakes / "sandbox" / "mail" / "01-hello.eml").is_file()
+
+
 # ---------- missing modules: empty lists, or 503 with a clear message ----------
 def test_missing_modules_give_empty_lists(client):
     assert client.get("/api/homebase/notifications").json() == {"notifications": []}

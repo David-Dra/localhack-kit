@@ -96,7 +96,8 @@
         node("ul", {}, s.items.map((it) => node("li", { class: it.priority === "high" ? "high" : null },
           node("span", { class: "when" }, when(it.when)),
           node("span", {}, node("span", { class: "text" }, it.text || ""),
-            it.source ? node("span", { class: "src" }, ` · ${it.source}`) : null)))))));
+            it.source ? node("span", { class: "src" }, ` · ${it.source}`) : null)))),
+        s.more ? node("p", { class: "more" }, `and ${s.more} more`) : null)));
     } catch (e) {
       $("greeting").textContent = localGreeting();
       $("summary").textContent = missing(e)

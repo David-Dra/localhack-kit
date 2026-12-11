@@ -156,10 +156,20 @@ def _jsonable(value):
     return value
 
 
+def _with_data(root: Path) -> None:
+    """Import apps/homebase/tools.py once (cached): importing it copies the demo data into an empty sandbox."""
+    try:
+        module(root, "tools")
+    except Exception as e:  # noqa: BLE001 - a broken skill must not take the briefing down
+        log.warning("homebase tools not loaded: %s", e)
+
+
 def briefing(root: Path, day: str | None = None) -> dict:
     """{date, greeting, summary, sections: [{title, items: [{text, source, when, priority}]}]} for `day` (YYYY-MM-DD,
     default today)."""
-    return _jsonable(_require(root, "heartbeat").briefing(day))
+    mod = _require(root, "heartbeat")
+    _with_data(root)
+    return _jsonable(mod.briefing(day))
 
 
 def notifications(root: Path, limit: int = 50, include_acked: bool = False) -> list[dict]:
@@ -178,6 +188,7 @@ def ack(root: Path, notification_id: str):
 def run_check(root: Path) -> list[dict]:
     """Run the heartbeat's check now; returns the notifications it added."""
     mod = _require(root, "heartbeat")
+    _with_data(root)
     with _check_lock:
         return _jsonable(mod.run_check())
 
@@ -337,10 +348,13 @@ class Heartbeat(threading.Thread):
         self.last: dict | None = None  # {at, new, error} of the last background check
 
     def run(self) -> None:
-        since = time.monotonic()
+        # A fresh install has an empty sandbox until tools.py is imported (it copies the demo data in), and that
+        # used to wait for the first question. Import it here so the page, the feed and this check see the data.
+        _with_data(self.root)
+        since: float | None = None  # the first check runs at the first tick, then every `minutes`
         while not self.stop_event.wait(self.tick if self.tick is not None else min(MINUTE, 30.0)):
             minutes = check_minutes(self.root)
-            if minutes <= 0 or time.monotonic() - since < minutes * MINUTE:
+            if minutes <= 0 or (since is not None and time.monotonic() - since < minutes * MINUTE):
                 continue
             since = time.monotonic()
             at = datetime.now().isoformat(timespec="seconds")

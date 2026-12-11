@@ -152,6 +152,47 @@ def test_briefing_without_model_is_fast_and_full(hb):
     assert not (hb.SANDBOX / "feed.jsonl").exists()
 
 
+def test_paid_own_and_reminded_bills_are_left_out(hb):
+    found = hb._collect(hb._now(NOW), new_items=False, use_model=False)
+    bills = {f["source"] for f in found if f["kind"] == "bill"}
+    # HD-1109, FL-11-58840 and BW-2026-108207 are in the bank statement: paid.
+    assert not bills & {"mail/72-hivedesk-invoice-nov.eml", "mail/76-fibrelane-invoice-nov.eml"}
+    assert not any(s.startswith("mail/73-brightwater") for s in bills)
+    assert not any(s.startswith("mail/82-") for s in bills)  # Sam's own invoice to a client
+    # The chimney sweep's invoice and its reminder are one bill: the reminder, with the fee.
+    chimney = [f for f in found if f["kind"] == "bill" and "HK-2026-311" in f["title"] + f["body"]]
+    assert [f["source"] for f in chimney] == ["mail/134-chimney-reminder.eml"]
+    assert {"mail/136-glaserei-invoice.eml", "mail/05-electricity-invoice.eml"} <= bills  # still unpaid
+    # The parking fine is a bill, not also a reply owed to the office.
+    assert "mail/121-parking-ticket.eml" in bills
+    assert not [f for f in found if f["kind"] == "quiet_thread" and f["source"] == "mail/121-parking-ticket.eml"]
+
+
+def test_one_window_per_order_product_and_deadline(hb):
+    found = hb._collect(hb._now(NOW), new_items=False, use_model=False)
+    returns = [f["title"] for f in found if f["kind"] == "return"]
+    assert sum("ELK-552190" in t for t in returns) == 1 and sum("KK-30981" in t for t in returns) == 1
+    assert len([f for f in found if f["kind"] == "warranty" and f["when"] == "2026-12-20"]) == 1  # the vacuum
+    # "Please return the signed permission slip" is a deadline, not a return window, and said once.
+    assert not [f for f in found if f["kind"] == "return" and "planetarium" in f["source"]]
+    slip = [f for f in found if f["kind"] == "deadline" and "planetarium" in f["title"].lower()]
+    assert len(slip) == 1
+
+
+def test_briefing_is_short_and_most_pressing_first(hb):
+    b = hb.briefing("2026-12-11", now=NOW, use_model=False)
+    today, waiting, coming, watch = b["sections"]
+    assert today["more"] == 0
+    for s in (waiting, coming, watch):
+        assert len(s["items"]) <= hb.BRIEF_MAX
+    assert waiting["more"] > 0 and coming["more"] > 0
+    assert waiting["items"][0]["priority"] == "high"
+    assert not any("overdue" in it["text"] for it in waiting["items"])  # check-ups wait behind bills and replies
+    assert coming["items"][0]["source"] != "calendar"  # a closing return window before plain events
+    total = len(waiting["items"]) + waiting["more"]
+    assert f"{total} things waiting on you" in b["summary"]
+
+
 def test_briefing_summary_from_the_model(hb, lemonade):
     seen = lemonade(
         lambda request: httpx.Response(200, json=chat_completion("  A busy Friday: two hackathon blocks.  "))
