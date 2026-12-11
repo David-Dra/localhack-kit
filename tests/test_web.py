@@ -150,3 +150,13 @@ def test_style_css_imports_the_themes_first_and_draws_no_shadows_or_gradients():
     for page in PAGES:
         html = re.sub(r"/\*.*?\*/", "", (WEB / page).read_text(encoding="utf-8"), flags=re.S)
         assert "box-shadow" not in html and "gradient(" not in html, page
+
+
+def test_the_input_card_fits_a_phone():
+    # At 360-390 px the action row (Tools, wake word, 👂, 🎙, Send) once made every app page scroll sideways.
+    code = re.sub(r"/\*.*?\*/", "", (WEB / "style.css").read_text(encoding="utf-8"), flags=re.S)
+    rule = lambda sel: re.search(r"(?m)^" + re.escape(sel) + r"\s*\{([^}]*)\}", code).group(1)  # noqa: E731
+    assert "grid-template-columns: minmax(0, 1fr)" in rule(".input-card")
+    assert "flex-wrap: wrap" in rule(".row") and "flex-wrap: wrap" in rule(".actions")
+    assert "flex-shrink: 0" not in rule(".actions")
+    assert "min-width: 0" in rule(".pick select")

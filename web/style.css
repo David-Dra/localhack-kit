@@ -73,7 +73,8 @@ code, kbd, pre { font-family: var(--mono); }
 }
 .brand { font-weight: 700; font-size: 1.15rem; color: var(--fg-strong); }
 .brand span { background: var(--brand); color: var(--on-brand); border-radius: 9999px; padding: 0 .4rem; margin-left: .15rem; }
-.pick { display: flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--muted); }
+.pick { display: flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--muted); max-width: 100%; }
+.pick select { min-width: 0; }
 .links { margin-left: auto; display: flex; align-items: center; gap: .9rem; font-size: .9rem; }
 .links a { color: var(--muted); text-decoration: none; }
 .links a:hover { color: var(--fg-strong); }
@@ -177,8 +178,9 @@ button.linkish:hover { color: var(--brand-fg-hi); }
 /* only a card that does something when clicked lifts on hover */
 a.card, button.card, .card.clickable { text-align: left; transition: transform .15s ease-out, border-color .15s ease-out; }
 a.card:hover, button.card:hover, .card.clickable:hover { transform: translateY(-5px); border-color: var(--line-hi); }
-.input-card { display: grid; gap: .7rem; margin-bottom: 1.2rem; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+/* minmax(0, 1fr): the column is the card's width, never the width of its widest child (phones scrolled sideways) */
+.input-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin-bottom: 1.2rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
 dialog.card { color: var(--fg); }
 dialog::backdrop { background: rgb(0 0 0 / 55%); }
 
@@ -295,7 +297,7 @@ button.record { min-width: 8.5rem; }
 button.record.on { background: var(--accent); color: var(--on-accent); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { button.record.on, #mic.on { animation: none; } }
-.actions { display: flex; gap: .5rem; flex-shrink: 0; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-left: auto; }
 #mic, #ears { padding: .5rem .8rem; }
 #ears.on { background: color-mix(in srgb, var(--accent) 15%, transparent); border-color: var(--accent); }
 .actions .wake { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }

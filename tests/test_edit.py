@@ -103,8 +103,11 @@ def test_edit_sends_the_picture_size_and_model_options_and_frees_the_chat_model(
     url = "data:image/jpeg;base64," + base64.b64encode(jpeg(1600, 1200)).decode()
     b64, ms, name = edit.edit_b64(ecfg, url, "  make the   sky purple ")
     assert name == "Flux-Test-GGUF" and ms >= 0
+    paths = [r.url.path.rsplit("/", 1)[-1] for r in seen if r.method == "POST"]
     unloads = [json.loads(r.content) for r in seen if r.url.path.endswith("/unload")]
-    assert unloads == [{"model_name": "mac-chat"}]  # the LLM goes; the small embedding model stays
+    # before: the LLM goes (the small embedding model stays); after: the edit model frees its 5.5 GB again
+    assert unloads == [{"model_name": "mac-chat"}, {"model_name": "Flux-Test-GGUF"}]
+    assert paths.index("edits") < len(paths) - 1 and paths[-1] == "unload"
     call = next(r for r in seen if r.url.path.endswith("/images/edits"))
     fields, picture = form(call)
     w, h = edit.fit(1600, 1200)
@@ -126,9 +129,10 @@ def test_edit_refuses_an_empty_instruction_and_explains_a_missing_model(ecfg, le
     url = "data:image/jpeg;base64," + base64.b64encode(jpeg()).decode()
     with pytest.raises(ValueError, match="say what to change"):
         edit.edit_b64(ecfg, url, "   ")
-    fake_lemonade(lemonade, status=404)
+    seen = fake_lemonade(lemonade, status=404)
     with pytest.raises(llm.LemonadeError, match="setup script"):
         edit.edit_b64(ecfg, url, "add a hat")
+    assert json.loads(seen[-1].content) == {"model_name": "Flux-Test-GGUF"}  # freed after a failed edit too
 
 
 def test_available_says_why_not(cfg, ecfg, lemonade):
