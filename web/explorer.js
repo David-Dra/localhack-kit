@@ -269,6 +269,9 @@
         ["`GET /api/models`", "Models Lemonade has downloaded"],
         ["`POST /api/playground`", "Run the playground's A/B"],
         ["`GET /api/playground/log`", "Recent playground runs"],
+        ["`GET /api/homebase/tools`", "Every Homebase tool by group (the tool wall)"],
+        ["`GET /api/homebase/feed`", "Newest Homebase action cards from the inbox feed"],
+        ["`GET /api/homebase/demo`", "The Homebase demo reel's prompts (`apps/homebase/demo.yaml`)"],
       ],
     },
     {
