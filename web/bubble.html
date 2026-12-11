@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kit · desktop bubble</title>
+  <!-- A floating assistant: an orb that opens a chat panel, typed or spoken. In a browser it floats over a plain
+       backdrop; desktop/bubble.py shows it with ?shell=1 as a transparent always-on-top window. Script: bubble.js. -->
+  <link rel="stylesheet" href="themes.css">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { font: 15px/1.5 "Plus Jakarta Sans Variable", "Ubuntu", ui-sans-serif, system-ui, sans-serif;
+      color: var(--fg); background: var(--canvas); overflow: hidden; }
+    body.bare, html:has(body.bare) { background: transparent !important; }
+    .backdrop { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: .3rem; color: var(--muted); }
+    .backdrop strong { color: var(--fg-strong); font-weight: 500; font-size: 1.15rem; }
+    .backdrop code { font-size: .85rem; color: var(--fg-2); }
+    body.bare .backdrop { display: none; }
+
+    /* #kit is a zero-size box at the orb's outer corner; the orb and the panel hang off it. */
+    #kit { position: fixed; right: 28px; bottom: 28px; width: 0; height: 0; }
+    #kit.moved { left: var(--x, auto); top: var(--y, auto); right: auto; bottom: auto; }
+    body.bare #kit { right: 24px; bottom: 24px; }
+    body.bare #kit.flip-x { right: auto; left: 96px; }
+    body.bare #kit.flip-y { bottom: auto; top: 96px; }
+
+    .orb { position: absolute; right: 0; bottom: 0; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 50%;
+      background: transparent; cursor: pointer; touch-action: none; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+    .orb:active { transform: scale(.94); }
+    .orb:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+    .orb canvas { width: 100%; height: 100%; display: block; }
+    .orb .hint { position: absolute; right: 84px; bottom: 22px; white-space: nowrap; font-size: 12.5px; color: var(--fg-2);
+      background: var(--surface); border: 1px solid var(--line-hi); border-radius: 9999px; padding: 4px 12px;
+      opacity: 0; transform: translateX(6px); transition: opacity .2s, transform .2s; pointer-events: none; }
+    .orb:hover .hint { opacity: 1; transform: none; }
+    body.bare .orb .hint, #kit[data-open="true"] .orb .hint { display: none; }
+
+    .panel { position: absolute; right: 0; bottom: 88px; width: 392px; height: min(600px, calc(100vh - 150px));
+      display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-hi); border-radius: 22px;
+      transform-origin: 100% 100%; opacity: 0; transform: translateY(12px) scale(.92); pointer-events: none; visibility: hidden;
+      transition: opacity .2s, transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .26s; }
+    #kit[data-open="true"] .panel { opacity: 1; transform: none; pointer-events: auto; visibility: visible;
+      transition: opacity .2s, transform .26s cubic-bezier(.2, .8, .2, 1); }
+    #kit.flip-x .panel { right: auto; left: -72px; transform-origin: 0 100%; }
+    #kit.flip-y .panel { bottom: auto; top: 16px; transform-origin: 100% 0; }
+    #kit.flip-x.flip-y .panel { transform-origin: 0 0; }
+
+    header { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px 16px; }
+    header canvas { width: 30px; height: 30px; flex: none; }
+    header .who { flex: 1; min-width: 0; line-height: 1.25; }
+    header strong { color: var(--fg-strong); font-weight: 600; font-size: 15px; }
+    #status { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--fg-2); border: 1px solid var(--line-hi);
+      border-radius: 9999px; padding: 2px 8px; }
+    .badge.demo { color: var(--accent-fg); border-color: var(--accent); }
+    .icon-btn { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--muted);
+      display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s, transform .12s; }
+    .icon-btn:hover { background: var(--raised); color: var(--fg); }
+    .icon-btn:active { transform: scale(.94); }
+    .icon-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+    svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .thread { flex: 1; overflow-y: auto; padding: 6px 14px 12px; display: flex; flex-direction: column; gap: 10px;
+      scrollbar-width: thin; scrollbar-color: var(--raised-hi) transparent; }
+    .empty { margin: auto 0; padding: 0 6px 8px; }
+    .empty h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; color: var(--fg-strong); text-wrap: balance; }
+    .empty p { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+    .chips { display: flex; flex-direction: column; gap: 8px; }
+    .chip { text-align: left; font: inherit; font-size: 13.5px; color: var(--fg-2); background: var(--raised); border: 1px solid transparent;
+      border-radius: 14px; padding: 9px 12px; cursor: pointer; transition: border-color .15s, color .15s, transform .12s; }
+    .chip:hover { border-color: var(--line-hi); color: var(--fg); }
+    .chip:active { transform: scale(.98); }
+    .chip:focus-visible { outline: 2px solid var(--ring); }
+
+    .msg { max-width: 86%; padding: 9px 13px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere;
+      animation: rise .28s cubic-bezier(.2, .8, .2, 1) both; }
+    .msg.me { align-self: flex-end; background: var(--brand); color: var(--on-brand); border-bottom-right-radius: 6px; }
+    .msg.me .via { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
+    .msg.ai { align-self: flex-start; background: var(--raised); color: var(--fg); border-bottom-left-radius: 6px; }
+    .msg.ai b { color: var(--fg-strong); font-weight: 600; }
+    .msg.ai .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 11.5px; color: var(--muted);
+      font-variant-numeric: tabular-nums; white-space: normal; }
+    .msg.ai .meta button { font: inherit; color: var(--muted); background: none; border: 0; padding: 0 2px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 3px; }
+    .msg.ai .meta button:hover { color: var(--fg); }
+    .msg.ai .meta svg { width: 13px; height: 13px; }
+    .msg.err { align-self: flex-start; background: transparent; border: 1px solid var(--danger); color: var(--danger); font-size: 13.5px; }
+    .caret::after { content: ""; display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px;
+      background: var(--fg-2); border-radius: 2px; animation: blink 1s steps(2) infinite; }
+    .typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+    .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: dot 1.1s infinite; }
+    .typing i:nth-child(2) { animation-delay: .15s; }
+    .typing i:nth-child(3) { animation-delay: .3s; }
+
+    /* While the mic is open the composer becomes a live waveform with a stop button. */
+    .listen { display: none; align-items: center; gap: 12px; margin: 0 12px 12px; padding: 10px 10px 10px 14px; border-radius: 22px;
+      background: var(--raised); border: 1px solid var(--accent); }
+    #kit[data-mode="listening"] .listen, #kit[data-mode="transcribing"] .listen { display: flex; }
+    #kit[data-mode="listening"] .composer, #kit[data-mode="transcribing"] .composer { display: none; }
+    .listen canvas { flex: 1; height: 36px; min-width: 0; }
+    .listen .label { font-size: 12.5px; color: var(--accent-fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .stop { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent-hi); color: var(--on-accent);
+      display: grid; place-items: center; cursor: pointer; transition: transform .12s; flex: none; }
+    .stop:active { transform: scale(.94); }
+    .stop:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+    .stop i { width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
+
+    .composer { display: flex; align-items: flex-end; gap: 6px; margin: 0 12px 12px; padding: 6px 6px 6px 14px;
+      background: var(--raised); border: 1px solid var(--line-hi); border-radius: 22px; transition: border-color .15s; }
+    .composer:focus-within { border-color: var(--muted); }
+    .composer textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--fg-strong);
+      font: inherit; line-height: 1.45; padding: 7px 0; max-height: 120px; }
+    .composer textarea::placeholder { color: var(--faint); }
+    .mic, .send { width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; flex: none;
+      transition: background .15s, color .15s, transform .12s; }
+    .mic { background: transparent; color: var(--fg-2); }
+    .mic:hover { background: var(--raised-hi); color: var(--fg-strong); }
+    .send { background: var(--brand); color: var(--on-brand); }
+    .send:disabled { background: var(--raised-hi); color: var(--faint); cursor: default; }
+    .mic:active, .send:not(:disabled):active { transform: scale(.94); }
+    .mic:focus-visible, .send:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+    .foot { margin: -4px 16px 10px; font-size: 11px; color: var(--faint); display: flex; justify-content: space-between; gap: 8px; }
+    kbd { font: inherit; font-size: 10.5px; border: 1px solid var(--line-hi); border-radius: 5px; padding: 0 4px; color: var(--muted); }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="backdrop">
+  <strong>Kit, the desktop bubble</strong>
+  <span>Click the orb to chat, hold it to talk.</span>
+  <span>On Ubuntu it floats over every window: <code>python3 desktop/bubble.py</code></span>
+</div>
+
+<div id="kit" data-open="false" data-mode="idle">
+  <section class="panel" role="dialog" aria-label="Kit assistant">
+    <header>
+      <canvas id="mini" width="60" height="60" aria-hidden="true"></canvas>
+      <div class="who"><strong>Kit</strong><span id="status">Ready · runs on this laptop</span></div>
+      <span class="badge" id="badge">…</span>
+      <button class="icon-btn" id="newchat" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-btn" id="close" title="Hide (Esc)" aria-label="Hide"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+
+    <div class="thread" id="thread" aria-live="polite"></div>
+
+    <div class="listen" aria-live="polite">
+      <canvas id="wave" height="72"></canvas>
+      <span class="label" id="listenLabel">0:00</span>
+      <button class="stop" id="stop" title="Stop and send" aria-label="Stop and send"><i></i></button>
+    </div>
+    <form class="composer" id="composer">
+      <textarea id="input" rows="1" placeholder="Ask Kit anything…" aria-label="Message"></textarea>
+      <button type="button" class="mic" id="mic" title="Talk (Ctrl+Space)" aria-label="Talk">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button type="submit" class="send" id="send" disabled title="Send (Enter)" aria-label="Send">
+        <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+      </button>
+    </form>
+    <div class="foot"><span>Nothing leaves this machine</span><span><kbd>Ctrl</kbd> <kbd>Space</kbd> talk · <kbd>Esc</kbd> hide</span></div>
+  </section>
+
+  <button class="orb" id="orb" aria-label="Open Kit" aria-expanded="false">
+    <canvas id="orbCanvas" width="144" height="144" aria-hidden="true"></canvas>
+    <span class="hint">Click to chat · hold to talk</span>
+  </button>
+</div>
+
+<script src="bubble.js"></script>
+</body>
+</html>

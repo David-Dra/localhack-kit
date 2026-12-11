@@ -8,6 +8,7 @@ Hackathon-day flow: `docs/hackathon-day.md`.
   `capabilities/` (chat, docs, vision, voice, agent, imagegen), `smoke.py`, `playground.py`
 - `apps/<name>/`: one app = `app.yaml` + `prompts/*.md` (+ `tools.py` for agent apps). Start from `apps/_template`.
 - `web/`: the page and the playground. No build step. `profiles/`: models per machine. `config.yaml`: active profile/app.
+  `web/bubble.html` + `desktop/bubble.py`: the floating desktop bubble on Ubuntu (GTK window, system python3, not .venv).
   `web/vendor/` (git-ignored): browser libraries from `scripts/fetch_vendor.py`, each pinned by SHA-256. Never a CDN.
 - `tools/board`: team message board. `tests/`: pytest + `tests/test_board.sh`.
 

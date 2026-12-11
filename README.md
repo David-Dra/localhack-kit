@@ -92,6 +92,28 @@ LOCALHACK_BIND=0.0.0.0 LOCALHACK_LAN_HOSTS=$(ipconfig getifaddr en0) docker comp
   or token (paste either into the box on the access page). Only the manifest and icons open without the token.
 - The firewall (macOS asks once) must allow incoming connections for Python, or for Docker in Docker.
 
+### On the desktop (Ubuntu): the floating bubble
+A glowing orb that floats over every window. Click it to chat, or hold it (or press a shortcut) to talk: Whisper
+transcribes, the app answers and kokoro reads the answer aloud, all through the running kit. The orb changes with what it
+does (listening follows your voice, a ring runs while the model thinks, it pulses as it speaks). Drag it anywhere; the
+chat opens towards the middle of the screen.
+```bash
+bash desktop/install.sh --shortcut '<Ctrl><Alt>space' --autostart   # checks GTK + WebKitGTK, asks before apt
+.venv/bin/python -m kit --profile <profile>                           # the kit, as usual
+python3 desktop/bubble.py                                             # the bubble (system Python, not .venv)
+```
+- **The page** is `web/bubble.html` (+ `bubble.js`). Open `http://127.0.0.1:8000/bubble.html` in any browser to try
+  it. `?app=vault` asks another app (default `homebase`). Without a kit behind it (or with `?demo=1`) it gives canned
+  answers and says **DEMO**.
+- **The window** is `desktop/bubble.py`: GTK 3 + WebKitGTK 4.1 from apt. It is a transparent, always-on-top window
+  only as big as the orb until the chat opens. GNOME's Wayland lets no window stay on top or place itself, so it runs
+  through XWayland (`GDK_BACKEND=x11`). Only the kit's own page gets the microphone, and only audio. Other links open in
+  your browser. The orb's place is kept in `~/.config/kit-bubble/state.json`.
+- **Shortcuts**: `--shortcut KEY` opens and hides the chat, `--talk-shortcut KEY` starts talking. Both appear in
+  Settings → Keyboard → Custom Shortcuts. Many Copilot-key laptops send `<Shift><Super>F23`; check with
+  `sudo evtest`. By hand: `python3 desktop/bubble.py --toggle | --talk | --quit`.
+- Kit not running: the orb turns grey and the window retries every 3 s.
+
 ## Profiles: one file per kind of machine
 `config.yaml` picks the profile and the app the page opens first. A profile names one model per role.
 
