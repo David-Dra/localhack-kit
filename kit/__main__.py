@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 
 import uvicorn
 
@@ -44,6 +45,10 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Show each line at once even when the output is a pipe or a file (docker compose logs, an editor's run
+    # button): otherwise the phone link and QR code of --lan stay in Python's buffer.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
     args = parse(argv)
     cfg = load_config(profile=args.profile, app=args.app)
     print(f"localhack-kit: profile={cfg.profile} app={cfg.app} lemonade={cfg.lemonade_url}")
