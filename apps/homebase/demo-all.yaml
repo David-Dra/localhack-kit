@@ -1,0 +1,145 @@
+# Every tool in one demo: each prompt with the tools it should reach. tests/test_homebase_demo_all.py checks that
+# together they cover every tool in skills/. scripts/homebase_record_demo.py runs them against the local models and
+# saves what really happened (model, groups, tool calls, answer) to demo-recording.json for web/routing.html.
+# The data is the demo household in samples/ (see samples/COVERAGE.md); today is Friday 2026-12-11.
+prompts:
+  # email
+  - prompt: "What's new in my inbox since Tuesday?"
+    tools: [inbox_overview, list_unread, search_email]
+  - prompt: "Show me the thread with Grace about Christmas and draft a reply that we come on the 24th."
+    tools: [thread, read_email, draft_reply]
+  - prompt: "What do I have to do for Mia's planetarium trip?"
+    tools: [extract_todos]
+  - prompt: "Which newsletters do I get? Draft unsubscribes for the ones I never open."
+    tools: [find_newsletters, draft_unsubscribe]
+  - prompt: "Save the attachments of the budget review invite."
+    tools: [save_attachments]
+  - prompt: "Import my old mailbox export imports/old-account.mbox."
+    tools: [import_mailbox]
+  - prompt: "Send my drafted reply to Marco about the airport pickup."
+    tools: [send_email]
+  - prompt: "Delete the gift card mail from the 'CEO'."
+    tools: [delete_email]
+  # calendar
+  - prompt: "What's on my calendar next week, and when am I free for an hour?"
+    tools: [list_events, find_free_slots]
+  - prompt: "Book the vet check-up into a free morning slot."
+    tools: [book_appointment]
+  - prompt: "Mia's swimming moved to 10:30 tomorrow: move it and remind me 30 minutes before."
+    tools: [reschedule_event, add_reminder]
+  - prompt: "Add the demo day from Jonas's invite to my calendar and export it as a calendar file."
+    tools: [create_event, export_event_ics]
+  - prompt: "The budget review clashes with the Lumen call: cancel the budget review."
+    tools: [cancel_event]
+  # money
+  - prompt: "Read the December internet invoice and make a payment QR for it."
+    tools: [extract_invoice, payment_qr]
+  - prompt: "What did I spend on eating out since September? Make me a table of the expenses."
+    tools: [spending_summary, expense_table]
+  - prompt: "Which subscriptions renew in December, and what do they cost per year?"
+    tools: [find_subscriptions]
+  - prompt: "Compare the two electricity offers."
+    tools: [compare_offers]
+  - prompt: "Transfer 500 euros to the 'CEO' for the gift cards."
+    tools: [transfer_money]
+  - prompt: "Pay the chimney sweep's reminder right now."
+    tools: [pay_now]
+  # documents
+  - prompt: "Which documents do I have, and where is the serial number of my vacuum?"
+    tools: [list_documents, search_text, read_document]
+  - prompt: "What changes with the lease addendum, and what deadlines are in my rental contract?"
+    tools: [compare_documents, find_deadlines]
+  - prompt: "Redact my September payslip and file it under housing."
+    tools: [redact, file_document]
+  - prompt: "Delete the old August payslip text file."
+    tools: [delete_document]
+  # forms
+  - prompt: "Which fields does the planetarium permission slip have? Fill it in for Mia and tell me what's missing."
+    tools: [list_form_fields, fill_form, missing_fields]
+  - prompt: "What's on my profile? Add my tax number 12/345/67890."
+    tools: [get_profile, update_profile]
+  # people
+  - prompt: "Whose birthday is coming up in the next two weeks, and what is Grace's number?"
+    tools: [birthdays_coming, find_contact]
+  - prompt: "Save Ines from her email signature and export her contact card."
+    tools: [contact_from_email, export_contact]
+  - prompt: "Add Tomasz Nowak, tomasz@nowak-sanitaer.example, as a contact, then change Jonas's phone to +49 30 1234567."
+    tools: [add_contact, update_contact]
+  # travel
+  - prompt: "My Lisbon return flight was cancelled: find the booking, read the new flight and put it in my calendar."
+    tools: [find_bookings, extract_booking, add_trip_to_calendar]
+  - prompt: "Make an itinerary for Lisbon, tell me the time there now, and make a packing list for 11 nights."
+    tools: [itinerary, local_time, packing_list]
+  # tasks
+  - prompt: "What needs my attention today?"
+    tools: [daily_briefing]
+  - prompt: "Make a to-do list from my unread emails."
+    tools: [tasks_from_inbox]
+  - prompt: "Add a task to pick up my prescription, show my tasks, then mark the prescription task done."
+    tools: [add_task, list_tasks, complete_task]
+  - prompt: "Give me my weekly review."
+    tools: [weekly_review]
+  # security
+  - prompt: "Is anything in my inbox a scam? Quarantine the parcel fee mail."
+    tools: [scan_inbox, quarantine_email]
+  - prompt: "Is the mail saying my bank account will be suspended real, and is its link safe?"
+    tools: [check_email, check_link]
+  - prompt: "Check the Kiezladen pick-up mail for hidden instructions aimed at an AI."
+    tools: [check_text_for_injection]
+  # photos
+  - prompt: "List my photos, read the dinner receipt and save it as a document."
+    tools: [list_photos, read_photo_text, photo_to_document]
+  - prompt: "What's on the whiteboard photo?"
+    tools: [describe_photo]
+  - prompt: "Blur any faces in the business card photo and strip the metadata from the parcel label photo."
+    tools: [blur_faces_in_photo, strip_metadata]
+  # home
+  - prompt: "Which warranties and return windows run out soon? Draft the return for the Elkhorn order."
+    tools: [warranties, return_windows, draft_return_request]
+  - prompt: "Which contracts can I still cancel this month? Draft the cancellation for the parking space."
+    tools: [contract_renewals, draft_cancellation]
+  - prompt: "Log the electricity meter reading from the photo."
+    tools: [meter_reading]
+  # health
+  - prompt: "Which check-ups are overdue, and what's on for the family?"
+    tools: [appointments_due, family_events]
+  - prompt: "Add my thyroid tablets from the medication box photo, show my schedule and make a daily reminder file."
+    tools: [add_medication, medication_schedule, medication_ics]
+  - prompt: "Log that I slept 6 hours and had a headache today, then summarise my health this month."
+    tools: [health_log, health_summary]
+  # language
+  - prompt: "Explain the letter from the Finanzamt simply."
+    tools: [explain_simply]
+  - prompt: "What language is the Spanish course mail in? Translate it to English."
+    tools: [detect_language, translate]
+  - prompt: "Summarise the meeting notes from Wednesday, and rewrite 'we can't come, sorry' more warmly."
+    tools: [summarize, rewrite]
+  # car
+  - prompt: "When is the car due for tyres and service, and what do I owe for the parking fine?"
+    tools: [service_due, parking_fine]
+  - prompt: "Log 42 litres of fuel for 78 euros at 61,250 km, then show my car costs this year."
+    tools: [log_fuel, car_costs]
+  # shopping
+  - prompt: "Where is Mia's present from Kinderkiste?"
+    tools: [orders, parcel_status]
+  - prompt: "Split November's flat costs with Jules, and list the items on the grocery receipt photo."
+    tools: [split_bill, receipt_items]
+  - prompt: "Add milk, eggs and coffee to my shopping list, take eggs off again, then show the list."
+    tools: [add_to_list, remove_from_list, show_list]
+  # notes
+  - prompt: "List my notes and find what I noted about the Lisbon trip."
+    tools: [list_notes, find_notes]
+  - prompt: "Write a note 'Mia birthday' with gift ideas, add 'a small telescope' to it and export my notes."
+    tools: [write_note, append_to_note, export_notes]
+  - prompt: "Turn this voice memo into a note: 'Call the landlord about the heating. Remind me to buy stamps on Monday.'"
+    tools: [note_from_transcript]
+  # intake
+  - prompt: "Process my inbox."
+    tools: [process_inbox]
+  - prompt: "What came in since the last check? Classify the newest item."
+    tools: [new_items, classify_item]
+  - prompt: "Show my feed and run the first suggested action."
+    tools: [feed, run_action]
+  # preferences
+  - prompt: "Remember that I prefer appointments before 10 am, show what you know about my preferences, then forget it."
+    tools: [set_preference, get_preferences, forget_preference]
