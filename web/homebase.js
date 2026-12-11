@@ -393,9 +393,12 @@
   }
 
   async function run(input) {
+    // Ask the router which model it picks (and why) beside the real run; the router view shows both.
+    const explain = post("/api/router/explain", { prompt: input }).catch(() => null);
     const r = await post(`/api/apps/${APP}/run`, { input, tools: true, session: SESSION });
     const steps = (r.data && Array.isArray(r.data.steps)) ? r.data.steps : [];
     light(steps);
+    window.HPRouter?.show(r, input, await explain);
     return { text: r.text || r.output || "", steps };
   }
 

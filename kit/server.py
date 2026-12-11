@@ -108,7 +108,7 @@ async def _lifespan(api: FastAPI):
 
 
 def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
-    api = FastAPI(title="localhack-kit", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=_lifespan)
+    api = FastAPI(title="Hand Picked", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=_lifespan)
     api.state.cfg = cfg
     if access:  # LAN mode: everyone but this machine needs the access token
         api.add_middleware(TokenGate, access=access)

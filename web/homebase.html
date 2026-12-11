@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#020617">
-  <meta name="apple-mobile-web-app-title" content="localhack">
+  <meta name="apple-mobile-web-app-title" content="Hand Picked">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <style>
@@ -144,6 +144,44 @@
     .turn ol li { overflow-wrap: anywhere; color: var(--fg-2); }
     .turn ol code { color: var(--fg-strong); font-size: .78rem; }
 
+    /* router: one route, four views side by side (A flow, B steps, C map, D in short); line icons in --muted */
+    .router { margin-top: 1.6rem; }
+    .router-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+    .router-head h2 { margin: 0; flex: 1; }
+    .router-head select { max-width: min(100%, 24rem); }
+    .router > .meta { margin: .3rem 0 .9rem; }
+    .router-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+    .rv { padding: 1rem; min-width: 0; }
+    .rv h3 { display: flex; align-items: center; gap: .5rem; font-size: .95rem; margin: 0 0 .8rem; }
+    .rv-key { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 9999px;
+      background: var(--raised); color: var(--fg-strong); font-size: .78rem; }
+    .ri { flex: none; color: var(--muted); }
+    .stage-ic { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; background: var(--raised); }
+    .rv-flow { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+    .rv-flow .stage { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: .7rem; align-items: center; position: relative; }
+    .rv-flow .stage > :not(.stage-ic) { grid-column: 2; overflow-wrap: anywhere; }
+    .rv-flow .stage .stage-ic { grid-row: 1 / span 3; align-self: start; }
+    .rv-flow .stage:not(:last-child)::after { content: ""; position: absolute; left: 1rem; top: 2.2rem; bottom: -.6rem; border-left: 1px solid var(--line); }
+    .stage-v { color: var(--fg-strong); font-weight: 500; }
+    .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; }
+    .gchip { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem .1rem .35rem; border-radius: 9999px;
+      background: var(--raised); font-size: .8rem; color: var(--fg-strong); }
+    .rv-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+    .rv-steps li { display: grid; grid-template-columns: 1rem 2rem minmax(0, 1fr); gap: .6rem; align-items: start; }
+    .rv-steps .n { color: var(--muted); font-size: .8rem; padding-top: .45rem; }
+    .rv-tool { font-family: var(--mono); font-size: .82rem; color: var(--fg-strong); overflow-wrap: anywhere; }
+    .rv-tool .meta { font-family: var(--font-sans); }
+    .rv-map { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+    .rv-map li { display: grid; justify-items: center; gap: .15rem; padding: .5rem .2rem; border-radius: .6rem; font-size: .75rem;
+      color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+    .rv-map li.on { background: var(--raised); color: var(--fg-strong); outline: 1px solid var(--line-hi); }
+    .rv-map li.on .ri { color: var(--fg-strong); }
+    .rv-map li:not(.on) { opacity: .7; }
+    .rv-short { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem .8rem; margin: 0; }
+    .rv-short dt { display: flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .85rem; align-self: start; padding-top: .15rem; }
+    .rv-short dd { margin: 0; overflow-wrap: anywhere; font-size: .95rem; }
+    .rv-short dd b { color: var(--fg-strong); font-weight: 500; }
+
     /* notifications dialog */
     #notes-dialog { width: min(30rem, calc(100vw - 2rem)); padding: 1rem; }
     #notes-dialog ul { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .8rem; max-height: 60vh; overflow-y: auto; }
@@ -189,6 +227,14 @@
       </div>
       <p class="agent-assurance">Your model runs on this computer. Hand Picked waits for your approval before important actions.</p>
       <div class="thread" id="thread" aria-live="polite"></div>
+      <section class="router" aria-labelledby="router-title">
+        <div class="router-head">
+          <h2 id="router-title">How it was handled</h2>
+          <select id="router-run" aria-label="Which request to show" disabled></select>
+        </div>
+        <p class="meta">The same route shown four ways. Tell us which one to keep.</p>
+        <div class="router-views" id="router-views"><span class="skel"></span><span class="skel w2"></span></div>
+      </section>
       <details class="model-match">
         <summary>Find the best local model for this computer</summary>
         <p class="meta">Hand Picked checks which downloaded models fit and tests them on the same decisions. You never need to choose a model.</p>
@@ -266,6 +312,7 @@
 
   <script src="common.js"></script>
   <script src="handpicked.js"></script>
+  <script src="router-views.js"></script>
   <script src="homebase.js"></script>
 </body>
 </html>
