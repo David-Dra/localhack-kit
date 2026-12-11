@@ -314,6 +314,15 @@ reason one is missing and the NPU's utilization, plus every model in memory and 
 prints the same as an `INFO hardware` line, and the playground's A/B view shows it per side, so you can compare
 an NPU model with an iGPU one. Files an agent creates or changes in its `sandbox/` are linked on the answer.
 
+### Homebase
+One private inbox for a household: emails, documents and phone photos land in one timeline, and the local agent sorts
+each item and puts an action card under it (pay, reply, file, book). It has 106 tools in 17 groups
+(`apps/homebase/skills/*.py`: email, money, calendar, documents, travel, health and more); `tool_routing: true` picks the 1-3
+groups that fit each request, so the model only sees a few tools at a time. Drafts, payment QR codes and files are
+written to its sandbox: nothing is ever sent or paid. Start it with `python -m kit --app homebase` and open
+http://127.0.0.1:8000/homebase.html (ask box, inbox timeline, tool wall, **▶ Demo reel**). The reel's prompts and what
+each one shows are in [docs/homebase-demo.md](docs/homebase-demo.md).
+
 ## Capability explorer
 `http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar, or ⌘K): one cheatsheet page to prepare with and
 keep open on the day.
