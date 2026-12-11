@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["invoice", "appointment", "travel", "contract", "letter", "receipt", "newsletter", "scam", "personal", "other"]
+    },
+    "title": {"type": "string"},
+    "date": {"type": "string"},
+    "party": {"type": "string"},
+    "amount": {"type": "string"},
+    "deadline": {"type": "string"},
+    "summary": {"type": "string"},
+    "suggested_actions": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["type", "title", "date", "party", "amount", "deadline", "summary", "suggested_actions"],
+  "additionalProperties": false
+}
