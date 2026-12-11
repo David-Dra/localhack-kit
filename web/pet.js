@@ -20,6 +20,7 @@
   const trace = steps.closest("details");
   const files = byId("files");
   const approval = byId("approval");
+  const routing = byId("routing");
   const examples = document.querySelectorAll(".pet-example[data-prompt]");
   const artifactFolders = new Set(["out", "outbox", "notes", "docs"]);
   const devices = new Set(["CPU", "GPU", "NPU"]);
@@ -95,7 +96,7 @@
     return link;
   }
 
-  function renderResult(result) {
+  function renderResult(result, request) {
     const { data = {}, model, text, device } = result;
     const body = typeof text === "string" ? text.trim() : "";
     const groups = Array.isArray(data.groups) ? data.groups.filter((group) => typeof group === "string" && group) : [];
@@ -116,6 +117,16 @@
     if (trace) trace.hidden = toolNames.length === 0;
     updateList(files, changedFiles.map(fileLink).filter(Boolean));
     approval.hidden = !hasApproval;
+    routing.onclick = () => {
+      try {
+        sessionStorage.setItem("miso.routing", JSON.stringify({
+          prompt: request, model, device, groups, answer: body, needsApproval: hasApproval,
+          backend: data.backend, steps: toolNames.map((tool) => ({ tool })),
+        }));
+      } catch {
+        // The routing page still opens when session storage is disabled.
+      }
+    };
     resultCard.hidden = false;
 
     if (hasApproval) {
@@ -141,7 +152,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ input: request, ...(retry && { retry }) }),
       });
-      renderResult(result);
+      renderResult(result, request);
     } catch (error) {
       const target = error.body?.retry;
       if (!retry && devices.has(target?.device) && typeof target.model === "string" && target.model) {
