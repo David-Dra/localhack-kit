@@ -1,0 +1,21 @@
+{
+  "vehicle": {
+    "owner": "Sam Rivera",
+    "make": "Volkswagen",
+    "model": "Golf 1.5 TSI",
+    "year": 2019,
+    "plate": "B-SR 2047",
+    "odometer": 68420,
+    "next_service": "2027-01-04",
+    "next_inspection": "2027-03-15",
+    "next_tire_change": "2026-12-20"
+  },
+  "fuel": [
+    {"date": "2026-11-12", "liters": 41.2, "price": 72.51, "odometer": 67710},
+    {"date": "2026-12-02", "liters": 38.6, "price": 66.78, "odometer": 68305}
+  ],
+  "costs": [
+    {"date": "2026-11-12", "kind": "fuel", "amount": 72.51},
+    {"date": "2026-12-02", "kind": "fuel", "amount": 66.78}
+  ]
+}

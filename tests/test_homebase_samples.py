@@ -170,6 +170,12 @@ def test_car_parking_fine(sk):
     assert "PF-2026-118842" in out
 
 
+def test_car_service_due_from_sample(sk):
+    due = sk["car"].service_due()
+    for line in ("Service: 2027-01-04", "Inspection: 2027-03-15", "Tire change: 2026-12-20"):
+        assert line in due
+
+
 # ---------- forms ----------
 def test_forms_fill_rental_application(sk):
     forms = sk["forms"]
