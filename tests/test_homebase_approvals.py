@@ -143,6 +143,8 @@ def test_approve_runs_the_tool_and_logs_the_decision(approvals, box, cfg):
     assert approvals.pending() == []
     with pytest.raises(ValueError, match="already done"):
         approvals.decide(item["id"], True)
+    with pytest.raises(LookupError):  # the approvals route turns a LookupError into 404 (kit/server.py)
+        approvals.decide("apr-0000000000", True)
     logged = activity.recent(cfg, "homebase")[0]
     assert logged["kind"] == "approval" and logged["decision"] == "approved" and logged["status"] == "done"
     assert logged["tool"] == "send_email" and logged["approval"] == item["id"]

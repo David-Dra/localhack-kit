@@ -322,7 +322,7 @@ def decide(approval_id: str, approve: bool, *, cfg=None, override: bool = False,
         items = _read()
         item = next((i for i in items if i.get("id") == approval_id), None)
         if item is None:
-            raise ValueError(f"no approval request '{approval_id}'")
+            raise KeyError(f"no approval request '{approval_id}'")  # a LookupError: the API answers 404
         if item.get("status") not in OPEN:
             raise ValueError(f"approval request '{approval_id}' is already {item.get('status')}")
         item["decided"] = _now()

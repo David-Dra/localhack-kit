@@ -187,9 +187,10 @@ def approvals(root: Path) -> list[dict]:
     return _jsonable(mod.pending()) if mod else []
 
 
-def decide(root: Path, approval_id: str, approve: bool) -> dict:
-    """Approve or reject one pending action (LookupError, from the module, for an unknown id)."""
-    return _jsonable(_require(root, "approvals").decide(approval_id, approve))
+def decide(root: Path, approval_id: str, approve: bool, *, cfg=None, override: bool = False) -> dict:
+    """Approve or reject one pending action (LookupError, from the module, for an unknown id). With a cfg the
+    decision goes to the activity log; override=True runs an action the check held for review."""
+    return _jsonable(_require(root, "approvals").decide(approval_id, approve, cfg=cfg, override=override))
 
 
 def activity(cfg, limit: int = 50) -> list[dict]:

@@ -648,10 +648,15 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         return {"approvals": homebase.approvals(cfg.root)}
 
     @api.post("/api/homebase/approvals/{approval_id}", tags=["homebase"])
-    def homebase_decide(approval_id: str, approve: Annotated[bool, Body(embed=True)]):
-        """Approve ({"approve": true}) or reject one pending action."""
+    def homebase_decide(
+        approval_id: str,
+        approve: Annotated[bool, Body(embed=True)],
+        override: Annotated[bool, Body(embed=True)] = False,
+    ):
+        """Approve ({"approve": true}) or reject one pending action. An action the check held for review
+        (status needs_review) runs only with {"approve": true, "override": true}."""
         try:
-            return homebase.decide(cfg.root, approval_id, approve)
+            return homebase.decide(cfg.root, approval_id, approve, cfg=cfg, override=override)
         except LookupError as e:
             raise NotFound(f"no pending approval '{approval_id}'") from e
 

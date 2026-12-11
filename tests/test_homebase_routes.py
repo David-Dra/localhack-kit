@@ -70,9 +70,10 @@ def pending():
     return [a for a in PENDING.values() if a["status"] == "pending"]
 
 
-def decide(id, approve):
+def decide(id, approve, *, cfg=None, override=False):
     item = PENDING[id]
     item["status"] = "approved" if approve else "rejected"
+    item["logged"], item["override"] = cfg is not None, override
     return item
 """
 
@@ -189,6 +190,7 @@ def test_approvals_list_and_decide(client, fakes):
     }
     r = client.post("/api/homebase/approvals/a1", json={"approve": False})
     assert r.status_code == 200 and r.json()["status"] == "rejected"
+    assert r.json()["logged"] is True and r.json()["override"] is False  # the decision reaches the activity log
     assert client.get("/api/homebase/approvals").json() == {"approvals": []}
     r = client.post("/api/homebase/approvals/zzz", json={"approve": True})
     assert r.status_code == 404 and "zzz" in r.json()["error"]
