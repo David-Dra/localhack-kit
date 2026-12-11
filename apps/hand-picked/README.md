@@ -49,10 +49,33 @@ Row format: chat messages. User content has `App`, `Title`, `Host` or `File type
 | Cloud GLM 5.3 flash, v1 rules | 48 | 79.2% | 72.9% | 58.3% | |
 | Cloud GLM 5.3 flash, v2 rules (optimistic) | 48 | 83.3% | 85.4% | 77.1% | |
 
-## Verdict rule (proposal)
-- Winner = local model with the highest harness "both" score.
-- "Local is good enough" if the winner scores at least the cloud "both" (58.3%) minus 5 points. Else "Cloud is better here by N points".
+## Verdict rule: the smallest model that is good enough
+Hand Picked does not pick the best model overall. It picks the **smallest** model that does this job well enough. That saves RAM for other work, and a small model with a harness can match a bigger one.
+- Good enough = harness "both" score within 5 points of the best local score, and not below the cloud score (58.3%) minus 5 points.
+- Winner = the good-enough model with the least RAM. Show the RAM it saves compared with the biggest candidate.
+- No local model is good enough: "Cloud is better here by N points".
 - Show the cloud score as "measured 2026-12-10", in normal text size.
+- Energy is not measured. Do not claim an energy number.
+- Tab and download sorting is only the demo job. The same flow works for any job where the user has past choices.
+
+## RESULTS.md format (the pitch deck reads these lines)
+Write `apps/hand-picked/RESULTS.md` from a real run, one `KEY: value` line each, then a short notes section:
+```
+ROWS: 48 rows
+MODEL_A: Qwen3.5-0.8B
+MODEL_B: Qwen3.5-4B
+A_RAW: 31.3 %
+A_HARNESS: 52.1 %
+B_RAW: 43.8 %
+B_HARNESS: 56.3 %
+A_SPEED: 0.3 s per item
+B_SPEED: 0.8 s per item
+A_RAM: 1.0 GB RAM
+B_RAM: 3.1 GB RAM
+HARNESS_PARTS: rules, 10 few-shot examples, a JSON schema and one retry
+VERDICT: Local wins: Qwen3.5-0.8B, 2.1 GB less RAM
+```
+The numbers above are placeholders, not results. Use only the harness parts really built. Add: date, machine, device (NPU, GPU or CPU), schema enforced or not, Wi-Fi off or on.
 
 ## Rules
 - Every number on screen and in the pitch comes from a real run, written to `RESULTS.md`.
