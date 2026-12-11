@@ -16,10 +16,11 @@ from urllib.parse import urlsplit
 from kit import llm
 from kit.config import Config, load_config
 
-DEFAULT_MODELS = ("Qwen3.5-0.8B-GGUF", "Qwen3.5-4B-GGUF")
 ACTIONS = ("finish", "learn", "reference", "archive", "quarantine_candidate")
 LOCAL_CHAT_RECIPES = {"llamacpp", "llamacpp-hrx", "flm", "ryzenai-llm", "ds4", "vllm"}
 TOLERANCE = 0.05
+RAM_SHARE = 0.7  # the AMD GAIA Hardware Advisor rule: a model may use at most 70% of the RAM
+MAX_CANDIDATES = 3
 
 
 class Decision(NamedTuple):
@@ -233,6 +234,43 @@ def available_models(cfg: Config) -> list[dict]:
     return sorted(models, key=lambda model: (model["size_gb"] is None, model["size_gb"] or 0, model["id"]))
 
 
+def ram_gb(memory: object) -> float | None:
+    """Read Lemonade's "Physical Memory" text, such as "31.6 GB", as a number of GB."""
+    if not isinstance(memory, str):
+        return None
+    parts = memory.replace(",", ".").split()
+    try:
+        value = float(parts[0])
+    except (IndexError, ValueError):
+        return None
+    unit = parts[1].upper() if len(parts) > 1 else "GB"
+    return value / 1024 if unit.startswith("MB") else value * 1024 if unit.startswith("TB") else value
+
+
+def candidates(models: list[dict], ram: float | None, limit: int = MAX_CANDIDATES) -> list[str]:
+    """Pick the models to test, so the person never has to choose one.
+
+    Keep the downloaded models that fit in 70% of the RAM, then take up to `limit` of them spread from the
+    smallest to the largest. The verdict then picks the smallest one that is good enough."""
+    fit = [
+        model
+        for model in models
+        if model.get("size_gb") is not None and (ram is None or model["size_gb"] <= RAM_SHARE * ram)
+    ]
+    fit.sort(key=lambda model: (model["size_gb"], model["id"]))
+    if len(fit) > limit > 1:
+        fit = [fit[round(index * (len(fit) - 1) / (limit - 1))] for index in range(limit)]
+    return list(dict.fromkeys(model["id"] for model in fit))[:limit]
+
+
+def auto_candidates(cfg: Config) -> list[str]:
+    """The models Hand Picked tests on this computer, chosen from what is downloaded and the RAM."""
+    picked = candidates(available_models(cfg), ram_gb(llm.hardware(cfg).get("memory")))
+    if not picked:
+        raise ValueError("No downloaded local chat model fits this computer. Run the setup script to get one.")
+    return picked
+
+
 async def run(
     models: list[str],
     test_path: Path | None = None,
@@ -318,13 +356,14 @@ async def run(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", action="append", help="Downloaded Lemonade model ID (repeat for more models)")
+    parser.add_argument("--model", action="append", help="Test only this model (repeat). Default: Hand Picked chooses")
     dataset = parser.add_mutually_exclusive_group()
     dataset.add_argument("--test-path", type=Path, help="Labelled JSONL decisions to score")
     dataset.add_argument("--dataset", choices=("public", "private"), help="Select the evaluation dataset")
     args = parser.parse_args()
     try:
-        result = asyncio.run(run(args.model or list(DEFAULT_MODELS), args.test_path, dataset=args.dataset))
+        models = args.model or auto_candidates(load_config())
+        result = asyncio.run(run(models, args.test_path, dataset=args.dataset))
     except (OSError, ValueError, llm.LemonadeError) as error:
         parser.exit(1, f"Hand Picked: {error}\n")
     print(json.dumps(result, indent=2))

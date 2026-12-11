@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import tempfile
@@ -77,8 +78,8 @@ class MisoRequest:
 
 @dataclass
 class HandPickedRequest:
-    models: tuple[str, str]
-    dataset: Literal["public", "private"] = "public"
+    models: tuple[str, ...] = ()  # empty: Hand Picked chooses the models itself
+    dataset: Literal["public", "private"] | None = None  # None: the private set when it exists
 
 
 @asynccontextmanager
@@ -199,9 +200,13 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         from kit.capabilities import handpicked
 
         local_request(request)
+        models = handpicked.available_models(cfg)
+        ram = handpicked.ram_gb(llm.hardware(cfg).get("memory"))
         return {
-            "models": handpicked.available_models(cfg),
-            "preferred": handpicked.DEFAULT_MODELS,
+            "models": models,
+            "candidates": handpicked.candidates(models, ram),
+            "ram_gb": ram,
+            "ram_limit_gb": round(handpicked.RAM_SHARE * ram, 1) if ram else None,
             "private": (cfg.root / "apps/hand-picked/samples/test.jsonl").is_file(),
         }
 
@@ -231,7 +236,10 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             score_state["models"].append(row)
 
         try:
-            models = list(selection.models) if selection else list(handpicked.DEFAULT_MODELS)
+            if selection and selection.models:
+                models = list(selection.models)
+            else:
+                models = await asyncio.to_thread(handpicked.auto_candidates, cfg)
             dataset = selection.dataset if selection else None
             result = await handpicked.run(models, cfg=cfg, on_row=progress, dataset=dataset)
             last_score.parent.mkdir(parents=True, exist_ok=True)

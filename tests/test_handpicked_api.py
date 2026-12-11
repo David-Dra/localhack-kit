@@ -59,3 +59,22 @@ def test_replay_bundled_result_without_models(cfg):
             assert data["bundled"] and data["dataset"]["kind"] == "public"
 
     asyncio.run(exercise())
+
+
+def test_run_without_models_lets_hand_picked_choose(cfg, monkeypatch):
+    seen = {}
+
+    async def run(models, *, cfg, on_row, dataset):
+        seen.update(models=models, dataset=dataset)
+        return {"rows": 0, "models": [], "verdict": {"kind": "unknown"}}
+
+    monkeypatch.setattr(handpicked, "run", run)
+    monkeypatch.setattr(handpicked, "auto_candidates", lambda cfg: ["tiny", "mid"])
+
+    async def exercise():
+        transport = httpx.ASGITransport(app=create_app(cfg))
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+            assert (await client.post("/api/handpicked/run", json={})).status_code == 200
+
+    asyncio.run(exercise())
+    assert seen == {"models": ["tiny", "mid"], "dataset": None}

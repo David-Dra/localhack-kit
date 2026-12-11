@@ -133,3 +133,20 @@ def test_rejects_answer_with_wrong_model_identity(lemonade):
     with pytest.raises(ValueError, match="did not confirm test-chat"):
         asyncio.run(handpicked.run(["test-chat"], dataset="public"))
     assert len(seen) == 1
+
+
+def test_ram_text_is_read_as_gb():
+    assert handpicked.ram_gb("31.6 GB") == 31.6
+    assert handpicked.ram_gb("16384 MB") == 16.0
+    assert handpicked.ram_gb(None) is None and handpicked.ram_gb("unknown") is None
+
+
+def test_candidates_fit_ram_and_spread_from_small_to_large():
+    models = [{"id": f"m{size}", "size_gb": size} for size in (0.5, 1, 2, 4, 9, 20)]
+    models.append({"id": "nosize", "size_gb": None})
+    # 16 GB RAM: 70% is 11.2 GB, so m20 is too big and nosize is never tested.
+    assert handpicked.candidates(models, 16) == ["m0.5", "m2", "m9"]
+    assert handpicked.candidates(models[:2], 16) == ["m0.5", "m1"]
+    assert handpicked.candidates(models, 1) == ["m0.5"]
+    assert handpicked.candidates(models, None, limit=2) == ["m0.5", "m20"]
+    assert handpicked.candidates([], 16) == []

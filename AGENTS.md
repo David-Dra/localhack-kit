@@ -32,6 +32,29 @@ Hackathon-day flow: `docs/hackathon-day.md`.
 - Tests never reach the network; fake Lemonade with the `lemonade` fixture in `tests/conftest.py`.
 - `runs/`, `.board/`, `.venv/`, `apps/*/sandbox/` contents, uploads and `.env` are git-ignored. Never print `.env`.
 
+## Hand Picked: product rules (read before any Hand Picked work)
+Hand Picked is the product. Homebase is its inbox. It finds the smallest local model that does one job as well as
+the person does it, measured on their own past decisions. Users are not technical.
+- **The person never chooses a model.** `candidates()` in `kit/capabilities/handpicked.py` picks up to 3
+  downloaded local chat models that fit in 70% of the RAM (the AMD GAIA rule), spread from smallest to largest.
+  Never add a model dropdown or a model name the user must type. `--model` exists only for developers.
+- **Always say why.** The page shows why these models are tested (RAM, the 70% rule, what is too big) and why the
+  verdict picked one (scores, the bar, the size). A choice without a reason on screen is a bug.
+- **Verdict rule.** Good enough = harness score at most 5 points below the best local score and at most 5 points
+  below the cloud score. The smallest good-enough model wins. Else say "Cloud is better here by N points".
+  Change `verdict()` and its tests together, never one alone.
+- **Every number comes from a real run.** Scores in the README, the pitch or the page come from `/api/handpicked/run`
+  or `python -m kit.capabilities.handpicked` output. Name the hardware, the dataset and the row count with each
+  number. Compare scores only on the same rows (the cloud 58.3% is on the 48 private rows only). No energy claims.
+- **Private data stays private.** `apps/hand-picked/samples/test.jsonl` (the person's real decisions) is
+  git-ignored and never committed, pasted or uploaded. The public set is fictional and says so.
+- **Local only at run time.** Answers must come from a direct local model (`_check_reply`). No cloud fallback
+  inside a run. Never download a model at run time (see Rules).
+- **Model prompts** (the system prompt the scored model gets): `apps/hand-picked/prompts/_raw.md` (no help),
+  `_harness.md` (rules plus examples from `samples/fewshot.jsonl`), `_retry.md` (one retry on bad JSON).
+  Change a prompt only with a new run, and never let few-shot rows overlap the test rows (`run()` checks this).
+- Spec and data notes: `apps/hand-picked/README.md`. Open work: issues #99 to #102, #127, #128.
+
 ## Git
 - Commit under **your own** git identity. **No** `Co-Authored-By` or "Generated with" lines in commits or PRs.
 - Stage files by name (no `git add -A` / `git add .` / `commit -a`): teammates' work must not get swept in.

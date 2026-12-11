@@ -21,15 +21,13 @@
   <header class="topbar"><strong>Hand Picked</strong><nav class="links"><a href="homebase.html">Homebase</a></nav></header>
   <main class="wrap">
     <h1>Sort my tabs, downloads and Claude sessions</h1>
-    <p>Compare two local models against your past choices. Each model tries the job twice, first with a short prompt and then with examples and sorting rules.</p>
+    <p>Hand Picked finds the smallest model on this computer that sorts like you do. You do not choose a model. It tests the models that fit this computer on your past choices, first with a short prompt and then with examples and sorting rules.</p>
     <p id="hardware" class="muted">Checking this computer…</p>
     <div class="choices">
       <label>Decisions<select id="dataset"><option value="public">Public demo decisions</option></select></label>
-      <label>First local model<select id="first"></select></label>
-      <label>Second local model<select id="second"></select></label>
     </div>
-    <p id="availability" class="muted" role="status">Looking for downloaded local models…</p>
-    <div class="actions"><button id="run" disabled>Run comparison</button><button id="replay" class="secondary">Replay saved comparison</button><button id="refresh" class="ghost">Refresh models</button></div>
+    <p id="availability" class="muted" role="status">Looking for the models that fit this computer…</p>
+    <div class="actions"><button id="run" disabled>Find my model</button><button id="replay" class="secondary">Replay saved comparison</button><button id="refresh" class="ghost">Check again</button></div>
     <p id="status" role="status"></p>
     <section id="results" hidden><h2>Comparison</h2>
       <p>Scores count items with both the correct action and group. Timing and device are from the harness run.</p>
@@ -38,6 +36,7 @@
       </tr></thead><tbody id="rows"></tbody></table></div>
     </section>
     <p id="verdict" aria-live="polite"></p>
+    <p id="why" class="muted"></p>
     <p class="muted">Cloud reference · GLM 5.3 flash matched both choices on 58.3% of 48 items, measured 2026-12-10.</p>
   </main>
 </body>
