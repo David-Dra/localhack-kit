@@ -1,27 +1,28 @@
 # Demo reel for web/homebase.html: run one after another, every tool group at least once.
+# Each prompt matches the demo data in samples/ (see samples/README.md) and the beats in docs/homebase-demo.md.
 prompts:
-  - "What came into my inbox today? Summarise the important ones."  # intake
-  - "Draft a polite reply to the landlord's email about the heating repair."  # email
-  - "Find every email from the bank this month and list what they want."  # email
-  - "What is on my calendar tomorrow?"  # calendar
-  - "Book a 30 minute call with Sam on Thursday afternoon."  # calendar
-  - "How much did I spend on groceries last month?"  # money
-  - "Which bills are due in the next two weeks?"  # money
-  - "Find my rental contract and tell me the notice period."  # documents
-  - "When does the warranty on the washing machine run out?"  # documents
-  - "Fill in the change-of-address form with my new address."  # forms
-  - "Which fields in the tax form are still empty?"  # forms
-  - "When is Mia's birthday, and what did I give her last year?"  # people
-  - "Who was the plumber we used in spring? Find the contact."  # people
-  - "Plan the train trip to Munich on Saturday and check my booking."  # travel
-  - "Does my passport expire before the summer holiday?"  # travel
-  - "Make a to-do list from this week's emails and letters."  # tasks
-  - "What is overdue on my task list?"  # tasks
-  - "Is this email asking for my password a phishing attempt?"  # security
-  - "Check whether any of my saved passwords appear weak or reused."  # security
-  - "Find photos of the receipts I took last week."  # photos
-  - "Which photos from the holiday show the whole family?"  # photos
-  - "Turn off the living room lights and set the heating to 19 degrees."  # home
-  - "When is the next waste collection, and which bin?"  # home
-  - "Translate the letter from the tax office into plain English."  # language
-  - "Explain this German insurance letter in simple words."  # language
+  - "What needs my attention today?"  # tasks: daily_briefing
+  - "Process my inbox."  # intake: process_inbox
+  - "Summarise the thread with my landlord about the rent."  # email: thread
+  - "Draft a polite reply to the landlord saying I will pay on Friday."  # email: draft_reply
+  - "Book a dentist check-up next week in the morning."  # calendar: book_appointment
+  - "When am I free next week for one hour?"  # calendar: find_free_slots
+  - "Make a payment QR for the electricity invoice."  # money: extract_invoice, payment_qr
+  - "Which subscriptions renew soon, and what do they cost per year?"  # money: find_subscriptions
+  - "Compare the two home insurance offers."  # money: compare_offers
+  - "When can I cancel my rental contract?"  # documents: find_deadlines
+  - "Redact my November payslip so I can send it to the landlord."  # documents: redact
+  - "Fill in the rental application form with my details."  # forms: fill_form
+  - "Save Jonas's contact details from his email."  # people: contact_from_email
+  - "Put my Lisbon trip in the calendar."  # travel: add_trip_to_calendar
+  - "Make a packing list for Lisbon, 11 nights."  # travel: packing_list
+  - "Make a to-do list from my unread emails."  # tasks: tasks_from_inbox
+  - "Is the mail from my bank real?"  # security: check_email
+  - "Read the parking fine photo and tell me what to pay by when."  # photos + car: read_photo_text, parking_fine
+  - "Which warranties and return windows are running out?"  # home: warranties, return_windows
+  - "Draft a cancellation letter for my gym membership."  # home: draft_cancellation
+  - "Explain the letter from the tax office simply."  # language: explain_simply
+  - "Which check-ups are due, and what family events are coming up?"  # health: appointments_due, family_events
+  - "Unsubscribe me from newsletters."  # email: draft_unsubscribe
+  - "Add milk, eggs and coffee to my shopping list."  # shopping: add_to_list
+  - "Write a note with ideas for Mia's birthday present."  # notes: write_note
