@@ -127,5 +127,5 @@ def test_homebase_is_the_start_page(cfg):
 
     client = TestClient(create_app(replace(cfg, app="homebase")))
     r = client.get("/")
-    assert r.status_code == 200 and "<title>Homebase" in r.text
+    assert r.status_code == 200 and "<title>Inbox · Hand Picked" in r.text
     assert "app-select" in client.get("/index.html").text  # the app page is still one link away

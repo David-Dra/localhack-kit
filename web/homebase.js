@@ -1,4 +1,4 @@
-// Homebase: today's briefing, what waits on you (approvals and inbox cards), the chat with its tool steps, what the
+// Hand Picked: today's briefing, what waits on you (approvals and inbox cards), the chat with its tool steps, what the
 // agent made, the activity log, the tool wall and notifications. Every call goes to this machine's kit API; a route
 // the server does not have yet (404/503) leaves its part of the page quiet instead of breaking the rest.
 (() => {
@@ -521,7 +521,7 @@
     $("bell-count").textContent = open.length;
     $("bell").classList.toggle("has", open.length > 0);
     $("bell").title = open.length ? `${open.length} notification${open.length === 1 ? "" : "s"}` : "Notifications";
-    document.title = `${open.length ? `(${open.length}) ` : ""}Homebase · localhack-kit`;
+    document.title = `${open.length ? `(${open.length}) ` : ""}Inbox · Hand Picked`;
     $("notes").replaceChildren(...(notes.length ? notes.map((n) => {
       const li = node("li", { class: n.acked ? "acked" : null },
         node("span", { class: "t" }, n.title || sentence(n.kind) || "Notification"),
@@ -547,7 +547,7 @@
     if (!canNotify() || Notification.permission !== "granted") return;
     for (const n of fresh.slice(0, 3)) {
       try {
-        const d = new Notification(n.title || "Homebase", { body: n.body || "", tag: `hb-${n.id}`, icon: "icons/icon-192.png" });
+        const d = new Notification(n.title || "Hand Picked", { body: n.body || "", tag: `hb-${n.id}`, icon: "icons/icon-192.png" });
         d.onclick = () => { window.focus(); $("notes-dialog").showModal(); };
       } catch { /* some browsers only allow notifications from a service worker */ }
     }
@@ -671,10 +671,10 @@
 
   // ---------- ⌘K commands ----------
   window.kitPalette?.provide(() => [
-    { title: "Check now", hint: "look at the inbox, calendar and deadlines", group: "Homebase", run: checkNow },
-    { title: "Add to inbox", hint: "files or a photo", group: "Homebase", run: () => $("add-file").click() },
-    { title: "Notifications", hint: "what Homebase told you", group: "Homebase", run: () => $("bell").click() },
-    ...TABS.map((t) => ({ title: `Show ${$(`tab-${t}`).firstChild.textContent}`, hint: "tab", group: "Homebase", run: () => showTab(t, true) })),
+    { title: "Check now", hint: "look at the inbox, calendar and deadlines", group: "Hand Picked", run: checkNow },
+    { title: "Add to inbox", hint: "files or a photo", group: "Hand Picked", run: () => $("add-file").click() },
+    { title: "Notifications", hint: "what Hand Picked told you", group: "Hand Picked", run: () => $("bell").click() },
+    ...TABS.map((t) => ({ title: `Show ${$(`tab-${t}`).firstChild.textContent}`, hint: "tab", group: "Hand Picked", run: () => showTab(t, true) })),
   ]);
 
   function loadAll() { loadBriefing(); loadApprovals(); loadFeed(); loadMade(); loadActivity(); loadNotifications(); }

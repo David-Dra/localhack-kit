@@ -736,7 +736,7 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
     @api.post("/api/homebase/feed/{card_id}/actions/{index}", tags=["homebase"])
     def homebase_feed_action(card_id: str, index: int, request: Request):
         if request.headers.get("origin") not in (None, str(request.base_url).rstrip("/")):
-            raise HTTPException(403, "Open Homebase on the kit to review this action.")
+            raise HTTPException(403, "Open Hand Picked on this computer to review this action.")
         if not access:
             local_request(request)
         return homebase.run_feed_action(cfg, card_id, index)

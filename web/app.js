@@ -957,7 +957,7 @@ function selectApp(name, sessionToOpen = null) {
   $("#app-select").value = state.app.name;
   $("#app-title").textContent = state.app.title;
   $("#app-desc").textContent = state.app.description;
-  document.title = `${state.app.title} · localhack-kit`;
+  document.title = `${state.app.title} · Hand Picked`;
 
   const ps = $("#prompt-select");
   ps.replaceChildren(...state.app.prompts.map((p) => el("option", { value: p }, p)));
@@ -1042,7 +1042,7 @@ async function loadApps() {
   state.apps = body.apps;
   $("#app-select").replaceChildren(...state.apps.map((a) => el("option", { value: a.name }, a.title)));
   const params = new URL(location.href).searchParams;
-  // Homebase has its own front door: a fresh visit to / opens it. A link from another page (it has a referrer)
+  // Hand Picked has its own front door: a fresh visit to / opens it. A link from another page (it has a referrer)
   // or ?app= still shows this page.
   if (body.default === "homebase" && !params.has("app") && !params.has("session") && !document.referrer) {
     location.replace("/homebase.html");
@@ -1160,7 +1160,7 @@ $("#new-session").addEventListener("click", newSession);
 // ---------- ⬇ export the open session as Markdown (everything stays in this browser) ----------
 function sessionMarkdown(s) {
   const lines = [`# ${state.app.title}: ${s.title || "session"}`, "",
-    `Session \`${s.id}\` · model ${s.model || "profile default"} · ${new Date().toLocaleString()} · localhack-kit, on this machine`, ""];
+    `Session \`${s.id}\` · model ${s.model || "profile default"} · ${new Date().toLocaleString()} · Hand Picked, on this machine`, ""];
   for (const m of s.messages || []) {
     const q = m.input || (m.had_image ? `📷 photo (${m.prompt})` : `(${m.prompt})`);
     lines.push(`## ${q.replace(/\s+/g, " ").slice(0, 200)}`, "", m.text || "_(no text answer)_", "");

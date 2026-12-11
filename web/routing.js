@@ -347,7 +347,7 @@
     box.replaceChildren(
       h("div", { class: "text" }, run.error ? `Did not finish: ${run.error}` : run.answer || "(no answer)"),
       h("div", { class: "facts" },
-        run.needsApproval ? h("a", { class: "badge", href: "homebase.html" }, "Review approval in Homebase") : null,
+        run.needsApproval ? h("a", { class: "badge", href: "homebase.html" }, "Review approval in Hand Picked") : null,
         run.model ? h("span", { class: "badge" }, `${short(run.model)}${run.device ? ` · ${run.device}` : ""}`) : null,
         h("span", { class: "badge num" }, `${n} tool${n === 1 ? "" : "s"}`),
         secs != null ? h("span", { class: "badge num" }, `${secs} s`) : null));
@@ -472,7 +472,7 @@
     try {
       tools = (await getJSON("/api/homebase/tools")).tools || [];
     } catch (e) {
-      $("prompt-text").textContent = `Homebase is not running here: ${e.message}`;
+      $("prompt-text").textContent = `Hand Picked is not running here: ${e.message}`;
       return;
     }
     byGroup = {};

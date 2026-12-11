@@ -86,7 +86,7 @@
   function fileLink(file) {
     if (typeof file?.path !== "string") return null;
     const parts = file.path.split("/");
-    // The sandbox change list also includes Homebase's internal storage.
+    // The sandbox change list also includes Hand Picked's internal storage.
     if (parts.length < 2 || !artifactFolders.has(parts[0])) return null;
     if (parts.some((part) => !part || part.startsWith("."))) return null;
     if (/[\\\u0000-\u001f\u007f\ud800-\udfff]/u.test(file.path)) return null;
@@ -106,7 +106,7 @@
       .filter((tool) => typeof tool === "string" && tool && tool !== "route");
     const changedFiles = Array.isArray(data.files) ? data.files : [];
 
-    answer.textContent = body || (hasApproval ? "There’s an approval waiting in Homebase." : "No answer came back.");
+    answer.textContent = body || (hasApproval ? "There’s an approval waiting in Hand Picked." : "No answer came back.");
     deviceLine.textContent = devices.has(device) ? `Ran on ${device}` : "Device unconfirmed";
     route.textContent = [
       typeof model === "string" ? model : "",
@@ -130,7 +130,7 @@
     resultCard.hidden = false;
 
     if (hasApproval) {
-      setState("approval", "This needs your approval in Homebase.");
+      setState("approval", "This needs your approval in Hand Picked.");
     } else if (data.max_steps_reached) {
       setState("error", "I ran out of steps. Try a more specific request.");
     } else if (body) {
