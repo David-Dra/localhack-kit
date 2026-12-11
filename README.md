@@ -1,5 +1,7 @@
 # localhack-kit
 
+[![CI](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml)
+
 A starter kit for building **AI apps that run entirely on your own laptop**. A small Python server (FastAPI) and a
 plain web page, with every model call going to [Lemonade](https://lemonade-server.ai), AMD's local model server.
 No cloud APIs, no accounts, no build step.
@@ -23,6 +25,8 @@ Everything runs offline by default, and the page also works from a phone on the 
 > every capability, app, tool and API route, and how Lemonade works, on one filterable page.
 > Teammates and coding agents: the rules are in [AGENTS.md](AGENTS.md).
 > On the day: [docs/hackathon-day.md](docs/hackathon-day.md). Showing the kit to judges: [docs/demo.md](docs/demo.md).
+> Who changed what, open tasks and their owners: the pinned **Team dashboard** issue (#105), updated by
+> `.github/workflows/dashboard.yml` after every change.
 
 ## Setup (about 15 minutes plus model downloads; do it before the event)
 
@@ -329,6 +333,17 @@ user prefers (appointment hours, working days, reply tone) is saved only when th
 http://127.0.0.1:8000/homebase.html (ask box, inbox timeline, tool wall, **▶ Demo reel**). The reel's prompts and what
 each one shows are in [docs/homebase-demo.md](docs/homebase-demo.md).
 
+### Hand Picked: Homebase's trust check (in progress)
+When may the local agent act alone? The user's own past choices are the right answers. Hand Picked scores local
+models on them (raw, then with a harness: rules, few-shot examples, a JSON schema and one retry) and picks the
+**smallest** model that is good enough: within 5 points of the best local score and close to the cloud score. If no
+local model is good enough, it says "Cloud is better here by N points". A small model that does the job leaves memory
+free for other work. The demo job is sorting tabs, downloads and Claude sessions, scored on 48 real decisions; the
+same flow works for any job with past choices, such as Homebase's inbox types. Specs, data notes and the results
+format: [apps/hand-picked/README.md](https://github.com/David-Dra/localhack-kit/blob/98-hand-picked/apps/hand-picked/README.md)
+(branch `98-hand-picked`). Work: #99 scorer and harness, #100 page, #101 real run on the AMD laptop, #102 trust check
+in Homebase. The test rows are private and never in git.
+
 ## Capability explorer
 `http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar, or ⌘K): one cheatsheet page to prepare with and
 keep open on the day.
@@ -368,6 +383,8 @@ Tool names may match GAIA's built-in ones (`write_file`): the kit tells GAIA you
 `kit/capabilities/__init__.py`, plus a test in `tests/`.
 
 ## Tests
+CI (`.github/workflows/ci.yml`) runs the first four lines on every pull request and on `main`; `kit.smoke` needs
+Lemonade, so it runs on your machine.
 ```bash
 .venv/bin/python -m pytest        # parallel; Lemonade is faked and the network is blocked
 bash tests/test_board.sh          # the team board tool
