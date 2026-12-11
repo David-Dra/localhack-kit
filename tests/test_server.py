@@ -115,17 +115,21 @@ def test_unknown_prompt_404(api):
     assert "missing" in r.json()["error"]
 
 
-def test_index_served(api):
-    r = api.get("/")
-    assert r.status_code == 200
-    assert "<html" in r.text.lower()
-    assert "app-select" in r.text  # another app active: the app page
-
-
-def test_homebase_is_the_start_page(cfg):
-    from dataclasses import replace
-
-    client = TestClient(create_app(replace(cfg, app="homebase")))
+@pytest.mark.parametrize("app", ["study-buddy", "homebase"])
+def test_workspace_is_the_start_page(cfg, app):
+    cfg.app = app
+    make_app(cfg.root, app)
+    client = TestClient(create_app(cfg))
     r = client.get("/")
-    assert r.status_code == 200 and "<title>Inbox · Hand Picked" in r.text
-    assert "app-select" in client.get("/index.html").text  # the app page is still one link away
+    assert r.status_code == 200
+    assert '<iframe id="workspace-frame"' in r.text
+    assert 'src="homebase.html"' in r.text
+    assert 'data-page="index.html"' in r.text
+    assert client.get("/api/apps").json()["default"] == app
+
+
+def test_standalone_pages_are_still_served(api):
+    for path, marker in (("/index.html", 'id="app-select"'), ("/homebase.html", "<title>Inbox · Hand Picked")):
+        r = api.get(path)
+        assert r.status_code == 200
+        assert marker in r.text
