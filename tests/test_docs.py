@@ -1,6 +1,7 @@
 import io
 import json
 import zipfile
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -260,8 +261,10 @@ def with_reranker(cfg):
     return cfg
 
 
-def test_reranker_reorders_the_candidates(cfg, app, lemonade):
+def test_reranker_reorders_the_candidates(cfg, app, lemonade, monkeypatch):
     with_reranker(cfg)
+    # A runner can start the test during its first minute of uptime.
+    monkeypatch.setattr(docs, "time", SimpleNamespace(monotonic=lambda: 10.0))
     # The reranker prefers the passage that names a number of wheels; embeddings can't tell the cars apart.
     seen = lemonade(
         fake_lemonade(rerank=lambda q, ds: [9.0 if "4 have" in d else -1.0 for d in ds], downloaded=["test-reranker"])
@@ -274,6 +277,7 @@ def test_reranker_reorders_the_candidates(cfg, app, lemonade):
     assert call["model"] == "test-reranker" and len(call["documents"]) == 6  # k * CANDIDATES, capped by what exists
     r = run_capability(cfg, app, RunRequest(input="which cars have 4 wheels", session="s1"))
     assert r.data["ranked_by"] == "test-reranker" and r.data["sources"][0]["file"] == "cars4.txt"
+    assert sum(q.url.path.endswith("/models") for q in seen) == 1
 
 
 def test_a_reranker_that_is_not_downloaded_is_never_called(cfg, app, lemonade):
