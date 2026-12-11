@@ -114,7 +114,8 @@ def _call(by_name: dict[str, Callable], name: str, arguments: str | None) -> tup
 
 
 _WRITTEN_CALL = re.compile(r"^\s*(?:`{1,3}\w*\s*)?(\w+)\s*\(\s*(\{.*\})\s*\)\s*(?:`{1,3})?\s*$", re.DOTALL)
-_TAGGED_CALL = re.compile(r"^\s*<tool_call>\s*(\{.*\})\s*</tool_call>\s*$", re.DOTALL)
+# tagged, fenced or bare: <tool_call>{...}</tool_call>, ```json {...} ```, { "name": "x", "arguments": {} }
+_TAGGED_CALL = re.compile(r"^\s*(?:<tool_call>|`{1,3}\w*)?\s*(\{.*\})\s*(?:</tool_call>|`{1,3})?\s*$", re.DOTALL)
 
 
 def text_tool_call(content: str, by_name: dict[str, Callable]) -> tuple[str, str] | None:
