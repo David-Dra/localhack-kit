@@ -201,7 +201,12 @@ def test_text_tool_call_is_recognised():
     assert agent.text_tool_call('```\ncalculate({"expression": "2+2"})\n```', tools)[0] == "calculate"
     tagged = '<tool_call>\n{"name": "calculate", "arguments": {"expression": "1+1"}}\n</tool_call>'
     assert agent.text_tool_call(tagged, tools) == ("calculate", '{"expression": "1+1"}')
+    bare = '{ "name": "calculate", "arguments": {} }'
+    assert agent.text_tool_call(bare, tools) == ("calculate", "{}")
+    assert agent.text_tool_call('```json\n{"name": "calculate", "arguments": {}}\n```', tools)[0] == "calculate"
     # normal answers, unknown tools and broken JSON stay answers
+    assert agent.text_tool_call('{"name": "rm_rf", "arguments": {}}', tools) is None
+    assert agent.text_tool_call('{"answer": 4}', tools) is None
     assert agent.text_tool_call("The answer is 4.", tools) is None
     assert agent.text_tool_call('rm_rf({"path": "/"})', tools) is None
     assert agent.text_tool_call("calculate({not json})", tools) is None
