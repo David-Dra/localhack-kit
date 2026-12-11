@@ -1,0 +1,15 @@
+CORVID LABS GMBH - PAYSLIP NOVEMBER 2026
+Employee: Sam Rivera   Personnel no. 10482   Tax class 1   Entry date 01.04.2022
+
+Gross salary                     5,200.00
+  Income tax                      -914.25
+  Solidarity surcharge               0.00
+  Health insurance                -421.20
+  Care insurance                   -93.60
+  Pension insurance               -483.60
+  Unemployment insurance           -67.60
+Net salary                       3,219.75
+Job ticket                         -29.00
+Payout                           3,190.75   to IBAN DE21 3006 0601 0012 3456 78
+
+Year to date gross: 57,200.00   Remaining holiday days: 6
