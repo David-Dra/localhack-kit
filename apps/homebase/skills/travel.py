@@ -18,7 +18,7 @@ GROUP = "travel"
 SANDBOX = Path(__file__).resolve().parents[1] / "sandbox"
 
 _KINDS = [
-    ("flight", ("flight", "airline", "boarding", "gate")),
+    ("flight", ("flight", "airline", "boarding", "gate", " air ", "seat ", "baggage")),
     ("train", ("train", "rail", "coach", "platform")),
     ("hotel", ("hotel", "room", "check-in date", "stay")),
     ("car-rental", ("car rental", "rental car", "pick-up", "pickup")),

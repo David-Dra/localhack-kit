@@ -26,6 +26,11 @@ CHECKUPS = {
 FAMILY_WORDS = ("school", "birthday", "party", "parents' evening", "parent evening", "trip", "play", "sports day")
 DOSE_HOURS = {1: [8], 2: [8, 20], 3: [8, 14, 20], 4: [8, 12, 16, 20]}
 DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b")
+MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+WRITTEN_DATE_RE = re.compile(
+    r"\b(\d{1,2})(?:st|nd|rd|th)?\.?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?\b",
+    re.I,
+)
 
 
 def _today() -> date:
@@ -66,6 +71,16 @@ def _dates_in(text: str) -> list[date]:
                 found.append(date(int(m.group(6)), int(m.group(5)), int(m.group(4))))
         except ValueError:
             continue
+    for m in WRITTEN_DATE_RE.finditer(text):  # "17 December", "Sat 19 Dec 2026"
+        month = MONTHS[m.group(2)[:3].lower()]
+        year = int(m.group(3)) if m.group(3) else _today().year
+        try:
+            d = date(year, month, int(m.group(1)))
+        except ValueError:
+            continue
+        if not m.group(3) and d < _today() - timedelta(days=180):
+            d = d.replace(year=year + 1)
+        found.append(d)
     return found
 
 

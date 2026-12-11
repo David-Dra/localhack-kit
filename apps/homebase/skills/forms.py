@@ -42,6 +42,11 @@ ALIASES = {
 }
 BLANK = re.compile(r"^(?P<label>[^:\n]+?):\s*_{3,}\s*$")
 FIELD = re.compile(r"^Field:\s*(?P<label>.+?)\s*$", re.IGNORECASE)
+TABLE = re.compile(r"^\|\s*(?P<label>(?!field\s*\|)[^|\-][^|]*?)\s*\|\s*\|$", re.IGNORECASE)  # "| Phone | |"
+
+
+def _match(line: str):
+    return BLANK.match(line) or FIELD.match(line) or TABLE.match(line)
 
 
 def _safe(p: str) -> Path:
@@ -79,7 +84,7 @@ def _fields(path: Path) -> list[str]:
         return list((PdfReader(path).get_fields() or {}).keys())
     labels = []
     for line in path.read_text(encoding="utf-8").splitlines():
-        m = BLANK.match(line.strip()) or FIELD.match(line.strip())
+        m = _match(line.strip())
         if m:
             labels.append(m.group("label").strip())
     return labels
@@ -184,12 +189,12 @@ def fill_form(path: str) -> str:
     else:
         lines = []
         for line in src.read_text(encoding="utf-8").splitlines():
-            m = BLANK.match(line.strip()) or FIELD.match(line.strip())
+            m = _match(line.strip())
             if m:
                 lab = m.group("label").strip()
                 key = _profile_key(lab)
                 if key in profile:
-                    line = f"{lab}: {profile[key]}"
+                    line = f"| {lab} | {profile[key]} |" if m.re is TABLE else f"{lab}: {profile[key]}"
                     filled.append(lab)
                 else:
                     missing.append(lab)

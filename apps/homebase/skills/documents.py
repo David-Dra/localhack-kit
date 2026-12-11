@@ -168,6 +168,11 @@ _MONDY = re.compile(r"\b([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})\b")
 _WITHIN = re.compile(
     r"\b(?:within|in|innerhalb von)\s+(\d{1,3})\s+(days?|weeks?|months?|tage?n?|wochen?|monate?n?)\b", re.I
 )
+_NOTICE = re.compile(  # "three months' notice", "notice period of 4 weeks", "Kündigungsfrist von 3 Monaten"
+    r"(?:\b(?:\d{1,2}|one|two|three|four|six|twelve)\s+(?:days?|weeks?|months?)['’]?\s+notice"
+    r"|notice period of\s+\S+\s+\w+|kündigungsfrist (?:von|beträgt)\s+\S+\s+\w+)",
+    re.I,
+)
 _DEADLINE_WORDS = re.compile(
     r"notice|cancel|terminat|renew|deadline|due|expire|until|by |no later|frist|kündig|verlänger|fällig|bis ", re.I
 )
@@ -226,6 +231,10 @@ def find_deadlines(path: str) -> str:
     for s in sentences:
         sd = _dates_in(s)
         rel = list(_WITHIN.finditer(s))
+        notice = _NOTICE.search(s)
+        if notice and not sd and not rel:
+            out.append(f"- notice period {notice.group(0)}: {s[:240]}")
+            continue
         if not sd and not rel:
             continue
         if sd and not rel and not _DEADLINE_WORDS.search(s) and len(out) > 1 and sd[0][1] == doc_date:

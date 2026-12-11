@@ -44,13 +44,20 @@ def _save(data: dict) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+_MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+_MONTHS.update({"mär": 3, "mai": 5, "okt": 10, "dez": 12})
+
+
 def _parse_date(text: str) -> date | None:
     try:
         if "-" in text:
             return date.fromisoformat(text)
+        if not text[:1].isdigit() or " " in text:  # "21 Dec 2026", "21 December 2026"
+            d, mon, y = text.replace(".", "").split()
+            return date(int(y), _MONTHS[mon[:3].lower()], int(d))
         d, m, y = (int(x) for x in text.split("."))
         return date(y, m, d)
-    except ValueError:
+    except (ValueError, KeyError):
         return None
 
 
@@ -132,7 +139,9 @@ def service_due() -> str:
 
 _AMOUNT = re.compile(r"(?:€|EUR)\s*(\d+(?:[.,]\d{2})?)|(\d+(?:[.,]\d{2})?)\s*(?:€|EUR|euro)", re.I)
 _DEADLINE = re.compile(
-    r"(?:by|until|before|deadline|due|bis|zahlbar)\D{0,20}(\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4})", re.I
+    r"(?:by|until|before|deadline|due|bis|zahlbar)\D{0,20}"
+    r"(\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.? [A-Za-zä]{3,9}\.? \d{4})",
+    re.I,
 )
 _REF = re.compile(
     r"(?:reference|ref\.?|aktenzeichen|az\.|case|ticket)\s*(?:no\.?|nr\.?|number)?\s*[:#]?\s*([A-Z0-9][A-Z0-9/\-]{3,})",
