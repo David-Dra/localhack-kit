@@ -1042,6 +1042,12 @@ async function loadApps() {
   state.apps = body.apps;
   $("#app-select").replaceChildren(...state.apps.map((a) => el("option", { value: a.name }, a.title)));
   const params = new URL(location.href).searchParams;
+  // Homebase has its own front door: a fresh visit to / opens it. A link from another page (it has a referrer)
+  // or ?app= still shows this page.
+  if (body.default === "homebase" && !params.has("app") && !params.has("session") && !document.referrer) {
+    location.replace("/homebase.html");
+    return;
+  }
   selectApp(params.get("app") || body.default, params.get("session"));
 }
 

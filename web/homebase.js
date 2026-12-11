@@ -124,8 +124,11 @@
   }
 
   function approvalCard(a) {
-    const out = node("div", { class: "out", "aria-live": "polite" });
-    const yes = node("button", { type: "button" }, "Approve");
+    // needs_review: the action check found the request and the action don't match; it runs only with override
+    const held = a.status === "needs_review";
+    const out = node("div", { class: "out", "aria-live": "polite" },
+      held ? `Held: ${(a.check && a.check.reason) || "this action does not match what you asked for"}. Look again before you approve.` : "");
+    const yes = node("button", { type: "button" }, held ? "Approve anyway" : "Approve");
     const no = node("button", { type: "button", class: "secondary" }, "Decline");
     const card = node("article", { class: "card item", "data-id": a.id },
       node("div", { class: "head" }, node("span", { class: "title" }, a.summary || a.tool || "Waiting for your OK"),
@@ -142,7 +145,8 @@
       card.classList.add("done"); // optimistic: the card dims at once, comes back if the server says no
       out.textContent = approve ? "Approved. Running…" : "Declined.";
       try {
-        const r = await post(`/api/homebase/approvals/${encodeURIComponent(a.id)}`, { approve });
+        const r = await post(`/api/homebase/approvals/${encodeURIComponent(a.id)}`, approve && held ? { approve, override: true } : { approve });
+        if (r && r.status === "needs_review") { loadApprovals(); return; } // the check held it: show it as held
         const said = r && (r.result ?? r.message ?? r.status);
         out.textContent = (approve ? "Approved" : "Declined") + (said ? ` · ${short(said, 300)}` : ".");
         nApprovals = Math.max(0, nApprovals - 1);
@@ -163,7 +167,7 @@
   async function loadApprovals() {
     try {
       const all = listOf(await getJSON("/api/homebase/approvals"), "approvals", "items");
-      const open = all.filter((a) => a && (!a.status || a.status === "pending"));
+      const open = all.filter((a) => a && (!a.status || a.status === "pending" || a.status === "needs_review"));
       nApprovals = open.length;
       $("approvals").replaceChildren(...open.map(approvalCard));
     } catch (e) {
@@ -278,7 +282,7 @@
 
   async function loadActivity() {
     try {
-      const rows = listOf(await getJSON("/api/homebase/activity"), "activity", "entries", "items");
+      const rows = listOf(await getJSON("/api/homebase/activity"), "events", "activity", "entries", "items");
       const sorted = rows.map((r, i) => [toDate(r.time)?.getTime() ?? i, r]).sort((a, b) => b[0] - a[0]).map(([, r]) => r);
       $("activity").replaceChildren(...(sorted.length ? sorted.slice(0, 150).map((r) => node("li", {},
         node("time", {}, when(r.time)),
@@ -551,7 +555,7 @@
     btn.textContent = "↻ Checking…";
     try {
       const r = await post("/api/homebase/check");
-      const found = r && (r.new ?? r.created ?? r.count);
+      const found = Array.isArray(r && r.notifications) ? r.notifications.length : r && (r.new ?? r.created ?? r.count);
       $("check-status").textContent = `Checked at ${hhmm(new Date())}${Number.isFinite(found) ? ` · ${found} new` : ""}`;
     } catch (e) {
       $("check-status").textContent = missing(e) ? "Check now is not on this server yet." : `Check failed: ${e.message || e}`;
