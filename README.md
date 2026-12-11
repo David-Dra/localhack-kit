@@ -1,18 +1,38 @@
 # localhack-kit
 
-A starter kit for building **AI apps that run entirely on your own laptop**. A small Python server (FastAPI) and a
-plain web page, with every model call going to [Lemonade](https://lemonade-server.ai), AMD's local model server.
-No cloud APIs, no accounts, no build step.
+[![CI](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/David-Dra/localhack-kit/actions/workflows/ci.yml)
 
-Clone it, run one setup script, and you have eleven working example apps, a prompt playground, a model benchmark and
-building blocks to make your own app by copying a folder and editing a prompt:
+**Pitch:** [open the deck](https://htmlpreview.github.io/?https://github.com/David-Dra/localhack-kit/blob/main/pitch/pitch.html) · [PDF](pitch/pitch.pdf) · [2-minute script](pitch/pitch_script_2min.md)
+
+**Hand Picked: your inbox, handled on your own laptop.** Hand Picked reads your emails, letters and phone photos. It sorts each one and
+prepares the next step: a reply draft, a payment QR code, a calendar file. A local agent does this with over 100 tools.
+Nothing is paid, and sending or deleting waits for your approval. Wi-Fi can be off.
+
+Hand Picked is built on **localhack-kit**, a starter kit for AI apps that run only on your own laptop. It is a small Python
+server (FastAPI) and a plain web page. Every model call goes to [Lemonade](https://lemonade-server.ai), AMD's local
+model server, which can run a model on the NPU, the integrated GPU or the CPU. No cloud APIs, no accounts, no build
+step.
+
+**When may the agent act alone?** Hand Picked tests local models on your own past choices and picks the smallest one
+that is good enough. If none is, it says the cloud is better. The inbox demo is built and runs today (code folder
+`apps/homebase`). The model scorer (#99) is not run yet: its spec and data are in PR #115.
+[More below](#hand-picked-picking-the-model-in-progress).
+
+Try the Hand Picked inbox demo after [setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event):
+```bash
+.venv/bin/python -m kit --app homebase    # then open http://127.0.0.1:8000/homebase.html
+```
+
+The kit also has eleven example apps, a prompt playground, a model benchmark and building blocks for your own app
+(copy a folder, edit a prompt):
 - chat and documents with cited answers;
 - photos, OCR, QR codes and screen capture;
 - voice in and out, with live captions;
 - agents with tools, and MCP;
 - picture generation, cut-outs and blurred faces.
 
-Everything runs offline by default, and the page also works from a phone on the same Wi-Fi.
+Everything runs offline by default, and the page also works from a phone on the same Wi-Fi. CI runs over 900 unit tests
+on every pull request, with Lemonade faked and the network blocked.
 
 **Contents:** [Setup](#setup-about-15-minutes-plus-model-downloads-do-it-before-the-event) ·
 [Profiles](#profiles-one-file-per-kind-of-machine) · [Capabilities](#capabilities) · [Example apps](#example-apps) ·
@@ -23,6 +43,8 @@ Everything runs offline by default, and the page also works from a phone on the 
 > every capability, app, tool and API route, and how Lemonade works, on one filterable page.
 > Teammates and coding agents: the rules are in [AGENTS.md](AGENTS.md).
 > On the day: [docs/hackathon-day.md](docs/hackathon-day.md). Showing the kit to judges: [docs/demo.md](docs/demo.md).
+> Who changed what, open tasks and their owners: the pinned **Team dashboard** issue (#105), updated by
+> `.github/workflows/dashboard.yml` after every change.
 
 ## Setup (about 15 minutes plus model downloads; do it before the event)
 
@@ -314,7 +336,7 @@ reason one is missing and the NPU's utilization, plus every model in memory and 
 prints the same as an `INFO hardware` line, and the playground's A/B view shows it per side, so you can compare
 an NPU model with an iGPU one. Files an agent creates or changes in its `sandbox/` are linked on the answer.
 
-### Homebase
+### Hand Picked inbox demo (`apps/homebase`)
 One private inbox for a household: emails, documents and phone photos land in one timeline, and the local agent sorts
 each item and puts an action card under it (pay, reply, file, book). It has 114 tools in 18 groups
 (`apps/homebase/skills/*.py`: email, money, calendar, documents, travel, health and more); `tool_routing: true` picks the 1-3
@@ -328,6 +350,17 @@ user prefers (appointment hours, working days, reply tone) is saved only when th
 `sandbox/preferences.yaml`, and booking and rewriting follow it. Start it with `python -m kit --app homebase` and open
 http://127.0.0.1:8000/homebase.html (ask box, inbox timeline, tool wall, **▶ Demo reel**). The reel's prompts and what
 each one shows are in [docs/homebase-demo.md](docs/homebase-demo.md).
+
+### Hand Picked: picking the model (in progress)
+When may the local agent act alone? The user's own past choices are the right answers. Hand Picked scores local
+models on them (raw, then with a harness: rules, few-shot examples, a JSON schema and one retry) and picks the
+**smallest** model that is good enough: within 5 points of the best local score and close to the cloud score. If no
+local model is good enough, it says "Cloud is better here by N points". A small model that does the job leaves memory
+free for other work. The demo job is sorting tabs, downloads and Claude sessions, scored on 48 real decisions; the
+same flow works for any job with past choices, such as the inbox types in the demo above. Specs, data notes and the results
+format: [apps/hand-picked/README.md](https://github.com/David-Dra/localhack-kit/blob/98-hand-picked/apps/hand-picked/README.md)
+(branch `98-hand-picked`). Work: #99 scorer and harness, #100 page, #101 real run on the AMD laptop, #102 trust check
+in the inbox demo. The test rows are private and never in git.
 
 ## Capability explorer
 `http://127.0.0.1:8000/explorer.html` (📖 Explorer in the top bar, or ⌘K): one cheatsheet page to prepare with and
@@ -368,6 +401,8 @@ Tool names may match GAIA's built-in ones (`write_file`): the kit tells GAIA you
 `kit/capabilities/__init__.py`, plus a test in `tests/`.
 
 ## Tests
+CI (`.github/workflows/ci.yml`) runs the first four lines on every pull request and on `main`; `kit.smoke` needs
+Lemonade, so it runs on your machine.
 ```bash
 .venv/bin/python -m pytest        # parallel; Lemonade is faked and the network is blocked
 bash tests/test_board.sh          # the team board tool
