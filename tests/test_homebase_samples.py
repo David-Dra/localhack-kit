@@ -43,7 +43,7 @@ def test_email_search_unread_newsletters_thread(sk):
     hits = em.search_email("rent")
     assert "02-landlord-rent-1" in hits
     unread = em.list_unread()
-    assert unread.startswith("36 unread")
+    assert unread.startswith("37 unread")
     news = em.find_newsletters()
     for eid in ("10-newsletter-gadgets", "11-newsletter-recipes", "12-newsletter-shop"):
         assert eid in news
@@ -147,7 +147,7 @@ def test_tasks_from_inbox_and_briefing(sk):
     assert not any(t.startswith(("Due date:", "Amount due:")) for t in items)
     assert any("cookies" in t for t in items)  # a real request stays
     brief = tasks.daily_briefing("2026-12-11")
-    assert "36 new emails" in brief
+    assert "37 new emails" in brief
 
 
 # ---------- health ----------

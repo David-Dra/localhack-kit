@@ -42,7 +42,8 @@ def test_list_and_read(docs):
     _write(docs.SANDBOX, "docs/lease.txt", "Lease agreement\n" + "x" * 10000)
     assert "docs/lease.txt" in docs.list_documents("docs")
     out = docs.read_document("docs/lease.txt")
-    assert out.startswith("Lease agreement") and "truncated" in out
+    assert out.startswith("<<untrusted from document docs/lease.txt>>\nLease agreement") and "truncated" in out
+    assert out.endswith("<<end untrusted>>")
     assert docs.list_documents("nope") == "no folder nope"
 
 
