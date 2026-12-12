@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "date": { "type": "string", "description": "YYYY-MM-DD or empty" },
+    "area": { "type": "string", "enum": ["flat", "kitchen", "car", "health", "finance", "manuals", "law", "work", "study", "other"] },
+    "type": { "type": "string" },
+    "party": { "type": "string" },
+    "extra": { "type": "string" },
+    "confidence": { "type": "number" },
+    "reason": { "type": "string" }
+  },
+  "required": ["date", "area", "type", "party", "extra", "confidence", "reason"],
+  "additionalProperties": false
+}

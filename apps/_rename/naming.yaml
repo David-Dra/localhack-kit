@@ -1,0 +1,21 @@
+# Rename rules (kit/rename.py). Names carry the data: {date}_{area}_{type}_{party}{_extra}.ext
+# The folders that may be renamed are NOT listed here: they live in runs/rename/roots.yaml on each machine
+# (name: path), so the web page can never add one.
+areas: [flat, kitchen, car, health, finance, manuals, law, work, study, other]   # keep in sync with prompts/name.schema.json
+
+# Areas whose names stay generic, because file names show up in previews, search indexes and screenshots:
+# the type becomes the first of these words found in the model's type (else "dokument"), extra is dropped, and
+# party is dropped where party: false. Never diagnoses, amounts or account numbers in a name.
+generic_areas:
+  health:
+    party: false
+    types: [befund, arztbrief, rezept, attest, impfung, ueberweisung, rechnung, bericht, termin, brief]
+  finance:
+    party: true
+    types: [rechnung, kontoauszug, steuerbescheid, steuererklaerung, lohnabrechnung, vertrag, versicherung,
+            kuendigung, mahnung, beleg, quittung, brief]
+
+skip: ["~$*", "*.tmp", "*.part", "*.crdownload", "desktop.ini", "Thumbs.db"]
+max_files_per_run: 500
+max_length: 120          # characters, extension included
+max_text_chars: 4000     # how much of each document the model reads
