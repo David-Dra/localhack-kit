@@ -1,0 +1,7 @@
+# Wind (the agent pool, kit/pool.py, and the overlay). Screens: 0 = left, 1 = right; the middle screen stays David's.
+tiles:          # tiles per screen; agents that wait for David hold one, the rest wait in the review queue
+  0: 4
+  1: 2
+# Placeholders until the model measurements (plan Task 1, docs/wind-models.md) set them:
+max_running: 4  # agent turns that call the model at the same time; more wait as "queued"
+big_slots: 1    # streams on the big model beside the small ones (used by the judge, plan Task 6)

@@ -29,6 +29,7 @@ from kit import (
     offline,
     perf,
     playground,
+    pool,
     realtime,
     router,
     sandbox,
@@ -861,6 +862,7 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
                 errors[label] = str(e)
         return {"saved": saved, "errors": errors}
 
+    api.include_router(pool.router(cfg))  # /api/pool/*: Wind's background agents, tiles and decisions
     if WEB_DIR.is_dir():
 
         @api.get("/", include_in_schema=False)

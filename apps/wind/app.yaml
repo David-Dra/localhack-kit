@@ -1,0 +1,10 @@
+title: Wind
+description: Wind's background agents. They research in the fenced browser, sort files in their sandbox and draft emails for you to send.
+entry: agent
+ui: text
+# The agent pool (kit/pool.py, /api/pool/*) runs many of these at once; the overlay shows the ones that wait for you.
+# draft_email is the one act tool: it files an approval, and F1 opens the mail in your mail app. Nothing is sent.
+# Web tools need the kit started with --online.
+agent_backend: auto
+max_steps: 12
+toolbox: none
