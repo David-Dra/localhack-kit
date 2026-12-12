@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rename files · Wind</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <style>
+    main.wrap {display:block;max-width:76rem;margin:auto;padding:clamp(1rem,3vw,2.5rem)}
+    h1 {font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.1;margin-bottom:.4rem}
+    .bar {display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1.4rem 0}
+    .bar select {width:auto}
+    .keys {color:var(--muted);font-size:.9rem}
+    kbd {font-family:var(--mono);font-size:.8rem;padding:.05rem .35rem;border-radius:.3rem;background:var(--raised)}
+    table {width:100%;border-collapse:collapse}
+    th {text-align:left;font-weight:500;color:var(--muted);font-size:.85rem;padding:.4rem .5rem}
+    td {padding:.55rem .5rem;vertical-align:top;font-variant-numeric:tabular-nums}
+    tbody tr {cursor:pointer}
+    tbody tr + tr td {border-top:1px solid var(--line)}
+    tr[aria-selected="true"] td {background:var(--raised)}
+    .old {color:var(--muted);overflow-wrap:anywhere;font-size:.9rem}
+    .new input {width:100%;min-width:16rem;font-size:1rem}
+    .why {color:var(--muted);font-size:.85rem;margin-top:.25rem}
+    .conf {width:5rem}
+    .mark {font-weight:500;white-space:nowrap}
+    .mark[data-v="approve"], .mark[data-v="edit"] {color:var(--success)}
+    .mark[data-v="reject"] {color:var(--danger)}
+    .row-actions {display:flex;gap:.35rem}
+    .row-actions button {padding:.25rem .6rem;font-size:.85rem}
+    #summary {margin:1rem 0}
+  </style>
+  <script defer src="rename.js"></script>
+</head>
+<body>
+  <header class="topbar"><strong>Rename files</strong><nav class="links"><a href="/">Workspace</a></nav></header>
+  <main class="wrap">
+    <h1>Names that say what is inside</h1>
+    <p class="muted">Wind reads each file and proposes a name: date, area, type, sender. Nothing changes on disk until you
+      press Apply, and every applied batch can be undone. Health and finance files get generic names.</p>
+    <div class="bar">
+      <label>Folder <select id="root"></select></label>
+      <button id="scan">Scan folder</button>
+      <span id="scan-state" class="muted" role="status"></span>
+    </div>
+    <p id="no-roots" class="muted" hidden>No folders yet. Add one per line to <code>runs/rename/roots.yaml</code> on this
+      computer, for example <code>docs: /data/rename/docs</code>, then reload.</p>
+    <div class="bar">
+      <label>Area <select id="area"><option value="">all</option></select></label>
+      <button id="all90" class="secondary">Approve all ≥ 90 %</button>
+      <button id="apply">Apply</button>
+      <button id="undo" class="ghost" hidden>Undo last batch</button>
+      <span class="keys"><kbd>F1</kbd> approve · <kbd>F2</kbd> reject · <kbd>F3</kbd> edit · <kbd>↑</kbd><kbd>↓</kbd> move</span>
+    </div>
+    <p id="summary" role="status" aria-live="polite"></p>
+    <div tabindex="0" role="region" aria-label="Proposed names" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Now</th><th>Proposed name</th><th>Area</th><th>Date from</th><th>Sure</th><th>Decision</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

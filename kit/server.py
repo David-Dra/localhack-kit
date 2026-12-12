@@ -30,6 +30,7 @@ from kit import (
     perf,
     playground,
     realtime,
+    rename,
     router,
     sandbox,
     sessions,
@@ -846,6 +847,8 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
             except ValueError as e:
                 errors[label] = str(e)
         return {"saved": saved, "errors": errors}
+
+    api.include_router(rename.router(cfg))  # /api/rename/*: background name proposals, applied only after review
 
     if WEB_DIR.is_dir():
 
