@@ -32,3 +32,4 @@ promote it into code: the agent guard (`tools/guard.py`), a git hook (`.githooks
 2026-12-11 | A fixture replacement changed a substring inside a larger XML amount | In textual fixtures, replace longer exact values before shorter overlapping values.
 2026-12-11 | A search-score comprehension exceeded the repo's line limit | Format multi-term scoring expressions across lines before running Ruff.
 2026-12-11 | I hand-formatted a set comprehension and result mapping differently from Ruff | Let `ruff format --check` guide the final layout before staging.
+2026-12-11 | The commit hook rejected a changed test file because Ruff formatting had not been run | Format changed Python files before staging and committing.

@@ -108,7 +108,7 @@ async def _lifespan(api: FastAPI):
 
 
 def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
-    api = FastAPI(title="localhack-kit", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=_lifespan)
+    api = FastAPI(title="Hand Picked", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=_lifespan)
     api.state.cfg = cfg
     if access:  # LAN mode: everyone but this machine needs the access token
         api.add_middleware(TokenGate, access=access)
@@ -702,6 +702,20 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
         """Which model Lemonade's router would pick for `prompt`, and why (rule, topic scores). Answers nothing."""
         return router.explain(cfg, prompt)
 
+    @api.post("/api/router/keywords", tags=["router"])
+    def router_keywords(
+        prompt: Annotated[str, Body()],
+        rule: Annotated[str | None, Body()] = None,
+        groups: Annotated[list[str] | None, Body()] = None,
+    ):
+        """The words in `prompt` that pulled the routing, each with a 0-1 score: a keyword of the winning `rule`
+        (1.0), or the embed model's similarity to that rule's topic, or to the description of a skill group the agent
+        picked (`groups`; none given = all). Answers nothing."""
+        docs = homebase.group_docs(cfg.root)
+        if groups is not None:
+            docs = {g: d for g, d in docs.items() if g in groups}
+        return router.keywords(cfg, prompt, docs, rule=rule)
+
     @api.get("/api/models")
     def models():
         out = {"profile": cfg.models, "available": []}
@@ -851,8 +865,8 @@ def create_app(cfg: Config, access: Access | None = None) -> FastAPI:
 
         @api.get("/", include_in_schema=False)
         def start_page():
-            """Open the unified workspace; the selected app remains available inside its Apps view."""
-            page = "workspace.html"
+            """Open Hand Picked directly; other apps use the generic app view."""
+            page = "homebase.html" if cfg.app == "homebase" else "index.html"
             return FileResponse(WEB_DIR / page, headers={"Cache-Control": "no-cache"})
 
         api.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

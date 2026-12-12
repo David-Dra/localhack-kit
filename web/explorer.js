@@ -275,6 +275,7 @@
         ["`GET /api/router`", "The router's routes and status"],
         ["`POST /api/router/register`", "Register `user.Kit-Router` in Lemonade"],
         ["`POST /api/router/explain`", "Which rule and model a prompt would get"],
+        ["`POST /api/router/keywords`", "The words that pulled the route, each with a 0–1 score"],
         ["`GET /api/models`", "Models Lemonade has downloaded"],
         ["`POST /api/playground`", "Run the playground's A/B"],
         ["`GET /api/playground/log`", "Recent playground runs"],

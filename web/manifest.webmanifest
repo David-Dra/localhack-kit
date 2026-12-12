@@ -1,7 +1,7 @@
 {
-  "name": "localhack-kit",
-  "short_name": "localhack",
-  "description": "Local AI apps: every model runs on your own computer.",
+  "name": "Hand Picked",
+  "short_name": "Hand Picked",
+  "description": "Your inbox, handled on your own computer: every model runs locally.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

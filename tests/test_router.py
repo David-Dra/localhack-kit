@@ -190,3 +190,26 @@ def test_smoke_checks_a_routed_call_only_once_registered(root, fake, capsys, mon
     router.register(load_config(root=root))
     smoke.main([])
     assert f"PASS router call  ({router.NAME}: rule hard -> big-chat" in capsys.readouterr().out
+
+
+def _vec(text: str) -> list[float]:
+    t = text.lower()
+    return [1.0, 0.0] if ("bleed" in t or "burn" in t) else [0.0, 1.0] if "mail" in t else [0.6, -0.8]
+
+
+def test_keywords_underline_the_words_that_pulled_the_route(root, fake, monkeypatch):
+    monkeypatch.setattr(router, "_vectors", {})
+    monkeypatch.setattr(llm, "embed", lambda cfg, texts, *a, **k: [_vec(t) for t in texts])
+    cfg = load_config(root=root)
+    groups = {"email": "Email: search and read the mailbox"}
+
+    got = router.keywords(cfg, "Please prove my friend's bleeding mail is fine", groups, rule="medical")
+    words = {w["word"]: (w["label"], w["kind"], w["score"]) for w in got["words"]}
+    assert words["bleeding"] == ("medical", "topic", 1.0)  # the winning rule's topic, scored by the embed model
+    assert words["mail"] == ("email", "group", 1.0)  # a picked group's description
+    assert "prove" not in words  # a keyword of another rule does not count
+    assert "please" not in words and "fine" not in words  # stop words and weak matches stay plain
+
+    every = router.keywords(cfg, "Please prove it", {}, rule=None)
+    assert every["words"] == [{"word": "prove", "label": "hard", "kind": "rule", "score": 1.0}]
+    assert router.keywords(cfg, "my friend is bleeding", {}, rule="default")["words"] == []  # default: no topic

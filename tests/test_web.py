@@ -23,17 +23,48 @@ def test_every_page_loads_common_js_before_its_own_script(page):
     scripts = re.findall(r'<script src="([^"]+)"', html)
     assert scripts and scripts[0] == "common.js", f"{page}: {scripts}"
     helpers = {"run.js", "handsfree.js", "diagrams.js", "barcode.js"}  # shared pieces (▶ Run, 👂, diagrams, 🔳)
+    if page == "homebase.html":
+        helpers |= {"handpicked.js", "router-views.js"}  # model finder and router views live in the workspace
     assert len(scripts) >= 2 and set(scripts[1:-1]) <= helpers, f"{page}: common.js, helpers, own script: {scripts}"
     assert 'class="topbar"' in html and 'class="links"' in html, f"{page}: common.js adds to .topbar .links"
     assert 'id="theme-toggle"' in html
 
 
-@pytest.mark.parametrize("page", PAGES)
-def test_every_page_links_the_others(page):
-    html = (WEB / page).read_text(encoding="utf-8")
-    for other in PAGES:
-        if other not in (page, "index.html"):
-            assert f'href="{other}"' in html, f"{page} has no link to {other}"
+def test_hand_picked_is_a_single_product_workspace():
+    html = (WEB / "homebase.html").read_text(encoding="utf-8")
+    for feature in (
+        'id="ask-form"',
+        'id="add-file"',
+        'id="mic"',
+        'id="panel-waiting"',
+        'id="panel-made"',
+        'id="panel-activity"',
+        'id="panel-tools"',
+        'id="run"',
+    ):
+        assert feature in html, f"Hand Picked is missing {feature}"
+    for page in ("index.html", "playground.html", "performance.html", "settings.html", "bench.html", "explorer.html"):
+        assert f'href="{page}"' not in html, f"Hand Picked still sends users to {page}"
+
+
+def test_the_router_shows_one_route_four_ways_with_line_icons_and_a_reason():
+    html = (WEB / "homebase.html").read_text(encoding="utf-8")
+    js = (WEB / "router-views.js").read_text(encoding="utf-8")
+    assert 'id="router-views"' in html and 'id="router-run"' in html
+    for view in ("viewFlow", "viewSteps", "viewMap", "viewShort"):
+        assert view in js
+    assert 'stroke: "currentColor"' in js and 'fill: "none"' in js, "monochrome line icons"
+    for rule in ("photos-to-vision", "medical-to-medgemma", "hard-to-reasoning", "default"):
+        assert f'"{rule}"' in js or f"{rule}:" in js, f"no short reason for the router rule {rule}"
+    groups = sorted(p.stem for p in (WEB.parent / "apps/homebase/skills").glob("*.py") if not p.stem.startswith("_"))
+    for g in groups:
+        assert f"{g}:" in js, f"skill group {g} has no icon"
+
+
+def test_no_localhack_name_in_what_users_see():
+    for page in WEB.glob("*.html"):
+        assert "localhack" not in page.read_text(encoding="utf-8").lower(), page.name
+    assert "localhack" not in (WEB / "manifest.webmanifest").read_text(encoding="utf-8").lower()
 
 
 def test_the_app_manifest_is_valid_and_its_icons_exist():

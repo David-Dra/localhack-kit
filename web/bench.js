@@ -312,7 +312,7 @@ $("#export-csv").addEventListener("click", () => {
   const q = (v) => (v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   const lines = [head.join(","), ...(page.rows || []).map((r, i) => [i + 1, r.model, r.overall, ...cats.map((c) => r.categories[c]),
     r.tokens_per_s, r.ttft_s, r.load_s, sizeOf(r.model), r.tasks, r.device, r.backend, r.measured].map(q).join(","))];
-  const a = el("a", { href: URL.createObjectURL(new Blob([`${lines.join("\n")}\n`], { type: "text/csv" })), download: "localhack-benchmark.csv" });
+  const a = el("a", { href: URL.createObjectURL(new Blob([`${lines.join("\n")}\n`], { type: "text/csv" })), download: "hand-picked-benchmark.csv" });
   document.body.append(a); a.click(); a.remove();
 });
 $("#clear").addEventListener("click", async () => {

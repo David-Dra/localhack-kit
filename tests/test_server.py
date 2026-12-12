@@ -116,15 +116,17 @@ def test_unknown_prompt_404(api):
 
 
 @pytest.mark.parametrize("app", ["study-buddy", "homebase"])
-def test_workspace_is_the_start_page(cfg, app):
+def test_product_page_is_the_start_page(cfg, app):
     cfg.app = app
     make_app(cfg.root, app)
     client = TestClient(create_app(cfg))
     r = client.get("/")
     assert r.status_code == 200
-    assert '<iframe id="workspace-frame"' in r.text
-    assert 'src="homebase.html"' in r.text
-    assert 'data-page="index.html"' in r.text
+    if app == "homebase":
+        assert "<title>Inbox · Hand Picked" in r.text
+    else:
+        assert 'id="app-select"' in r.text
+    assert '<iframe id="workspace-frame"' not in r.text
     assert client.get("/api/apps").json()["default"] == app
 
 
