@@ -98,6 +98,26 @@ def test_already_named_files_are_skipped(cfg, setup):
     assert out["proposed"] == 0 and rename.proposals(cfg.root) == []
 
 
+def test_extra_does_not_repeat_the_party():
+    rules = {"generic_areas": {}, "max_length": 120}
+    name, _ = rename.build_name(
+        answer(date="2026-01-01", area="kitchen", type="Anleitung", party="DeLonghi", extra="DeLonghi Magnifica S"),
+        ".md",
+        date(2026, 1, 1),
+        rules,
+    )
+    assert name == "2026-01-01_kitchen_anleitung_delonghi_magnifica-s.md"
+
+
+def test_a_tax_notice_called_bescheid_keeps_its_type(cfg, setup):
+    folder, answers = setup
+    (folder / "IMG_1.txt").write_text("Finanzamt Bescheid 2024")
+    answers["Finanzamt Bescheid"] = answer(date="2025-06-02", area="finance", type="Bescheid", party="Finanzamt")
+    rename.scan(cfg, "docs")
+    (p,) = rename.proposals(cfg.root)
+    assert p["new"] == "2025-06-02_finance_bescheid_finanzamt.txt"
+
+
 def test_name_is_at_most_120_characters():
     rules = {"generic_areas": {}, "max_length": 120}
     name, _ = rename.build_name(

@@ -12,7 +12,7 @@ generic_areas:
     types: [befund, arztbrief, rezept, attest, impfung, ueberweisung, rechnung, bericht, termin, brief]
   finance:
     party: true
-    types: [rechnung, kontoauszug, steuerbescheid, steuererklaerung, lohnabrechnung, vertrag, versicherung,
+    types: [rechnung, kontoauszug, steuerbescheid, bescheid, steuererklaerung, lohnabrechnung, vertrag, versicherung,
             kuendigung, mahnung, beleg, quittung, brief]
 
 skip: ["~$*", "*.tmp", "*.part", "*.crdownload", "desktop.ini", "Thumbs.db"]

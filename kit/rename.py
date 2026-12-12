@@ -86,6 +86,8 @@ def build_name(fields: dict, ext: str, file_date: date, rules: dict) -> tuple[st
     area = slug(fields.get("area")) or "other"
     kind = slug(fields.get("type"))[:40].strip("-") or "dokument"
     party, extra = slug(fields.get("party")), slug(fields.get("extra"))
+    if party and (extra == party or extra.startswith(party + "-")):  # "delonghi" + "delonghi-magnifica-s"
+        extra = extra[len(party) :].strip("-")
     generic = (rules.get("generic_areas") or {}).get(area)
     if generic is not None:
         kind = max((t for t in generic.get("types", []) if t in kind), key=len, default="dokument")
